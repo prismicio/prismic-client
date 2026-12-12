@@ -111,6 +111,24 @@ it("throttles requests after a freshly generated response", async ({
 	vi.useRealTimers()
 })
 
+it("returns immediately when the requested limit is reached", async ({
+	expect,
+	client,
+	masterRef,
+	response,
+}) => {
+	vi.mocked(client.fetchFn)
+		.mockResolvedValueOnce(response.repository(masterRef))
+		.mockResolvedValueOnce(response.search([{ id: "1" }], { next_page: "2" }))
+	vi.useFakeTimers()
+	const start = performance.now()
+	const promise = client.dangerouslyGetAll({ limit: 1 })
+	await vi.runAllTimersAsync()
+	expect(await promise).toEqual([{ id: "1" }])
+	expect(performance.now() - start).toBe(0)
+	vi.useRealTimers()
+})
+
 it("does not throttle single page requests", async ({ expect, client, masterRef, response }) => {
 	vi.mocked(client.fetchFn)
 		.mockResolvedValueOnce(response.repository(masterRef))
