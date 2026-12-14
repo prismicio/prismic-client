@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.23.2](https://github.com/prismicio/prismic-client/compare/v7.23.1...v7.23.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* skip the pagination delay after reaching the requested limit ([#510](https://github.com/prismicio/prismic-client/issues/510)) ([475f359](https://github.com/prismicio/prismic-client/commit/475f35987e996198f501d7b1909867f6614ebee4))
+
 ## [7.23.1](https://github.com/prismicio/prismic-client/compare/v7.23.0...v7.23.1) (2026-11-11)
 
 
