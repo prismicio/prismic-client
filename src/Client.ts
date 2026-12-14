@@ -455,7 +455,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			const isCached = () =>
 				response.headers.get("x-cache")?.startsWith("Hit") ||
 				Date.parse(response.headers.get("date") ?? "") < Date.now() - 5000
-			if (latestResult.next_page && !isCached()) {
+			if (documents.length < limit && latestResult.next_page && !isCached()) {
 				await new Promise((res) => setTimeout(res, GET_ALL_QUERY_DELAY))
 			}
 		}
