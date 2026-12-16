@@ -1,6 +1,6 @@
 # Prefer repository name
 
-`@prismicio/client` uses either a Prismic repository name or a repository-specific Document API endpoint to query content from Prismic.
+`@prismicio/client` uses a Prismic repository name to query content from Prismic. Creating a client with a repository-specific Document API endpoint is deprecated and will be removed in the next major version.
 
 The repository name must be provided when creating a `@prismicio/client` like the following:
 
@@ -8,6 +8,14 @@ The repository name must be provided when creating a `@prismicio/client` like th
 import * as prismic from "@prismicio/client"
 
 const client = prismic.createClient("example-prismic-repo")
+```
+
+If the repository is not on `prismic.io`, use the `host` option:
+
+```typescript
+import * as prismic from "@prismicio/client"
+
+const client = prismic.createClient("example-prismic-repo", { host: "eu.prismic.io" })
 ```
 
 When proxying a Prismic API v2 repository endpoint (not recommended), the `documentAPIEndpoint` option can be used to specify that endpoint.

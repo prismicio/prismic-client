@@ -44,3 +44,21 @@ it("supports custom migration api endpoint", async ({ expect, writeToken }) => {
 	})
 	expect(res.migrationAPIEndpoint).toBe("https://example.com/")
 })
+
+it("uses the host for the asset and migration api endpoints", async ({ expect, writeToken }) => {
+	const res = createWriteClient("example", { writeToken, host: "eu.prismic.io" })
+	expect(res.assetAPIEndpoint).toBe("https://asset-api.eu.prismic.io/")
+	expect(res.migrationAPIEndpoint).toBe("https://migration.eu.prismic.io/")
+	res.host = "wroom.test"
+	expect(res.assetAPIEndpoint).toBe("http://asset-api.wroom.test/")
+	expect(res.migrationAPIEndpoint).toBe("http://migration.wroom.test/")
+})
+
+it("uses prismic.io for the asset and migration api endpoints by default", async ({
+	expect,
+	writeToken,
+}) => {
+	const res = createWriteClient("example", { writeToken })
+	expect(res.assetAPIEndpoint).toBe("https://asset-api.prismic.io/")
+	expect(res.migrationAPIEndpoint).toBe("https://migration.prismic.io/")
+})
