@@ -17,6 +17,7 @@ import { isRepositoryEndpoint } from "./isRepositoryEndpoint"
 import { isRepositoryName } from "./isRepositoryName"
 import { devMsg } from "./lib/devMsg"
 import { getPreviewCookie } from "./lib/getPreviewCookie"
+import { getServiceURL } from "./lib/getServiceURL"
 import { isPrismicHost } from "./lib/isPrismicHost"
 import type { ResponseLike } from "./lib/request"
 import { type AbortSignalLike, type FetchLike, type RequestInitLike, request } from "./lib/request"
@@ -261,6 +262,8 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			/^https?:\/\/[^/.]+\.(?:cdn\.)?([^/?#]+)/i,
 		)?.[1]
 		this.host = host || (endpointHost && isPrismicHost(endpointHost) ? endpointHost : "prismic.io")
+		// Throws for an invalid `host`, even when every URL is overridden.
+		getServiceURL("cdn", this.host)
 
 		if (!fetch) {
 			throw new PrismicError(

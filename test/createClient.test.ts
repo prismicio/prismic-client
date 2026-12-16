@@ -35,6 +35,12 @@ it("throws when given an invalid host", ({ expect }) => {
 	const fn = () => createClient("example", { host: "https://wroom.io" })
 	expect(fn).toThrow(PrismicError)
 	expect(fn).toThrow(/invalid prismic host/i)
+	expect(() =>
+		createClient("example", {
+			host: "wroom.io/",
+			documentAPIEndpoint: "https://example.com/proxy",
+		}),
+	).toThrow(/invalid prismic host/i)
 })
 
 it("uses prismic.io as the default host", ({ expect }) => {
