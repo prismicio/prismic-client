@@ -93,6 +93,11 @@ it("infers the host from an endpoint", ({ expect }) => {
 	const client = createClient("https://example.cdn.eu.prismic.io/api/v2")
 	expect(client.repositoryName).toBe("example")
 	expect(client.host).toBe("eu.prismic.io")
+	expect(
+		createClient("https://example.cdn.eu.prismic.io/api/v2", {
+			documentAPIEndpoint: "https://example.com/proxy",
+		}).host,
+	).toBe("eu.prismic.io")
 })
 
 it("warns in development when given an endpoint", ({ expect }) => {
