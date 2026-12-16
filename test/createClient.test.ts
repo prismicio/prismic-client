@@ -74,6 +74,7 @@ it("infers the host from a Prismic documentAPIEndpoint", ({ expect }) => {
 		createClient("example", { documentAPIEndpoint }).host
 	expect(host("https://example.cdn.eu.prismic.io/api/v2")).toBe("eu.prismic.io")
 	expect(host("https://example.cdn.prismic.io/api/v2")).toBe("prismic.io")
+	expect(host("https://example.cdn.EU.Prismic.io/api/v2")).toBe("eu.prismic.io")
 	expect(host("https://example.wroom.io/api/v2")).toBe("wroom.io")
 	expect(host("https://example.cdn.marketing-tools-wroom.com/api/v2")).toBe(
 		"marketing-tools-wroom.com",

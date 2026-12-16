@@ -6,7 +6,7 @@ import { PrismicError } from "../errors"
  * @throws {@link PrismicError} Thrown if an invalid host is provided.
  */
 export const assertHost = (host: string): void => {
-	if (!/^[^/?#:@\s]+(:\d+)?$/.test(host)) {
+	if (!/^[^/\\?#:@%\s]+(:\d+)?$/.test(host)) {
 		throw new PrismicError(
 			`An invalid Prismic host was given: ${host}. Use a host without a protocol or path, such as "prismic.io" or "eu.prismic.io".`,
 			undefined,

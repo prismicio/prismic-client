@@ -31,4 +31,7 @@ it("throws if an invalid host is given", async ({ expect }) => {
 	expect(() =>
 		getToolbarSrc("example", { host: "https://prismic.io/prismic-toolbar/pr-42" }),
 	).toThrow(/invalid prismic host/i)
+	expect(() => getToolbarSrc("example", { host: "evil.com\\.prismic.io" })).toThrow(
+		/invalid prismic host/i,
+	)
 })
