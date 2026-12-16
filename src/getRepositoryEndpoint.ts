@@ -30,7 +30,7 @@ export function getRepositoryEndpoint(
 ): string
 export function getRepositoryEndpoint(repositoryName: string, config?: { host?: string }): string {
 	if (isRepositoryName(repositoryName)) {
-		return `${getServiceURL(`${repositoryName}.cdn`, config?.host ?? "prismic.io")}/api/v2`
+		return `${getServiceURL(`${repositoryName}.cdn`, config?.host || "prismic.io")}/api/v2`
 	} else {
 		throw new PrismicError(
 			`An invalid Prismic repository name was given: ${repositoryName}`,

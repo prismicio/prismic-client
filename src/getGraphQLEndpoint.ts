@@ -22,7 +22,7 @@ export function getGraphQLEndpoint(
 ): string
 export function getGraphQLEndpoint(repositoryName: string, config?: { host?: string }): string {
 	if (isRepositoryName(repositoryName)) {
-		return `${getServiceURL(`${repositoryName}.cdn`, config?.host ?? "prismic.io")}/graphql`
+		return `${getServiceURL(`${repositoryName}.cdn`, config?.host || "prismic.io")}/graphql`
 	} else {
 		throw new PrismicError(
 			`An invalid Prismic repository name was given: ${repositoryName}`,

@@ -17,6 +17,7 @@ import { isRepositoryEndpoint } from "./isRepositoryEndpoint"
 import { isRepositoryName } from "./isRepositoryName"
 import { devMsg } from "./lib/devMsg"
 import { getPreviewCookie } from "./lib/getPreviewCookie"
+import { isPrismicHost } from "./lib/isPrismicHost"
 import type { ResponseLike } from "./lib/request"
 import { type AbortSignalLike, type FetchLike, type RequestInitLike, request } from "./lib/request"
 import { throttledWarn } from "./lib/throttledWarn"
@@ -83,8 +84,8 @@ export type FetchParams = {
 /** Prismic client configuration. */
 export type ClientConfig = {
 	/**
-	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"`. Prismic
-	 * API URLs that are not overridden use it.
+	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"` or
+	 * `"wroom.io"`. Prismic API URLs that are not overridden use it.
 	 *
 	 * @defaultValue The host of `documentAPIEndpoint` if it is a Prismic URL, or `"prismic.io"`.
 	 */
@@ -169,8 +170,8 @@ type GetAllParams = {
  */
 export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 	/**
-	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"`. Prismic
-	 * API URLs that are not overridden use it.
+	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"` or
+	 * `"wroom.io"`. Prismic API URLs that are not overridden use it.
 	 */
 	host: string
 	/**
@@ -256,12 +257,10 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			this.repositoryName = repositoryNameOrEndpoint
 			if (documentAPIEndpoint) this.documentAPIEndpoint = documentAPIEndpoint
 		}
-		this.host =
-			host ||
-			this.#documentAPIEndpoint?.match(
-				/^https?:\/\/[^/.]+\.(?:cdn\.)?((?:[^/.]+\.)*(?:prismic\.io|wroom\.io|wroom\.test|[^/.]+-wroom\.com)(?::\d+)?)(?:[/?#]|$)/i,
-			)?.[1] ||
-			"prismic.io"
+		const endpointHost = this.#documentAPIEndpoint?.match(
+			/^https?:\/\/[^/.]+\.(?:cdn\.)?([^/?#]+)/i,
+		)?.[1]
+		this.host = host || (endpointHost && isPrismicHost(endpointHost) ? endpointHost : "prismic.io")
 
 		if (!fetch) {
 			throw new PrismicError(
@@ -321,8 +320,8 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		}
 		if (
 			process.env.NODE_ENV === "development" &&
-			/\.prismic\.io$/i.test(new URL(this.documentAPIEndpoint).hostname) &&
-			!/^[^.]+\.cdn\./i.test(new URL(this.documentAPIEndpoint).hostname)
+			isPrismicHost(new URL(this.documentAPIEndpoint).host) &&
+			!/^[^.]+\.cdn\./i.test(new URL(this.documentAPIEndpoint).host)
 		) {
 			console.warn(
 				`[@prismicio/client] The client was created with a non-CDN endpoint. Convert it to the CDN endpoint for better performance. For more details, see ${devMsg("endpoint-must-use-cdn")}`,
@@ -377,7 +376,8 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 	 */
 	get documentAPIEndpoint(): string {
 		return (
-			this.#documentAPIEndpoint ?? getRepositoryEndpoint(this.repositoryName, { host: this.host })
+			this.#documentAPIEndpoint ??
+			getRepositoryEndpoint(this.#repositoryName ?? "", { host: this.host })
 		)
 	}
 

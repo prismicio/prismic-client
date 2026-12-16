@@ -16,6 +16,9 @@ it("returns a URL for the Prismic Toolbar v5 script with version 5", async ({ ex
 it("returns a URL for a repository on the given host", async ({ expect }) => {
 	const res = getToolbarSrc("example", { version: 5, host: "eu.prismic.io" })
 	expect(res).toBe("https://static.cdn.prismic.io/prismic.js?repo=example.eu.prismic.io&v=5")
+	expect(getToolbarSrc("example", { host: "wroom.io" })).toBe(
+		"https://static.cdn.prismic.io/prismic.js?repo=example.wroom.io",
+	)
 	expect(getToolbarSrc("example", { host: "prismic.io" })).toBe(
 		"https://static.cdn.prismic.io/prismic.js?repo=example",
 	)

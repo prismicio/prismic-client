@@ -26,6 +26,17 @@ it("accepts a host", ({ expect }) => {
 	expect(client.documentAPIEndpoint).toBe("https://example.cdn.eu.prismic.io/api/v2")
 })
 
+it("accepts any Prismic host", ({ expect }) => {
+	const client = createClient("example", { host: "marketing-tools-wroom.com" })
+	expect(client.documentAPIEndpoint).toBe("https://example.cdn.marketing-tools-wroom.com/api/v2")
+})
+
+it("throws when given an invalid host", ({ expect }) => {
+	const fn = () => createClient("example", { host: "https://wroom.io" })
+	expect(fn).toThrow(PrismicError)
+	expect(fn).toThrow(/invalid prismic host/i)
+})
+
 it("uses prismic.io as the default host", ({ expect }) => {
 	const client = createClient("example")
 	expect(client.host).toBe("prismic.io")
@@ -87,8 +98,8 @@ it("warns in development when given an endpoint", ({ expect }) => {
 
 it("hints in development when documentAPIEndpoint can be replaced by host", ({ expect }) => {
 	vi.stubEnv("NODE_ENV", "development")
-	createClient("example", { documentAPIEndpoint: "https://example.cdn.eu.prismic.io/api/v2" })
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/prefer-host/i))
+	createClient("example", { documentAPIEndpoint: "https://example.cdn.wroom.io/api/v2" })
+	expect(console.warn).toBeCalledWith(expect.stringMatching(/host: "wroom\.io".*prefer-host/i))
 	vi.mocked(console.warn).mockClear()
 	createClient("example", { documentAPIEndpoint: "https://example.com/proxy" })
 	createClient("other", { documentAPIEndpoint: "https://example.cdn.eu.prismic.io/api/v2" })
@@ -100,6 +111,7 @@ it("throws when given an invalid repository name", ({ expect }) => {
 	const fn = () => createClient("invalid name")
 	expect(fn).toThrow(PrismicError)
 	expect(fn).toThrow(/invalid prismic repository name/i)
+	expect(() => createClient("")).toThrow(/invalid prismic repository name/i)
 })
 
 it("throws when given an invalid endpoint", ({ expect }) => {
@@ -127,7 +139,10 @@ it("warns in development when given a non-CDN endpoint", ({ expect }) => {
 	createClient("https://example.cdn.prismic.io/api/v2")
 	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
+	createClient("https://example.cdn.wroom.io/api/v2")
 	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	createClient("https://example.wroom.io/api/v2")
+	expect(console.warn).toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
 	vi.unstubAllEnvs()
 })
 

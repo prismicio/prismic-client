@@ -1,3 +1,5 @@
+import { PrismicError } from "../errors"
+
 /**
  * Returns the URL of a Prismic service on a Prismic host. Local hosts use `http`.
  *
@@ -8,9 +10,17 @@
  * @param subdomain - The service's subdomain on the host.
  * @param host - The Prismic host, such as `"prismic.io"`.
  * @returns The URL of the service, without a trailing slash.
+ * @throws {@link PrismicError} Thrown if an invalid host is provided.
  */
 export const getServiceURL = (subdomain: string, host: string): string => {
-	const protocol = /(?:^localhost|\.test)(?::\d+)?$/i.test(host) ? "http" : "https"
+	if (!/^[^/?#:@\s]+(:\d+)?$/.test(host)) {
+		throw new PrismicError(
+			`An invalid Prismic host was given: ${host}. Use a host without a protocol or path, such as "prismic.io" or "wroom.io".`,
+			undefined,
+			undefined,
+		)
+	}
+	const protocol = /(^|\.)(test|localhost)(:\d+)?$/.test(host) ? "http" : "https"
 
 	return `${protocol}://${subdomain}.${host}`
 }

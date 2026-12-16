@@ -49,6 +49,8 @@ it("uses the host for the asset and migration api endpoints", async ({ expect, w
 	const res = createWriteClient("example", { writeToken, host: "eu.prismic.io" })
 	expect(res.assetAPIEndpoint).toBe("https://asset-api.eu.prismic.io/")
 	expect(res.migrationAPIEndpoint).toBe("https://migration.eu.prismic.io/")
+	res.host = "marketing-tools-wroom.com"
+	expect(res.assetAPIEndpoint).toBe("https://asset-api.marketing-tools-wroom.com/")
 	res.host = "wroom.test"
 	expect(res.assetAPIEndpoint).toBe("http://asset-api.wroom.test/")
 	expect(res.migrationAPIEndpoint).toBe("http://migration.wroom.test/")

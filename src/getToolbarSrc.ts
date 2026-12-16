@@ -61,11 +61,11 @@ export function getToolbarSrc(
 	config?: { version?: 4 | 5; host?: string },
 ): string {
 	if (isRepositoryName(repositoryName)) {
-		const host = config?.host ?? "prismic.io"
+		const host = config?.host || "prismic.io"
 		const isScriptURL = /^https?:\/\//i.test(host)
 		if (isScriptURL && process.env.NODE_ENV === "development") {
 			console.warn(
-				`[@prismicio/client] getToolbarSrc() was given a URL as \`host\` (\`${host}\`). A URL \`host\` is deprecated; \`host\` is the host of the Prismic platform the repository lives on, such as "eu.prismic.io". For more details, see ${devMsg("toolbar-host-is-prismic-host")}`,
+				`[@prismicio/client] getToolbarSrc() was given a URL as \`host\` (\`${host}\`). A URL \`host\` is deprecated; \`host\` is the host of the Prismic platform the repository lives on, such as "prismic.io" or "eu.prismic.io". For more details, see ${devMsg("toolbar-host-is-prismic-host")}`,
 			)
 		}
 
