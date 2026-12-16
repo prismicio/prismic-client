@@ -259,9 +259,13 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			if (documentAPIEndpoint) this.documentAPIEndpoint = documentAPIEndpoint
 		}
 		const endpointHost = [documentAPIEndpoint, repositoryNameOrEndpoint]
-			.map((endpoint) =>
-				endpoint?.match(/^https?:\/\/[^/.]+\.(?:cdn\.)?([^/?#]+)/i)?.[1].toLowerCase(),
-			)
+			.map((endpoint) => {
+				try {
+					return new URL(endpoint!).host.replace(/^[^.]+\.(cdn\.)?/, "")
+				} catch {
+					return undefined
+				}
+			})
 			.find((endpointHost) => endpointHost && isPrismicHost(endpointHost))
 		this.host = host || endpointHost || "prismic.io"
 		// Throws for an invalid `host`, even when every URL is overridden.
