@@ -258,7 +258,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			this.repositoryName = repositoryNameOrEndpoint
 			if (documentAPIEndpoint) this.documentAPIEndpoint = documentAPIEndpoint
 		}
-		const endpointHost = [repositoryNameOrEndpoint, documentAPIEndpoint]
+		const endpointHost = [documentAPIEndpoint, repositoryNameOrEndpoint]
 			.map((endpoint) => endpoint?.match(/^https?:\/\/[^/.]+\.(?:cdn\.)?([^/?#]+)/i)?.[1])
 			.find((endpointHost) => endpointHost && isPrismicHost(endpointHost))
 		this.host = host || endpointHost || "prismic.io"
