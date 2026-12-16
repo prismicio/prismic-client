@@ -2,7 +2,7 @@
 
 `@prismicio/client` builds the URLs of a repository's Prismic APIs from its repository name and its `host`, the Prismic platform the repository lives on. The default `host` is `prismic.io`.
 
-If your repository is not on `prismic.io` (for example, on `eu.prismic.io`, `wroom.io` or a local host), use the `host` option instead of a `documentAPIEndpoint` that only changes the host. The `host` option also configures the Asset API, the Migration API, and the toolbar.
+If your repository is not on `prismic.io` (for example, on `eu.prismic.io`), use the `host` option instead of a `documentAPIEndpoint` that only changes the host. The `host` option also configures the Asset API, the Migration API, and the toolbar.
 
 ```typescript
 import * as prismic from "@prismicio/client"

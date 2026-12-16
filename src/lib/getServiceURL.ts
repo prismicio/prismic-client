@@ -15,7 +15,7 @@ import { PrismicError } from "../errors"
 export const getServiceURL = (subdomain: string, host: string): string => {
 	if (!/^[^/?#:@\s]+(:\d+)?$/.test(host)) {
 		throw new PrismicError(
-			`An invalid Prismic host was given: ${host}. Use a host without a protocol or path, such as "prismic.io" or "wroom.io".`,
+			`An invalid Prismic host was given: ${host}. Use a host without a protocol or path, such as "prismic.io" or "eu.prismic.io".`,
 			undefined,
 			undefined,
 		)

@@ -1,6 +1,6 @@
 # Toolbar `host` is a Prismic host
 
-The `host` option of `getToolbarSrc()` is the host of the Prismic platform the repository lives on, such as `prismic.io`, `eu.prismic.io` or `wroom.io`. It is the same value as the `host` option of `createClient()`.
+The `host` option of `getToolbarSrc()` is the host of the Prismic platform the repository lives on, such as `prismic.io` or `eu.prismic.io`. It is the same value as the `host` option of `createClient()`.
 
 ```typescript
 import * as prismic from "@prismicio/client"

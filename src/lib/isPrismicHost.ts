@@ -9,8 +9,7 @@ export const PRISMIC_HOSTS = [
 ]
 
 /**
- * Determines if a host belongs to a Prismic platform, such as `"prismic.io"`, `"eu.prismic.io"` or
- * `"wroom.io"`.
+ * Determines if a host belongs to a Prismic platform, such as `"prismic.io"` or `"eu.prismic.io"`.
  *
  * @param host - A URL host, with an optional port.
  * @returns `true` if `host` is a Prismic platform host or one of its subdomains.

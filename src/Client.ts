@@ -85,8 +85,8 @@ export type FetchParams = {
 /** Prismic client configuration. */
 export type ClientConfig = {
 	/**
-	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"` or
-	 * `"wroom.io"`. Prismic API URLs that are not overridden use it.
+	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"`. Prismic
+	 * API URLs that are not overridden use it.
 	 *
 	 * @defaultValue The host of `documentAPIEndpoint` if it is a Prismic URL, or `"prismic.io"`.
 	 */
@@ -171,8 +171,8 @@ type GetAllParams = {
  */
 export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 	/**
-	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"` or
-	 * `"wroom.io"`. Prismic API URLs that are not overridden use it.
+	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"`. Prismic
+	 * API URLs that are not overridden use it.
 	 */
 	host: string
 	/**
