@@ -26,3 +26,9 @@ it("throws if an invalid repository name is given", async ({ expect }) => {
 	expect(() => getToolbarSrc("this is invalid")).toThrow(/invalid prismic repository name/i)
 	expect(() => getToolbarSrc("this is invalid")).toThrow(PrismicError)
 })
+
+it("throws if an invalid host is given", async ({ expect }) => {
+	expect(() =>
+		getToolbarSrc("example", { host: "https://prismic.io/prismic-toolbar/pr-42" }),
+	).toThrow(/invalid prismic host/i)
+})

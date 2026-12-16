@@ -1,5 +1,6 @@
 import { PrismicError } from "./errors"
 import { isRepositoryName } from "./isRepositoryName"
+import { assertHost } from "./lib/getServiceURL"
 
 /**
  * Returns the URL for a Prismic repository's Prismic Toolbar script. Use the URL to inject the
@@ -32,6 +33,7 @@ import { isRepositoryName } from "./isRepositoryName"
  *   repository URL is `my-repo.prismic.io`.
  * @param config - Options that configure the toolbar URL.
  * @returns The URL for the given Prismic repository's Prismic Toolbar script.
+ * @throws {@link PrismicError} Thrown if an invalid repository name or host is provided.
  */
 export const getToolbarSrc = (
 	repositoryName: string,
@@ -44,6 +46,7 @@ export const getToolbarSrc = (
 ): string => {
 	if (isRepositoryName(repositoryName)) {
 		const host = config?.host || "prismic.io"
+		assertHost(host)
 		const url = new URL("https://static.cdn.prismic.io/prismic.js")
 		url.searchParams.set(
 			"repo",
