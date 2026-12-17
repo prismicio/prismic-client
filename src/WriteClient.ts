@@ -5,6 +5,7 @@ import type { ClientConfig, FetchParams } from "./Client"
 import type { createMigration } from "./createMigration"
 import { ForbiddenError, InvalidDataError, NotFoundError, PrismicError } from "./errors"
 import { devMsg } from "./lib/devMsg"
+import { getServiceURL } from "./lib/getServiceURL"
 import { pLimit } from "./lib/pLimit"
 import type { ResponseLike } from "./lib/request"
 import { type RequestInitLike, request } from "./lib/request"
@@ -136,7 +137,7 @@ export type WriteClientConfig = {
 	/**
 	 * The Prismic Asset API endpoint.
 	 *
-	 * @defaultValue `"https://asset-api.prismic.io/"`
+	 * @defaultValue `"https://asset-api.<host>/"`
 	 * @see Prismic Asset API technical reference: {@link https://prismic.io/docs/asset-api-technical-reference}
 	 */
 	assetAPIEndpoint?: string
@@ -144,7 +145,7 @@ export type WriteClientConfig = {
 	/**
 	 * The Prismic Migration API endpoint.
 	 *
-	 * @defaultValue `"https://migration.prismic.io/"`
+	 * @defaultValue `"https://migration.<host>/"`
 	 * @see Prismic Migration API technical reference: {@link https://prismic.io/docs/migration-api-technical-reference}
 	 */
 	migrationAPIEndpoint?: string
@@ -164,8 +165,8 @@ export class WriteClient<
 > extends Client<TDocuments> {
 	writeToken: string
 
-	assetAPIEndpoint = "https://asset-api.prismic.io/"
-	migrationAPIEndpoint = "https://migration.prismic.io/"
+	#assetAPIEndpoint: string | undefined
+	#migrationAPIEndpoint: string | undefined
 
 	/**
 	 * Creates a Prismic client that can be used to query and write content to a repository.
@@ -196,6 +197,24 @@ export class WriteClient<
 		if (options.migrationAPIEndpoint) {
 			this.migrationAPIEndpoint = `${options.migrationAPIEndpoint}/`
 		}
+	}
+
+	/** The Prismic Asset API endpoint. Defaults to `"https://asset-api.<host>/"`. */
+	set assetAPIEndpoint(value: string) {
+		this.#assetAPIEndpoint = value
+	}
+	/** The Prismic Asset API endpoint. Defaults to `"https://asset-api.<host>/"`. */
+	get assetAPIEndpoint(): string {
+		return this.#assetAPIEndpoint ?? `${getServiceURL("asset-api", this.host)}/`
+	}
+
+	/** The Prismic Migration API endpoint. Defaults to `"https://migration.<host>/"`. */
+	set migrationAPIEndpoint(value: string) {
+		this.#migrationAPIEndpoint = value
+	}
+	/** The Prismic Migration API endpoint. Defaults to `"https://migration.<host>/"`. */
+	get migrationAPIEndpoint(): string {
+		return this.#migrationAPIEndpoint ?? `${getServiceURL("migration", this.host)}/`
 	}
 
 	/**

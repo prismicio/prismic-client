@@ -20,10 +20,78 @@ it("accepts an endpoint", ({ expect }) => {
 	expect(client.documentAPIEndpoint).toBe("https://example.cdn.prismic.io/api/v2")
 })
 
+it("accepts a host", ({ expect }) => {
+	const client = createClient("example", { host: "eu.prismic.io" })
+	expect(client.host).toBe("eu.prismic.io")
+	expect(client.documentAPIEndpoint).toBe("https://example.cdn.eu.prismic.io/api/v2")
+})
+
+it("accepts any Prismic host", ({ expect }) => {
+	const client = createClient("example", { host: "marketing-tools-wroom.com" })
+	expect(client.documentAPIEndpoint).toBe("https://example.cdn.marketing-tools-wroom.com/api/v2")
+})
+
+it("throws when given an invalid host", ({ expect }) => {
+	const fn = () => createClient("example", { host: "https://wroom.io" })
+	expect(fn).toThrow(PrismicError)
+	expect(fn).toThrow(/invalid prismic host/i)
+	expect(() =>
+		createClient("example", {
+			host: "wroom.io/",
+			documentAPIEndpoint: "https://example.com/proxy",
+		}),
+	).toThrow(/invalid prismic host/i)
+})
+
+it("uses prismic.io as the default host", ({ expect }) => {
+	const client = createClient("example")
+	expect(client.host).toBe("prismic.io")
+})
+
+it("uses http for .test and localhost hosts", ({ expect }) => {
+	expect(createClient("example", { host: "wroom.test" }).documentAPIEndpoint).toBe(
+		"http://example.cdn.wroom.test/api/v2",
+	)
+	expect(createClient("example", { host: "localhost:8080" }).documentAPIEndpoint).toBe(
+		"http://example.cdn.localhost:8080/api/v2",
+	)
+})
+
+it("moves the Document API endpoint when the host changes", ({ expect }) => {
+	const client = createClient("example")
+	client.host = "wroom.io"
+	expect(client.documentAPIEndpoint).toBe("https://example.cdn.wroom.io/api/v2")
+})
+
+it("keeps a documentAPIEndpoint override when the host changes", ({ expect }) => {
+	const client = createClient("example", { documentAPIEndpoint: "https://example.com/proxy" })
+	client.host = "eu.prismic.io"
+	expect(client.documentAPIEndpoint).toBe("https://example.com/proxy")
+})
+
+it("does not infer the host from an endpoint", ({ expect }) => {
+	const client = createClient("example", {
+		documentAPIEndpoint: "https://example.cdn.eu.prismic.io/api/v2",
+	})
+	expect(client.host).toBe("prismic.io")
+	expect(client.documentAPIEndpoint).toBe("https://example.cdn.eu.prismic.io/api/v2")
+	expect(createClient("https://example.cdn.eu.prismic.io/api/v2").host).toBe("prismic.io")
+})
+
+it("warns in development when given an endpoint", ({ expect }) => {
+	vi.stubEnv("NODE_ENV", "development")
+	createClient("https://example.cdn.eu.prismic.io/api/v2")
+	expect(console.warn).toBeCalledWith(
+		expect.stringMatching(/deprecated.*createClient\("example"\)/i),
+	)
+	vi.unstubAllEnvs()
+})
+
 it("throws when given an invalid repository name", ({ expect }) => {
 	const fn = () => createClient("invalid name")
 	expect(fn).toThrow(PrismicError)
 	expect(fn).toThrow(/invalid prismic repository name/i)
+	expect(() => createClient("")).toThrow(/invalid prismic repository name/i)
 })
 
 it("throws when given an invalid endpoint", ({ expect }) => {
@@ -50,6 +118,11 @@ it("warns in development when given a non-CDN endpoint", ({ expect }) => {
 	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
 	createClient("https://example.cdn.prismic.io/api/v2")
 	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	createClient("https://example.cdn.eu.prismic.io/api/v2")
+	createClient("https://example.cdn.wroom.io/api/v2")
+	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	createClient("https://example.wroom.io/api/v2")
+	expect(console.warn).toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
 	vi.unstubAllEnvs()
 })
 

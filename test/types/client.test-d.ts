@@ -308,3 +308,8 @@ it("supports getAllBySomeTags method", async () => {
 	const typed = await typedClient.getAllBySomeTags(["qux"])
 	expectTypeOf<typeof typed>().toExtend<Documents[]>()
 })
+
+it("creates client with an endpoint", () => {
+	const client = createClient<Documents>("https://example.cdn.prismic.io/api/v2")
+	expectTypeOf<typeof client>().toExtend<Client<Documents>>()
+})

@@ -1,4 +1,5 @@
 import { PrismicError } from "./errors"
+import { PRISMIC_HOSTS } from "./lib/isPrismicHost"
 
 /**
  * Get a Prismic repository's name from its standard Prismic Document API or GraphQL endpoint.
@@ -12,14 +13,7 @@ export const getRepositoryName = (repositoryEndpoint: string): string => {
 	try {
 		const hostname = new URL(repositoryEndpoint).hostname
 
-		if (
-			hostname.endsWith("prismic.io") || // Production
-			hostname.endsWith("wroom.io") || // Staging
-			hostname.endsWith("dev-tools-wroom.com") || // Dev-Tools
-			hostname.endsWith("marketing-tools-wroom.com") || // Marketing-Tools
-			hostname.endsWith("platform-wroom.com") || // Platform
-			hostname.endsWith("wroom.test") // Dev
-		) {
+		if (PRISMIC_HOSTS.some((host) => hostname.endsWith(host))) {
 			return hostname.split(".")[0]
 		}
 	} catch {}
