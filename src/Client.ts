@@ -14,7 +14,6 @@ import { getRepositoryEndpoint } from "./getRepositoryEndpoint"
 import { getRepositoryName } from "./getRepositoryName"
 import { type LinkResolverFunction, asLink } from "./helpers/asLink"
 import { isRepositoryEndpoint } from "./isRepositoryEndpoint"
-import { isRepositoryName } from "./isRepositoryName"
 import { devMsg } from "./lib/devMsg"
 import { getPreviewCookie } from "./lib/getPreviewCookie"
 import { getServiceURL } from "./lib/getServiceURL"
@@ -88,7 +87,7 @@ export type ClientConfig = {
 	 * The host of the Prismic platform the repository lives on, such as `"eu.prismic.io"`. Prismic
 	 * API URLs that are not overridden use it.
 	 *
-	 * @defaultValue The host of `documentAPIEndpoint` if it is a Prismic URL, or `"prismic.io"`.
+	 * @defaultValue `"prismic.io"`
 	 */
 	host?: string
 	/**
@@ -258,16 +257,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			this.repositoryName = repositoryNameOrEndpoint
 			if (documentAPIEndpoint) this.documentAPIEndpoint = documentAPIEndpoint
 		}
-		const endpointHost = [documentAPIEndpoint, repositoryNameOrEndpoint]
-			.map((endpoint) => {
-				try {
-					return new URL(endpoint!).host.replace(/^[^.]+\.(cdn\.)?/, "")
-				} catch {
-					return undefined
-				}
-			})
-			.find((endpointHost) => endpointHost && isPrismicHost(endpointHost))
-		this.host = host || endpointHost || "prismic.io"
+		this.host = host || "prismic.io"
 		// Throws for an invalid `host`, even when every URL is overridden.
 		getServiceURL("cdn", this.host)
 
@@ -295,17 +285,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		}
 		if (process.env.NODE_ENV === "development" && isRepositoryEndpoint(repositoryNameOrEndpoint)) {
 			console.warn(
-				`[@prismicio/client] Creating a client with an endpoint (\`${repositoryNameOrEndpoint}\`) is deprecated. Use the repository name and the \`host\` option instead, such as \`createClient("${this.#repositoryName ?? "my-repo"}", { host: "${this.host}" })\`. To send requests through a proxy, also set \`documentAPIEndpoint\`. For more details, see ${devMsg("prefer-repository-name")}`,
-			)
-		}
-		if (
-			process.env.NODE_ENV === "development" &&
-			documentAPIEndpoint &&
-			isRepositoryName(repositoryNameOrEndpoint) &&
-			documentAPIEndpoint === getRepositoryEndpoint(repositoryNameOrEndpoint, { host: this.host })
-		) {
-			console.warn(
-				`[@prismicio/client] \`documentAPIEndpoint\` is the default endpoint for host "${this.host}". Replace it with \`host: "${this.host}"\` so other Prismic APIs and the toolbar use the same host. For more details, see ${devMsg("prefer-host")}`,
+				`[@prismicio/client] Creating a client with an endpoint (\`${repositoryNameOrEndpoint}\`) is deprecated. Use the repository name instead, such as \`createClient("${this.#repositoryName ?? "my-repo"}")\`, and set the \`host\` option if the repository is not on prismic.io. To send requests through a proxy, also set \`documentAPIEndpoint\`. For more details, see ${devMsg("prefer-repository-name")}`,
 			)
 		}
 		if (
