@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.24.0](https://github.com/prismicio/prismic-client/compare/v7.23.2...v7.24.0) (2026-12-17)
+
+
+### Features
+
+* support any Prismic host with the host option ([#514](https://github.com/prismicio/prismic-client/issues/514)) ([3659e1d](https://github.com/prismicio/prismic-client/commit/3659e1d04a410ffc8b1e234cc97ee747aa947ce5))
+
 ## [7.23.2](https://github.com/prismicio/prismic-client/compare/v7.23.1...v7.23.2) (2026-12-14)
 
 
