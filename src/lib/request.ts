@@ -153,7 +153,7 @@ export async function request(
 
 	// Retry rate limited requests.
 	if (response.status === 429) {
-		const retryAfter = Number(response.headers.get("retry-after"))
+		const retryAfter = Number(response.headers.get("retry-after") ?? NaN)
 		const resolvedRetryAfter = Number.isNaN(retryAfter) ? DEFAULT_RETRY_AFTER : retryAfter * 1000
 
 		await new Promise((resolve) => setTimeout(resolve, resolvedRetryAfter))
