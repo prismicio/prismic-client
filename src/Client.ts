@@ -1355,5 +1355,5 @@ function appendFilters<T extends Pick<BuildQueryURLArgs, "filters">>(
 	params = {} as T,
 	...filters: string[]
 ): T & { filters: string[] } {
-	return { ...params, filters: [...(params.filters ?? []), ...filters] }
+	return { ...params, filters: [params.filters || [], filters].flat() }
 }
