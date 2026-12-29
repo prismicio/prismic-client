@@ -28,6 +28,22 @@ test("applies given Imgix URL parameters", async () => {
 	assert.equal(new URL(res).searchParams.get("sat"), "100")
 })
 
+test("converts Imgix URL parameter names and values", async () => {
+	const res = asImageSrc(field, { fpX: 0.5, crop: ["top", "left"] })
+	assert.equal(new URL(res).searchParams.get("fp-x"), "0.5")
+	assert.equal(new URL(res).searchParams.get("crop"), "top,left")
+})
+
+test("removes undefined Imgix URL parameters", async () => {
+	const res = asImageSrc({ ...field, url: "https://example.com/a.png?sat=100" }, { sat: undefined })
+	assert.equal(res, "https://example.com/a.png")
+})
+
+test("keeps the Imgix signature last", async () => {
+	const res = asImageSrc({ ...field, url: "https://example.com/a.png?s=foo" }, { sat: 100 })
+	assert.equal(res, "https://example.com/a.png?sat=100&s=foo")
+})
+
 test("returns null for empty image field", async () => {
 	const res = asImageSrc({})
 	assert.equal(res, null)
