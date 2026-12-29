@@ -87,8 +87,8 @@ npm run format
 npm run test
 # Run only unit tests:
 npm run unit
-# Run only the test files that match a name:
-npm run unit -- client-get
+# Run only some test files:
+npm run unit -- "test/client-get*.test.ts"
 # Run only type tests
 npm run types
 ```

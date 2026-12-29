@@ -3,8 +3,7 @@ import { test } from "node:test"
 
 import { NotFoundError } from "@prismicio/client"
 
-import { assertFetchedContentAPITimes, assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, queueResponses, response } from "./utils.ts"
+import { createTestClient, getSearches, queueResponses, response } from "./utils.ts"
 
 test("returns single document", async () => {
 	const client = createTestClient()
@@ -15,15 +14,15 @@ test("returns single document", async () => {
 test("optimizes page size", async () => {
 	const client = createTestClient()
 	await client.getFirst()
-	assertLastFetchedContentAPI(client, { pageSize: "1" })
-	assertFetchedContentAPITimes(client, 1)
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "1")
+	assert.equal(getSearches(client).length, 1)
 })
 
 test("allows overriding default pageSize param", async () => {
 	const client = createTestClient()
 	const res = await client.getFirst({ pageSize: 2 })
 	assert.equal(typeof res.id, "string")
-	assertLastFetchedContentAPI(client, { pageSize: "2" })
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "2")
 })
 
 test("throws if no document is returned", async () => {

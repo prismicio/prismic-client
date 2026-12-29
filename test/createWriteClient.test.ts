@@ -3,7 +3,6 @@ import { test } from "node:test"
 
 import { WriteClient, createWriteClient } from "@prismicio/client"
 
-import { warned } from "./assert.ts"
 import { writeToken } from "./utils.ts"
 
 test("returns a WriteClient", async () => {
@@ -22,7 +21,7 @@ test("warns if running in a browser-like environment", async (t) => {
 	Object.assign(globalThis, { window: {} })
 	t.after(() => Reflect.deleteProperty(globalThis, "window"))
 	createWriteClient("example", { writeToken })
-	assert.ok(warned(warn, /avoid-write-client-in-browser/i))
+	assert.match(warn.mock.calls[0].arguments[0], /avoid-write-client-in-browser/i)
 })
 
 test("supports custom document api endpoint", async () => {

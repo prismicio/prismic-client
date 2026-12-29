@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import process from "node:process"
+import type { Mock } from "node:test"
 import { mock, test } from "node:test"
 
 import { Client, PrismicError, createClient } from "@prismicio/client"
 
-import { assertLastFetchedContentAPI, warned } from "./assert.ts"
-import { docs, endpoint, mockFetch } from "./utils.ts"
+import { docs, endpoint, getSearches, mockFetch } from "./utils.ts"
 
 test("returns a Client", () => {
 	const client = createClient("example")
@@ -91,7 +91,7 @@ test("warns in development when given an endpoint", (t) => {
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
-	assert.ok(warned(warn, /deprecated.*createClient\("example"\)/i))
+	assert.match(getWarnings(warn), /deprecated.*createClient\("example"\)/i)
 })
 
 test("throws when given an invalid repository name", () => {
@@ -121,17 +121,17 @@ test("warns in development when given a non-CDN endpoint", (t) => {
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.prismic.io/api/v2")
-	assert.ok(warned(warn, /endpoint-must-use-cdn/i))
+	assert.match(getWarnings(warn), /endpoint-must-use-cdn/i)
 	warn.mock.resetCalls()
 	createClient("https://example.com/custom")
-	assert.equal(warned(warn, /endpoint-must-use-cdn/i), false)
+	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
 	createClient("https://example.cdn.prismic.io/api/v2")
-	assert.equal(warned(warn, /endpoint-must-use-cdn/i), false)
+	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
 	createClient("https://example.cdn.wroom.io/api/v2")
-	assert.equal(warned(warn, /endpoint-must-use-cdn/i), false)
+	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
 	createClient("https://example.wroom.io/api/v2")
-	assert.ok(warned(warn, /endpoint-must-use-cdn/i))
+	assert.match(getWarnings(warn), /endpoint-must-use-cdn/i)
 })
 
 test("warns in development when endpoint and documentAPIEndpoint option don't match", (t) => {
@@ -141,7 +141,7 @@ test("warns in development when endpoint and documentAPIEndpoint option don't ma
 	createClient("https://foo.cdn.prismic.io/api/v2", {
 		documentAPIEndpoint: "https://bar.prismic.io/api/v2",
 	})
-	assert.ok(warned(warn, /prefer-repository-name/i))
+	assert.match(getWarnings(warn), /prefer-repository-name/i)
 })
 
 test("warns in development when a repository name cannot be inferred from an endpoint", (t) => {
@@ -149,7 +149,7 @@ test("warns in development when a repository name cannot be inferred from an end
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.com/custom")
-	assert.ok(warned(warn, /prefer-repository-name/i))
+	assert.match(getWarnings(warn), /prefer-repository-name/i)
 })
 
 test("uses global fetch by default", async (t) => {
@@ -188,7 +188,12 @@ test("supports routes", async () => {
 		}),
 	)
 	await client.get()
-	assertLastFetchedContentAPI(client, {
-		routes: `[{"type":"${docs.default.type}","path":"/:uid"}]`,
-	})
+	assert.equal(
+		getSearches(client).at(-1)?.get("routes"),
+		`[{"type":"${docs.default.type}","path":"/:uid"}]`,
+	)
 })
+
+function getWarnings(warn: Mock<typeof console.warn>) {
+	return warn.mock.calls.map((call) => call.arguments[0]).join("\n")
+}

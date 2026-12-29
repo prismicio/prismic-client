@@ -1,8 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertFetchedRepoTimes, assertSearchParam } from "./assert.ts"
-import { accessToken, createTestClient, docs, endpoint, queueResponses } from "./utils.ts"
+import {
+	accessToken,
+	createTestClient,
+	docs,
+	endpoint,
+	getRepositoryRequests,
+	queueResponses,
+} from "./utils.ts"
 
 test("returns list of tags", async () => {
 	const client = createTestClient()
@@ -24,7 +30,7 @@ test("sends access token to the form endpoint", async () => {
 	client.accessToken = accessToken
 	await client.getTags()
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
-	assertSearchParam(url, "access_token", accessToken)
+	assert.equal(new URL(url).searchParams.get("access_token"), accessToken)
 })
 
 test("uses repo meta if tags form is undefined", async () => {
@@ -41,7 +47,7 @@ test("uses cached repository within the client's repository cache TTL", async (t
 	const now = performance.now()
 	t.mock.method(performance, "now", () => now + 5000)
 	await client.getTags()
-	assertFetchedRepoTimes(client, 2)
+	assert.equal(getRepositoryRequests(client).length, 2)
 })
 
 test("shares concurrent equivalent network requests", async () => {
@@ -57,5 +63,5 @@ test("shares concurrent equivalent network requests", async () => {
 		client.getTags({ signal: controller2.signal }),
 	])
 	await client.getTags()
-	assertFetchedRepoTimes(client, 3)
+	assert.equal(getRepositoryRequests(client).length, 3)
 })

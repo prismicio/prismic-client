@@ -1,11 +1,10 @@
+import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, queueResponses, repository, response } from "./utils.ts"
+import { createTestClient, getSearches, masterRef, queueResponses, response } from "./utils.ts"
 
 test("uses preview ref from browser cookie", async (t) => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
 	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	queueResponses(
@@ -15,17 +14,16 @@ test("uses preview ref from browser cookie", async (t) => {
 	)
 	client.enableAutoPreviews()
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
 test("re-enables after being disabled", async (t) => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
 	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	client.disableAutoPreviews()
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: masterRef })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), masterRef)
 	client.enableAutoPreviews()
 	queueResponses(
 		client,
@@ -33,5 +31,5 @@ test("re-enables after being disabled", async (t) => {
 		async () => response.search([]),
 	)
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })

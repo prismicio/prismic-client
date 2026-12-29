@@ -3,8 +3,7 @@ import { test } from "node:test"
 
 import { NotFoundError } from "@prismicio/client"
 
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, docs, queueResponses, response } from "./utils.ts"
+import { createTestClient, docs, getSearches, queueResponses, response } from "./utils.ts"
 
 test("returns single document", async () => {
 	const client = createTestClient()
@@ -21,7 +20,5 @@ test("throws if no document is returned", async () => {
 test("includes filter", async () => {
 	const client = createTestClient()
 	await client.getByID(docs.default.id)
-	assertLastFetchedContentAPI(client, {
-		q: `[[at(document.id, "${docs.default.id}")]]`,
-	})
+	assert.equal(getSearches(client).at(-1)?.get("q"), `[[at(document.id, "${docs.default.id}")]]`)
 })

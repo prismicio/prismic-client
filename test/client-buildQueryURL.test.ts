@@ -1,8 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertFetchedRepoTimes, assertLastFetchedRepo, assertSearchParam } from "./assert.ts"
-import { createTestClient, endpoint, repository } from "./utils.ts"
+import { createTestClient, endpoint, getRepositoryRequests, masterRef } from "./utils.ts"
 
 test("returns a content api url", async () => {
 	const client = createTestClient()
@@ -13,24 +12,23 @@ test("returns a content api url", async () => {
 
 test("includes master ref", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	const res = await client.buildQueryURL()
-	assertSearchParam(res, "ref", masterRef)
+	assert.equal(new URL(res).searchParams.get("ref"), masterRef)
 })
 
 test("supports params", async () => {
 	const client = createTestClient()
 	const res = await client.buildQueryURL({ lang: "fr-fr", page: 2 })
-	assertSearchParam(res, "lang", "fr-fr")
-	assertSearchParam(res, "page", "2")
+	assert.equal(new URL(res).searchParams.get("lang"), "fr-fr")
+	assert.equal(new URL(res).searchParams.get("page"), "2")
 })
 
 test("supports default params", async () => {
 	const client = createTestClient()
 	client.defaultParams = { lang: "fr-fr" }
 	const res = await client.buildQueryURL({ page: 2 })
-	assertSearchParam(res, "lang", "fr-fr")
-	assertSearchParam(res, "page", "2")
+	assert.equal(new URL(res).searchParams.get("lang"), "fr-fr")
+	assert.equal(new URL(res).searchParams.get("page"), "2")
 })
 
 test("uses cached repository metadata within the client's repository cache TTL", async (t) => {
@@ -40,20 +38,25 @@ test("uses cached repository metadata within the client's repository cache TTL",
 	const now = performance.now()
 	t.mock.method(performance, "now", () => now + 5000)
 	await client.buildQueryURL()
-	assertFetchedRepoTimes(client, 2)
+	assert.equal(getRepositoryRequests(client).length, 2)
 })
 
 test("supports fetch options", async () => {
 	const client = createTestClient()
 	await client.buildQueryURL({ fetchOptions: { cache: "no-cache" } })
-	assertLastFetchedRepo(client, {}, { cache: "no-cache" })
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "no-cache",
+	})
 })
 
 test("supports default fetch options", async () => {
 	const client = createTestClient()
 	client.fetchOptions = { cache: "no-cache" }
 	await client.buildQueryURL({ fetchOptions: { headers: { foo: "bar" } } })
-	assertLastFetchedRepo(client, {}, { cache: "no-cache", headers: { foo: "bar" } })
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "no-cache",
+		headers: { foo: "bar" },
+	})
 })
 
 test("supports signal", async () => {
@@ -77,5 +80,5 @@ test("shares concurrent equivalent network requests", async () => {
 		client.buildQueryURL({ signal: controller2.signal }),
 	])
 	await client.buildQueryURL()
-	assertFetchedRepoTimes(client, 3)
+	assert.equal(getRepositoryRequests(client).length, 3)
 })

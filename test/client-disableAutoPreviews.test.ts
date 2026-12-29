@@ -1,7 +1,7 @@
+import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertNotFetchedContentAPI } from "./assert.ts"
-import { createTestClient } from "./utils.ts"
+import { createTestClient, getSearches } from "./utils.ts"
 
 test("ignores browser preview cookie when disabled", async (t) => {
 	const client = createTestClient()
@@ -9,7 +9,7 @@ test("ignores browser preview cookie when disabled", async (t) => {
 	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	client.disableAutoPreviews()
 	await client.get()
-	assertNotFetchedContentAPI(client, { ref: "foo" })
+	assert.ok(!getSearches(client).some((params) => params.get("ref") === "foo"))
 })
 
 test("ignores server request preview cookie when disabled", async () => {
@@ -19,7 +19,7 @@ test("ignores server request preview cookie when disabled", async () => {
 	})
 	client.disableAutoPreviews()
 	await client.get()
-	assertNotFetchedContentAPI(client, { ref: "foo" })
+	assert.ok(!getSearches(client).some((params) => params.get("ref") === "foo"))
 })
 
 test("ignores Request preview cookie when disabled", async () => {
@@ -31,5 +31,5 @@ test("ignores Request preview cookie when disabled", async () => {
 	)
 	client.disableAutoPreviews()
 	await client.get()
-	assertNotFetchedContentAPI(client, { ref: "foo" })
+	assert.ok(!getSearches(client).some((params) => params.get("ref") === "foo"))
 })

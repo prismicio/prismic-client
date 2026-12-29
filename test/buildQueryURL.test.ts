@@ -4,7 +4,6 @@ import { describe, test } from "node:test"
 import { buildQueryURL } from "@prismicio/client"
 import pkg from "@prismicio/client/package.json" with { type: "json" }
 
-import { assertSearchParam } from "./assert.ts"
 import { endpoint } from "./utils.ts"
 
 test("returns a content api url", async () => {
@@ -15,7 +14,7 @@ test("returns a content api url", async () => {
 
 test("includes ref", async () => {
 	const res = buildQueryURL(endpoint, { ref: "foo" })
-	assertSearchParam(res, "ref", "foo")
+	assert.equal(new URL(res).searchParams.get("ref"), "foo")
 })
 
 test("supports access token", async () => {
@@ -23,7 +22,7 @@ test("supports access token", async () => {
 		ref: "foo",
 		accessToken: "accessToken",
 	})
-	assertSearchParam(res, "access_token", "accessToken")
+	assert.equal(new URL(res).searchParams.get("access_token"), "accessToken")
 })
 
 test("supports page size", async () => {
@@ -31,7 +30,7 @@ test("supports page size", async () => {
 		ref: "foo",
 		pageSize: 1,
 	})
-	assertSearchParam(res, "pageSize", "1")
+	assert.equal(new URL(res).searchParams.get("pageSize"), "1")
 })
 
 test("supports page", async () => {
@@ -39,7 +38,7 @@ test("supports page", async () => {
 		ref: "foo",
 		page: 2,
 	})
-	assertSearchParam(res, "page", "2")
+	assert.equal(new URL(res).searchParams.get("page"), "2")
 })
 
 test("supports after", async () => {
@@ -47,7 +46,7 @@ test("supports after", async () => {
 		ref: "foo",
 		after: "after",
 	})
-	assertSearchParam(res, "after", "after")
+	assert.equal(new URL(res).searchParams.get("after"), "after")
 })
 
 test("supports single filter", async () => {
@@ -55,7 +54,7 @@ test("supports single filter", async () => {
 		ref: "foo",
 		filters: "[has(my.document.title)]",
 	})
-	assertSearchParam(res, "q", "[[has(my.document.title)]]")
+	assert.equal(new URL(res).searchParams.get("q"), "[[has(my.document.title)]]")
 })
 
 test("supports multiple filters", async () => {
@@ -63,8 +62,10 @@ test("supports multiple filters", async () => {
 		ref: "foo",
 		filters: ["[has(my.document.title)]", "[has(my.document.subtitle)]"],
 	})
-	assertSearchParam(res, "q", "[[has(my.document.title)]]")
-	assertSearchParam(res, "q", "[[has(my.document.subtitle)]]")
+	assert.deepEqual(new URL(res).searchParams.getAll("q"), [
+		"[[has(my.document.title)]]",
+		"[[has(my.document.subtitle)]]",
+	])
 })
 
 describe("fetch", () => {
@@ -73,7 +74,7 @@ describe("fetch", () => {
 			ref: "foo",
 			fetch: "page.bar",
 		})
-		assertSearchParam(res, "fetch", "page.bar")
+		assert.equal(new URL(res).searchParams.get("fetch"), "page.bar")
 	})
 
 	test("supports multiple fetch", async () => {
@@ -81,7 +82,7 @@ describe("fetch", () => {
 			ref: "foo",
 			fetch: ["page.bar", "page.baz"],
 		})
-		assertSearchParam(res, "fetch", "page.bar,page.baz")
+		assert.equal(new URL(res).searchParams.get("fetch"), "page.bar,page.baz")
 	})
 })
 
@@ -91,7 +92,7 @@ describe("fetchLinks", () => {
 			ref: "foo",
 			fetchLinks: "page.foo",
 		})
-		assertSearchParam(res, "fetchLinks", "page.foo")
+		assert.equal(new URL(res).searchParams.get("fetchLinks"), "page.foo")
 	})
 
 	test("supports multiple fetchLinks", async () => {
@@ -99,7 +100,7 @@ describe("fetchLinks", () => {
 			ref: "foo",
 			fetchLinks: ["page.bar", "page.baz"],
 		})
-		assertSearchParam(res, "fetchLinks", "page.bar,page.baz")
+		assert.equal(new URL(res).searchParams.get("fetchLinks"), "page.bar,page.baz")
 	})
 })
 
@@ -108,7 +109,7 @@ test("supports graphQuery", async () => {
 		ref: "foo",
 		graphQuery: "graphQuery",
 	})
-	assertSearchParam(res, "graphQuery", "graphQuery")
+	assert.equal(new URL(res).searchParams.get("graphQuery"), "graphQuery")
 })
 
 test("supports lang", async () => {
@@ -116,7 +117,7 @@ test("supports lang", async () => {
 		ref: "foo",
 		lang: "lang",
 	})
-	assertSearchParam(res, "lang", "lang")
+	assert.equal(new URL(res).searchParams.get("lang"), "lang")
 })
 
 describe("orderings", () => {
@@ -125,7 +126,7 @@ describe("orderings", () => {
 			ref: "foo",
 			orderings: { field: "foo" },
 		})
-		assertSearchParam(res, "orderings", "[foo]")
+		assert.equal(new URL(res).searchParams.get("orderings"), "[foo]")
 	})
 
 	test("supports multiple orderings", async () => {
@@ -133,7 +134,7 @@ describe("orderings", () => {
 			ref: "foo",
 			orderings: [{ field: "foo" }, { field: "bar", direction: "desc" }],
 		})
-		assertSearchParam(res, "orderings", "[foo,bar desc]")
+		assert.equal(new URL(res).searchParams.get("orderings"), "[foo,bar desc]")
 	})
 
 	test("supports single string ordering", async () => {
@@ -141,7 +142,7 @@ describe("orderings", () => {
 			ref: "foo",
 			orderings: "foo",
 		})
-		assertSearchParam(res, "orderings", "[foo]")
+		assert.equal(new URL(res).searchParams.get("orderings"), "[foo]")
 	})
 })
 
@@ -151,7 +152,7 @@ describe("routes", () => {
 			ref: "foo",
 			routes: { type: "page", path: "/:uid" },
 		})
-		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
+		assert.equal(new URL(res).searchParams.get("routes"), '[{"type":"page","path":"/:uid"}]')
 	})
 
 	test("supports multiple routes", async () => {
@@ -159,7 +160,7 @@ describe("routes", () => {
 			ref: "foo",
 			routes: [{ type: "page", path: "/:uid" }],
 		})
-		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
+		assert.equal(new URL(res).searchParams.get("routes"), '[{"type":"page","path":"/:uid"}]')
 	})
 
 	test("supports single string route", async () => {
@@ -167,7 +168,7 @@ describe("routes", () => {
 			ref: "foo",
 			routes: '[{"type":"page","path":"/:uid"}]',
 		})
-		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
+		assert.equal(new URL(res).searchParams.get("routes"), '[{"type":"page","path":"/:uid"}]')
 	})
 })
 
@@ -176,12 +177,12 @@ test("supports broken route", async () => {
 		ref: "foo",
 		brokenRoute: "brokenRoute",
 	})
-	assertSearchParam(res, "brokenRoute", "brokenRoute")
+	assert.equal(new URL(res).searchParams.get("brokenRoute"), "brokenRoute")
 })
 
 test("includes x-c version parameter", async () => {
 	const res = buildQueryURL(endpoint, { ref: "foo" })
-	assertSearchParam(res, "x-c", `js-${pkg.version}`)
+	assert.equal(new URL(res).searchParams.get("x-c"), `js-${pkg.version}`)
 })
 
 test("includes x-d parameter in development", async (t) => {
@@ -190,5 +191,5 @@ test("includes x-d parameter in development", async (t) => {
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	const dev = buildQueryURL(endpoint, { ref: "foo" })
-	assertSearchParam(dev, "x-d")
+	assert.ok(new URL(dev).searchParams.has("x-d"))
 })

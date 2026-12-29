@@ -1,8 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, docs } from "./utils.ts"
+import { createTestClient, docs, getSearches } from "./utils.ts"
 
 test("returns multiple documents", async () => {
 	const client = createTestClient()
@@ -23,13 +22,14 @@ test("can be limited", async () => {
 test("includes filter", async () => {
 	const client = createTestClient()
 	await client.getAllByIDs([docs.default.id, docs.default2.id])
-	assertLastFetchedContentAPI(client, {
-		q: `[[in(document.id, ["${docs.default.id}", "${docs.default2.id}"])]]`,
-	})
+	assert.equal(
+		getSearches(client).at(-1)?.get("q"),
+		`[[in(document.id, ["${docs.default.id}", "${docs.default2.id}"])]]`,
+	)
 })
 
 test("uses a default page size", async () => {
 	const client = createTestClient()
 	await client.getAllByIDs([docs.default.id, docs.default2.id])
-	assertLastFetchedContentAPI(client, { pageSize: "100" })
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "100")
 })

@@ -1,11 +1,10 @@
+import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, queueResponses, repository, response } from "./utils.ts"
+import { createTestClient, getSearches, masterRef, queueResponses, response } from "./utils.ts"
 
 test("uses preview ref from server request", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
@@ -15,12 +14,11 @@ test("uses preview ref from server request", async () => {
 		headers: { cookie: `io.prismic.preview=foo` },
 	})
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
 test("uses preview ref from Request", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
@@ -32,12 +30,11 @@ test("uses preview ref from Request", async () => {
 		}),
 	)
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
 test("falls back to master ref without preview cookie", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
@@ -45,5 +42,5 @@ test("falls back to master ref without preview cookie", async () => {
 	)
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "" } })
 	await client.get()
-	assertLastFetchedContentAPI(client, { ref: masterRef })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), masterRef)
 })

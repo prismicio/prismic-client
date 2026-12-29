@@ -1,8 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertFetchedRepoTimes, assertSearchParam } from "./assert.ts"
-import { accessToken, createTestClient, endpoint, repository } from "./utils.ts"
+import {
+	accessToken,
+	createTestClient,
+	endpoint,
+	getRepositoryRequests,
+	masterRef,
+} from "./utils.ts"
 
 test("performs a graphql query", async () => {
 	const client = createTestClient()
@@ -15,7 +20,6 @@ test("performs a graphql query", async () => {
 
 test("includes prismic-ref header with master ref", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString())
@@ -35,7 +39,6 @@ test("supports access token", async () => {
 
 test("supports custom headers", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString(), { headers: { foo: "bar" } })
@@ -46,12 +49,11 @@ test("supports custom headers", async () => {
 
 test("includes ref URL parameter for cache-busting", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString())
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
-	assertSearchParam(url, "ref", masterRef)
+	assert.equal(new URL(url).searchParams.get("ref"), masterRef)
 })
 
 test("optimizes queries by removing whitespace", async () => {
@@ -68,7 +70,7 @@ test("optimizes queries by removing whitespace", async () => {
 	)
 	await client.graphQLFetch(input.toString())
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
-	assertSearchParam(url, "query", "{_allDocuments{totalCount}}")
+	assert.equal(new URL(url).searchParams.get("query"), "{_allDocuments{totalCount}}")
 })
 
 test("preserves strings when optimizing queries", async () => {
@@ -86,9 +88,8 @@ test("preserves strings when optimizing queries", async () => {
 	)
 	await client.graphQLFetch(input.toString())
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
-	assertSearchParam(
-		url,
-		"query",
+	assert.equal(
+		new URL(url).searchParams.get("query"),
 		String.raw`{_allDocuments(tags: ["a  { b }", "\"  # c", """
     "d"  \"""  { e }
   """]){totalCount}}`,
@@ -109,7 +110,7 @@ test("removes comments when optimizing queries", async () => {
 	)
 	await client.graphQLFetch(input.toString())
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
-	assertSearchParam(url, "query", "{_allDocuments{ totalCount}}")
+	assert.equal(new URL(url).searchParams.get("query"), "{_allDocuments{ totalCount}}")
 })
 
 test("supports signal", async () => {
@@ -126,7 +127,7 @@ test("does not share concurrent equivalent network requests", async () => {
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await Promise.all([client.graphQLFetch(input.toString()), client.graphQLFetch(input.toString())])
-	assertFetchedRepoTimes(client, 1)
+	assert.equal(getRepositoryRequests(client).length, 1)
 	const graphqlCalls = client.fetchFn.mock.calls.filter(
 		(call) => new URL(call.arguments[0]).pathname === "/graphql",
 	)

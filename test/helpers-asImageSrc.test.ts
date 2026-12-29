@@ -4,8 +4,6 @@ import { test } from "node:test"
 import type { ImageField } from "@prismicio/client"
 import { asImageSrc } from "@prismicio/client"
 
-import { assertSearchParam } from "./assert.ts"
-
 const field: ImageField = {
 	id: "id",
 	edit: {
@@ -27,7 +25,7 @@ test("returns the image field URL", async () => {
 
 test("applies given Imgix URL parameters", async () => {
 	const res = asImageSrc(field, { sat: 100 })
-	assertSearchParam(res, "sat", "100")
+	assert.equal(new URL(res).searchParams.get("sat"), "100")
 })
 
 test("returns null for empty image field", async () => {

@@ -1,8 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { assertFetchedRepoTimes } from "./assert.ts"
-import { accessToken, createTestClient } from "./utils.ts"
+import { accessToken, createTestClient, getRepositoryRequests } from "./utils.ts"
 
 test("returns list of releases", async () => {
 	const client = createTestClient()
@@ -28,5 +27,5 @@ test("shares concurrent equivalent network requests", async () => {
 		client.getReleases({ signal: controller2.signal }),
 	])
 	await client.getReleases()
-	assertFetchedRepoTimes(client, 3)
+	assert.equal(getRepositoryRequests(client).length, 3)
 })

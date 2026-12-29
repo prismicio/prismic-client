@@ -5,18 +5,13 @@ import type { Client, Ref } from "@prismicio/client"
 import { RefNotFoundError, createClient } from "@prismicio/client"
 
 import {
-	assertFetchedContentAPI,
-	assertFetchedContentAPITimes,
-	assertFetchedRepoTimes,
-	assertLastFetchedContentAPI,
-	assertNotLastFetchedContentAPI,
-} from "./assert.ts"
-import {
 	accessToken,
 	createTestClient,
 	docs,
+	getRepositoryRequests,
+	getSearches,
 	queueResponses,
-	repository,
+	release,
 	response,
 } from "./utils.ts"
 
@@ -127,14 +122,18 @@ for (const { name, fn } of queryCases) {
 		test("supports params", async () => {
 			const client = createTestClient()
 			await fn({ client, docs }, { after: "foo", routes: [] })
-			assertLastFetchedContentAPI(client, { after: "foo", routes: "[]" })
+			const params = getSearches(client).at(-1)
+			assert.equal(params?.get("after"), "foo")
+			assert.equal(params?.get("routes"), "[]")
 		})
 
 		test("supports default params", async () => {
 			const client = createTestClient()
 			client.defaultParams = { after: "foo" }
 			await fn({ client, docs }, { routes: [] })
-			assertLastFetchedContentAPI(client, { after: "foo", routes: "[]" })
+			const params = getSearches(client).at(-1)
+			assert.equal(params?.get("after"), "foo")
+			assert.equal(params?.get("routes"), "[]")
 		})
 
 		test("uses cached repository metadata within the client's repository cache TTL", async (t) => {
@@ -144,15 +143,15 @@ for (const { name, fn } of queryCases) {
 			const now = performance.now()
 			t.mock.method(performance, "now", () => now + 5000)
 			await fn({ client, docs })
-			assertFetchedRepoTimes(client, 2)
+			assert.equal(getRepositoryRequests(client).length, 2)
 		})
 
 		test("retries with the master ref when an invalid ref is used", async () => {
 			const client = createTestClient()
 			queueResponses(client, async () => response.repository("invalid"))
 			await fn({ client, docs })
-			assertFetchedContentAPI(client, { ref: "invalid" })
-			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
+			assert.ok(getSearches(client).some((params) => params.get("ref") === "invalid"))
+			assert.notEqual(getSearches(client).at(-1)?.get("ref"), "invalid")
 		})
 
 		test("throws if the maximum number of retries with invalid refs is reached", async () => {
@@ -171,19 +170,19 @@ for (const { name, fn } of queryCases) {
 			const client = createTestClient()
 			queueResponses(client, async () => response.repository("invalid"))
 			await fn({ client, docs })
-			assertFetchedContentAPI(client, { ref: "invalid" })
-			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
+			assert.ok(getSearches(client).some((params) => params.get("ref") === "invalid"))
+			assert.notEqual(getSearches(client).at(-1)?.get("ref"), "invalid")
 			await fn({ client, docs })
-			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
-			assertFetchedRepoTimes(client, 2)
+			assert.notEqual(getSearches(client).at(-1)?.get("ref"), "invalid")
+			assert.equal(getRepositoryRequests(client).length, 2)
 		})
 
 		test("retries with the master ref when an expired ref is used", async () => {
 			const client = createTestClient()
 			queueResponses(client, async () => response.repository("expired"))
 			await fn({ client, docs })
-			assertFetchedContentAPI(client, { ref: "expired" })
-			assertNotLastFetchedContentAPI(client, { ref: "expired" })
+			assert.ok(getSearches(client).some((params) => params.get("ref") === "expired"))
+			assert.notEqual(getSearches(client).at(-1)?.get("ref"), "expired")
 		})
 
 		test("throttles invalid ref logs", async (t) => {
@@ -203,14 +202,19 @@ for (const { name, fn } of queryCases) {
 		test("supports fetch options", async () => {
 			const client = createTestClient()
 			await fn({ client, docs }, { fetchOptions: { cache: "no-cache" } })
-			assertLastFetchedContentAPI(client, {}, { cache: "no-cache" })
+			assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+				cache: "no-cache",
+			})
 		})
 
 		test("supports default fetch options", async () => {
 			const client = createTestClient()
 			client.fetchOptions = { cache: "no-cache" }
 			await fn({ client, docs }, { fetchOptions: { headers: { foo: "bar" } } })
-			assertLastFetchedContentAPI(client, {}, { cache: "no-cache", headers: { foo: "bar" } })
+			assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+				cache: "no-cache",
+				headers: { foo: "bar" },
+			})
 		})
 
 		test("supports signal", async () => {
@@ -234,8 +238,8 @@ for (const { name, fn } of queryCases) {
 				fn({ client, docs }, { signal: controller2.signal }),
 			])
 			await fn({ client, docs })
-			assertFetchedRepoTimes(client, 3)
-			assertFetchedContentAPITimes(client, 4)
+			assert.equal(getRepositoryRequests(client).length, 3)
+			assert.equal(getSearches(client).length, 4)
 		})
 	})
 }
@@ -325,7 +329,6 @@ for (const { name, fn } of metadataCases) {
 	describe(name, () => {
 		test("supports fetch options", async () => {
 			const client = createTestClient()
-			const release = await repository.getRelease(accessToken)
 			await fn({ client, accessToken, docs, release }, { fetchOptions: { cache: "no-cache" } })
 			assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)!.arguments[1], {
 				cache: "no-cache",
@@ -334,7 +337,6 @@ for (const { name, fn } of metadataCases) {
 
 		test("supports default fetch options", async () => {
 			const client = createTestClient()
-			const release = await repository.getRelease(accessToken)
 			client.fetchOptions = { cache: "no-cache" }
 			await fn(
 				{ client, accessToken, docs, release },
@@ -348,7 +350,6 @@ for (const { name, fn } of metadataCases) {
 
 		test("supports signal", async () => {
 			const client = createTestClient()
-			const release = await repository.getRelease(accessToken)
 			await assert.rejects(
 				async () =>
 					fn(

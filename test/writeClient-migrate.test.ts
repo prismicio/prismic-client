@@ -5,11 +5,13 @@ import { ForbiddenError, NotFoundError, createMigration } from "@prismicio/clien
 import pkg from "@prismicio/client/package.json" with { type: "json" }
 
 import {
-	assertFetchedWithHeaders,
-	assertContainsDocument,
-	assertContainsDocumentWithUID,
-} from "./assert.ts"
-import { createTestWriteClient, docs, queueResponses, repository } from "./utils.ts"
+	createTestWriteClient,
+	docs,
+	getAsset,
+	getMigrationDocument,
+	queueResponses,
+	searchDocuments,
+} from "./utils.ts"
 
 describe("documents", () => {
 	test("creates documents in the migration release", async () => {
@@ -25,11 +27,9 @@ describe("documents", () => {
 			"title",
 		)
 		await writeClient.migrate(migration)
-		const release = await repository.getMigrationRelease()
-		const releaseDocs = await repository.getDocuments({
-			statuses: [`release:${release.id}`],
-		})
-		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
+		const res = await getMigrationDocument(doc.document.id)
+		assert.equal(res.custom_type_id, docs.default.type)
+		assert.equal(res.uid, doc.document.uid)
 	})
 
 	test("updates documents in the migration release", async () => {
@@ -40,11 +40,9 @@ describe("documents", () => {
 			uid: crypto.randomUUID(),
 		})
 		await writeClient.migrate(migration)
-		const release = await repository.getMigrationRelease()
-		const releaseDocs = await repository.getDocuments({
-			statuses: [`release:${release.id}`],
-		})
-		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
+		const res = await getMigrationDocument(doc.document.id)
+		assert.equal(res.custom_type_id, docs.default.type)
+		assert.equal(res.uid, doc.document.uid)
 	})
 
 	test("supports lang", async () => {
@@ -55,40 +53,29 @@ describe("documents", () => {
 			uid: crypto.randomUUID(),
 		})
 		await writeClient.migrate(migration)
-		const release = await repository.getMigrationRelease()
-		const releaseDocs = await repository.getDocuments({
-			language: docs.french.lang,
-			statuses: [`release:${release.id}`],
-		})
-		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
+		const res = await getMigrationDocument(doc.document.id, docs.french.lang)
+		assert.equal(res.custom_type_id, docs.default.type)
+		assert.equal(res.uid, doc.document.uid)
 	})
 
 	test("supports alternate lang", async () => {
 		const writeClient = createTestWriteClient()
 		const migration = createMigration()
-		const baseDoc = await repository.createDocument(docs.default.type)
 		const doc = migration.createDocument(
 			{
 				uid: crypto.randomUUID(),
-				type: baseDoc.type,
+				type: docs.default.type,
 				lang: docs.french.lang,
 				data: {},
 			},
 			"title",
-			{ masterLanguageDocument: baseDoc },
+			{ masterLanguageDocument: docs.default },
 		)
 		await writeClient.migrate(migration)
-		const release = await repository.getMigrationRelease()
-		const releaseDocs = await repository.getDocuments({
-			language: docs.french.lang,
-			statuses: [`release:${release.id}`],
-		})
-		const releaseDoc = releaseDocs.results.find((result) => result.id === doc.document.id)!
-		const localizedDocs = await repository.getDocuments({
-			groupLangIds: [releaseDoc.group_lang_id],
-		})
-		assertContainsDocument(localizedDocs, baseDoc.id)
-		assertContainsDocument(localizedDocs, doc.document.id!)
+		const res = await getMigrationDocument(doc.document.id, docs.french.lang)
+		const localizedDocs = await searchDocuments({ groupLangIds: [res.group_lang_id] })
+		assert.ok(localizedDocs.some((result) => result.id === docs.default.id))
+		assert.ok(localizedDocs.some((result) => result.id === doc.document.id))
 	})
 
 	test("throws when an updated document does not exist", async () => {
@@ -107,7 +94,7 @@ describe("assets", { concurrency: true }, () => {
 		const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 		migration.createAsset(file, file.name)
 		await writeClient.migrate(migration)
-		const asset = await repository.getAsset({ filename: file.name })
+		const asset = await getAsset({ filename: file.name })
 		assert.equal(asset.filename, file.name)
 	})
 
@@ -120,7 +107,7 @@ describe("assets", { concurrency: true }, () => {
 		const filename = crypto.randomUUID()
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
-		const asset = await repository.getAsset({ filename })
+		const asset = await getAsset({ filename })
 		assert.equal(asset.filename, filename)
 	})
 
@@ -132,7 +119,7 @@ describe("assets", { concurrency: true }, () => {
 		const filename = crypto.randomUUID()
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
-		const asset = await repository.getAsset({ filename })
+		const asset = await getAsset({ filename })
 		assert.equal(asset.filename, filename)
 	})
 
@@ -148,7 +135,7 @@ describe("assets", { concurrency: true }, () => {
 			tags: ["tag"],
 		})
 		await writeClient.migrate(migration)
-		const asset = await repository.getAsset({ filename: file.name })
+		const asset = await getAsset({ filename: file.name })
 		assert.partialDeepStrictEqual(asset, {
 			filename: file.name,
 			alt: "alt",
@@ -273,9 +260,13 @@ test("includes x-client version header", async () => {
 	const migration = createMigration()
 	migration.updateDocument(docs.default2)
 	await writeClient.migrate(migration)
-	assertFetchedWithHeaders(writeClient, {
-		"x-client": `prismicio-client/${pkg.version}`,
-	})
+	assert.ok(
+		writeClient.fetchFn.mock.calls.some(
+			(call) =>
+				new Headers(call.arguments[1]?.headers).get("x-client") ===
+				`prismicio-client/${pkg.version}`,
+		),
+	)
 })
 
 test("throws if using an invalid token", async () => {
@@ -293,9 +284,11 @@ test("supports fetch options", async () => {
 	await writeClient.migrate(migration, {
 		fetchOptions: { headers: { foo: "bar" } },
 	})
-	assertFetchedWithHeaders(writeClient, {
-		foo: "bar",
-	})
+	assert.ok(
+		writeClient.fetchFn.mock.calls.some(
+			(call) => new Headers(call.arguments[1]?.headers).get("foo") === "bar",
+		),
+	)
 })
 
 test("supports signal", async () => {

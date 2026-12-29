@@ -3,9 +3,7 @@ import { test } from "node:test"
 
 import { ForbiddenError, NotFoundError, PrismicError, createMigration } from "@prismicio/client"
 
-import { assertFetchedWithHeaders } from "./assert.ts"
-import { model } from "./setup.ts"
-import { createTestWriteClient, publishRepository, queueResponses } from "./utils.ts"
+import { createTestWriteClient, publishRepositoryName, queueResponses } from "./utils.ts"
 
 test("does not throttle the first request", async () => {
 	const writeClient = createTestWriteClient()
@@ -18,10 +16,10 @@ test("does not throttle the first request", async () => {
 
 test("publishes the migration release and returns the total", async () => {
 	const migration = createMigration()
-	const writeClient = createTestWriteClient(publishRepository)
+	const writeClient = createTestWriteClient(publishRepositoryName)
 	migration.createDocument(
 		{
-			type: model.id,
+			type: "page",
 			lang: "en-us",
 			uid: crypto.randomUUID(),
 			data: {},
@@ -55,10 +53,10 @@ test("throws a PrismicError on a 500 response", async () => {
 
 test("supports fetch options", async () => {
 	const migration = createMigration()
-	const writeClient = createTestWriteClient(publishRepository)
+	const writeClient = createTestWriteClient(publishRepositoryName)
 	migration.createDocument(
 		{
-			type: model.id,
+			type: "page",
 			lang: "en-us",
 			uid: crypto.randomUUID(),
 			data: {},
@@ -69,9 +67,11 @@ test("supports fetch options", async () => {
 	await writeClient.publishMigrationRelease({
 		fetchOptions: { headers: { foo: "bar" } },
 	})
-	assertFetchedWithHeaders(writeClient, {
-		foo: "bar",
-	})
+	assert.ok(
+		writeClient.fetchFn.mock.calls.some(
+			(call) => new Headers(call.arguments[1]?.headers).get("foo") === "bar",
+		),
+	)
 })
 
 test("supports signal", async () => {

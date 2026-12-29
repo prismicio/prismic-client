@@ -4,8 +4,6 @@ import { test } from "node:test"
 import type { ImageField } from "@prismicio/client"
 import { asImageWidthSrcSet } from "@prismicio/client"
 
-import { assertSearchParam } from "./assert.ts"
-
 const field: ImageField = {
 	id: "id",
 	edit: {
@@ -86,9 +84,9 @@ test("supports custom widths", async () => {
 
 test("supports imgix params", async () => {
 	const res = asImageWidthSrcSet(field, { sat: 100 })
-	assertSearchParam(res.src, "sat", "100")
+	assert.equal(new URL(res.src).searchParams.get("sat"), "100")
 	res.srcset.split(", ").forEach((src) => {
-		assertSearchParam(src, "sat", "100")
+		assert.equal(new URL(src).searchParams.get("sat"), "100")
 	})
 })
 

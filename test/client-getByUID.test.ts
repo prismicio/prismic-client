@@ -3,8 +3,7 @@ import { test } from "node:test"
 
 import { NotFoundError } from "@prismicio/client"
 
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { createTestClient, docs, queueResponses, response } from "./utils.ts"
+import { createTestClient, docs, getSearches, queueResponses, response } from "./utils.ts"
 
 test("returns single document", async () => {
 	const client = createTestClient()
@@ -21,8 +20,8 @@ test("throws if no document is returned", async () => {
 test("includes filter", async () => {
 	const client = createTestClient()
 	await client.getByUID(docs.default.type, docs.default.uid)
-	const params = new URLSearchParams()
-	params.append("q", `[[at(document.type, "${docs.default.type}")]]`)
-	params.append("q", `[[at(my.${docs.default.type}.uid, "${docs.default.uid}")]]`)
-	assertLastFetchedContentAPI(client, params)
+	assert.deepEqual(getSearches(client).at(-1)?.getAll("q"), [
+		`[[at(document.type, "${docs.default.type}")]]`,
+		`[[at(my.${docs.default.type}.uid, "${docs.default.uid}")]]`,
+	])
 })

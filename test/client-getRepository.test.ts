@@ -3,8 +3,7 @@ import { test } from "node:test"
 
 import { ForbiddenError, RepositoryNotFoundError } from "@prismicio/client"
 
-import { assertFetchedRepoTimes, assertLastFetchedRepo } from "./assert.ts"
-import { accessToken, createTestClient, queueResponses } from "./utils.ts"
+import { accessToken, createTestClient, getRepositoryRequests, queueResponses } from "./utils.ts"
 
 test("returns repository metadata", async () => {
 	const client = createTestClient()
@@ -15,7 +14,7 @@ test("returns repository metadata", async () => {
 test("supports an explicit access token", async () => {
 	const client = createTestClient()
 	await client.getRepository({ accessToken })
-	assertLastFetchedRepo(client, { access_token: accessToken })
+	assert.equal(getRepositoryRequests(client).at(-1)?.get("access_token"), accessToken)
 })
 
 test("throws ForbiddenError on 401", async () => {
@@ -43,5 +42,5 @@ test("shares concurrent equivalent network requests", async () => {
 		client.getRepository({ signal: controller2.signal }),
 	])
 	await client.getRepository()
-	assertFetchedRepoTimes(client, 3)
+	assert.equal(getRepositoryRequests(client).length, 3)
 })

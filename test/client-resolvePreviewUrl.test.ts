@@ -1,12 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import {
-	assertFetchedContentAPI,
-	assertFetchedContentAPITimes,
-	assertFetchedRepoTimes,
-} from "./assert.ts"
-import { createTestClient, docs, repository } from "./utils.ts"
+import { createTestClient, docs, getRepositoryRequests, getSearches, masterRef } from "./utils.ts"
 
 test("resolves a preview URL in the browser", async (t) => {
 	const client = createTestClient()
@@ -18,7 +13,7 @@ test("resolves a preview URL in the browser", async (t) => {
 	t.after(() => Reflect.deleteProperty(globalThis, "location"))
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
 	assert.equal(res, `/${docs.default.uid}`)
-	assertFetchedContentAPI(client, { ref: "abc" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
 test("resolves a preview URL using a server req", async () => {
@@ -29,7 +24,7 @@ test("resolves a preview URL using a server req", async () => {
 	})
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
 	assert.equal(res, `/${docs.default.uid}`)
-	assertFetchedContentAPI(client, { ref: "abc" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
 test("resolves a preview URL using a Request", async () => {
@@ -38,7 +33,7 @@ test("resolves a preview URL using a Request", async () => {
 	client.enableAutoPreviewsFromReq(new Request(url))
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
 	assert.equal(res, `/${docs.default.uid}`)
-	assertFetchedContentAPI(client, { ref: "abc" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
 test("resolves a preview URL using a Request without a URL host", async () => {
@@ -50,7 +45,7 @@ test("resolves a preview URL using a Request without a URL host", async () => {
 	})
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
 	assert.equal(res, `/${docs.default.uid}`)
-	assertFetchedContentAPI(client, { ref: "abc" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
 test("supports an explicit document ID and token", async () => {
@@ -61,7 +56,7 @@ test("supports an explicit document ID and token", async () => {
 		defaultURL: "/failed",
 	})
 	assert.equal(res, `/${docs.default.uid}`)
-	assertFetchedContentAPI(client, { ref: "abc" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
 test("returns the default URL when the browser is not in a preview session", async (t) => {
@@ -116,7 +111,6 @@ test("supports link resolver", async () => {
 
 test("shares concurrent equivalent network requests", async () => {
 	const client = createTestClient()
-	const masterRef = await repository.getMasterRef()
 	const url = `https://example.com/preview?documentId=${docs.default.id}&token=${masterRef}`
 	client.enableAutoPreviewsFromReq(new Request(url))
 	const controller1 = new AbortController()
@@ -142,6 +136,6 @@ test("shares concurrent equivalent network requests", async () => {
 		}),
 	])
 	await client.resolvePreviewURL({ defaultURL: "/default" })
-	assertFetchedRepoTimes(client, 3)
-	assertFetchedContentAPITimes(client, 4)
+	assert.equal(getRepositoryRequests(client).length, 3)
+	assert.equal(getSearches(client).length, 4)
 })
