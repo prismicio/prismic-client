@@ -71,6 +71,47 @@ test("optimizes queries by removing whitespace", async () => {
 	assertSearchParam(url, "query", "{_allDocuments{totalCount}}")
 })
 
+test("preserves strings when optimizing queries", async () => {
+	const client = createTestClient()
+	const input = new URL("/graphql", endpoint)
+	input.searchParams.set(
+		"query",
+		String.raw`{
+  _allDocuments(tags: ["a  { b }", "\"  # c", """
+    "d"  \"""  { e }
+  """]) {
+    totalCount
+  }
+}`,
+	)
+	await client.graphQLFetch(input.toString())
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assertSearchParam(
+		url,
+		"query",
+		String.raw`{_allDocuments(tags: ["a  { b }", "\"  # c", """
+    "d"  \"""  { e }
+  """]){totalCount}}`,
+	)
+})
+
+test("removes comments when optimizing queries", async () => {
+	const client = createTestClient()
+	const input = new URL("/graphql", endpoint)
+	input.searchParams.set(
+		"query",
+		`# It's "the" { count }
+{
+  _allDocuments { # All documents
+    totalCount
+  }
+}`,
+	)
+	await client.graphQLFetch(input.toString())
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assertSearchParam(url, "query", "{_allDocuments{ totalCount}}")
+})
+
 test("supports signal", async () => {
 	const client = createTestClient()
 	await assert.rejects(async () =>

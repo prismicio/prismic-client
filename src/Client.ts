@@ -1200,8 +1200,8 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		const url = new URL(typeof input === "string" ? input : input.url)
 		const query = (url.searchParams.get("query") ?? "").replace(
 			// Minify the query
-			/(\n| )*( |{|})(\n| )*/gm,
-			(_chars, _spaces, brackets) => brackets,
+			/("""(?:\\"""|[^])*?"""|"(?:\\.|[^"\\\n])*"?)|#[^\n\r]*|[\n ]*([ {}])[\n ]*/g,
+			"$1$2",
 		)
 		url.searchParams.set("query", query)
 		// Only used to prevent caching; caches ignore header differences
