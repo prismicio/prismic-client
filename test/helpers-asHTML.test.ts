@@ -1,6 +1,9 @@
-import type { RichTextField } from "../src"
-import { asHTML } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { RichTextField } from "@prismicio/client"
+import { asHTML } from "@prismicio/client"
+
+import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -10,30 +13,30 @@ const field: RichTextField = [
 	},
 ]
 
-it("converts rich text to html", async ({ expect }) => {
+it("converts rich text to html", async () => {
 	const res = asHTML(field)
-	expect(res).toBe("<p>foo <strong>bar</strong> baz</p>")
+	assert.equal(res, "<p>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports serializer", async ({ expect }) => {
+it("supports serializer", async () => {
 	const res = asHTML(field, {
 		serializer: {
 			paragraph: ({ children }) => `<p data-foo>${children}</p>`,
 		},
 	})
-	expect(res).toBe("<p data-foo>foo <strong>bar</strong> baz</p>")
+	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports attribute serializer", async ({ expect }) => {
+it("supports attribute serializer", async () => {
 	const res = asHTML(field, {
 		serializer: {
 			paragraph: { "data-foo": true },
 		},
 	})
-	expect(res).toBe("<p data-foo>foo <strong>bar</strong> baz</p>")
+	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports function serializer", async ({ expect }) => {
+it("supports function serializer", async () => {
 	const res = asHTML(field, {
 		serializer: (type, _node, _text, children) => {
 			if (type === "paragraph") {
@@ -41,10 +44,10 @@ it("supports function serializer", async ({ expect }) => {
 			}
 		},
 	})
-	expect(res).toBe("<p data-foo>foo <strong>bar</strong> baz</p>")
+	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("escapes external links to prevent XSS", async ({ expect }) => {
+it("escapes external links to prevent XSS", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -62,12 +65,13 @@ it("escapes external links to prevent XSS", async ({ expect }) => {
 			],
 		},
 	])
-	expect(res).toBe(
+	assert.equal(
+		res,
 		'<p>This is a <a href="https://example.org&quot; onmouseover=&quot;alert(document.cookie);" rel="noopener noreferrer">link</a> with XSS (&quot;)</p>',
 	)
 })
 
-it("omits target attribute on links without target", async ({ expect }) => {
+it("omits target attribute on links without target", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -85,11 +89,11 @@ it("omits target attribute on links without target", async ({ expect }) => {
 			],
 		},
 	])
-	expect(res).toContain('href="https://example.org"')
-	expect(res).not.toContain("target=")
+	assert.ok(res.includes('href="https://example.org"'))
+	assert.equal(res.includes("target="), false)
 })
 
-it("includes target attribute on links with target", async ({ expect }) => {
+it("includes target attribute on links with target", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -108,10 +112,10 @@ it("includes target attribute on links with target", async ({ expect }) => {
 			],
 		},
 	])
-	expect(res).toContain('target="_blank"')
+	assert.ok(res.includes('target="_blank"'))
 })
 
-it("includes dir attribute on right-to-left languages", async ({ expect }) => {
+it("includes dir attribute on right-to-left languages", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -120,10 +124,10 @@ it("includes dir attribute on right-to-left languages", async ({ expect }) => {
 			direction: "rtl",
 		},
 	])
-	expect(res).toContain('<p dir="rtl"')
+	assert.ok(res.includes('<p dir="rtl"'))
 })
 
-it("supports link resolver", async ({ expect }) => {
+it("supports link resolver", async () => {
 	const res = asHTML(
 		[
 			{
@@ -149,17 +153,17 @@ it("supports link resolver", async ({ expect }) => {
 		],
 		{ linkResolver: ({ uid }) => `/${uid}` },
 	)
-	expect(res).toContain('href="/home"')
+	assert.ok(res.includes('href="/home"'))
 })
 
-it("returns empty string for empty field", async ({ expect }) => {
-	expect(asHTML([])).toBe("")
+it("returns empty string for empty field", async () => {
+	assert.equal(asHTML([]), "")
 })
 
-it("returns null for null input", async ({ expect }) => {
-	expect(asHTML(null)).toBeNull()
+it("returns null for null input", async () => {
+	assert.equal(asHTML(null), null)
 })
 
-it("returns null for undefined input", async ({ expect }) => {
-	expect(asHTML(undefined)).toBeNull()
+it("returns null for undefined input", async () => {
+	assert.equal(asHTML(undefined), null)
 })

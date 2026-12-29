@@ -1,13 +1,16 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns paginated response", async ({ expect, client, docs }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns paginated response", async ({ client, docs }) => {
 	const res = await client.getByIDs([docs.default.id, docs.default2.id])
-	expect(res).toMatchObject({ results: expect.any(Array) })
+	assert.ok(Array.isArray(res.results))
 })
 
-it("includes filter", async ({ expect, client, docs }) => {
+it("includes filter", async ({ client, docs }) => {
 	await client.getByIDs([docs.default.id, docs.default2.id])
-	expect(client).toHaveLastFetchedContentAPI({
+	assertLastFetchedContentAPI(client, {
 		q: `[[in(document.id, ["${docs.default.id}", "${docs.default2.id}"])]]`,
 	})
 })

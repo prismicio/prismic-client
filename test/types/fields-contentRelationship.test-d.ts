@@ -1,6 +1,6 @@
-import { assertType, expectTypeOf, it } from "vitest"
+import type { BooleanField, ContentRelationshipField } from "@prismicio/client"
 
-import type { BooleanField, ContentRelationshipField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<ContentRelationshipField>({

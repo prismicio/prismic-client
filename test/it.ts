@@ -1,182 +1,172 @@
-import type {
-	AssetApiCreateResponse,
-	ContentApiDocument,
-	ContentApiRef,
-	ContentApiSearchResponse,
-	CoreApiDocumentCreationPayload,
-	RepositoryManager,
-} from "@prismicio/e2e-tests-utils"
-import { inject, test, expect, vi } from "vitest"
+import process from "node:process"
+import type { Mock, TestContext } from "node:test"
+import { mock, test } from "node:test"
 
-import type { Client, Migration, WriteClient } from "../src"
-import { createClient, createMigration, createWriteClient } from "../src"
-import { createDocument, createRepository, repositories } from "./setup.global"
+import type { Client, Migration, WriteClient } from "@prismicio/client"
+import { createClient, createMigration, createWriteClient } from "@prismicio/client"
+
+import type { Asset, Document, DocumentParams } from "./prismic.ts"
+import { Repository, createRepository } from "./prismic.ts"
+import type { Context } from "./setup.ts"
+import { model, singleModel } from "./setup.ts"
+
+export type MockedClient<T extends Client = Client> = T & { fetchFn: Mock<Client["fetchFn"]> }
 
 export type Fixtures = {
-	repository: RepositoryManager
-	isolatedRepository: RepositoryManager
+	repository: Repository
 	endpoint: string
-	client: Client
-	writeClient: WriteClient
-	isolatedWriteClient: WriteClient
+	client: MockedClient
+	writeClient: MockedClient<WriteClient>
+	createIsolatedWriteClient: () => Promise<MockedClient<WriteClient>>
 	writeToken: string
 	accessToken: string
-	masterRef: string
-	release: ContentApiRef
 	migration: Migration
 	response: {
 		repository: (masterRef: string) => Response
 		refNotFound: (newRef: string) => Response
 		refExpired: (newRef: string) => Response
-		search: (
-			results: Partial<ContentApiDocument>[],
-			payload?: Partial<Omit<ContentApiSearchResponse, "results">>,
-		) => Response
+		search: (results: Partial<Document>[], payload?: { next_page?: string }) => Response
 	}
-	docs: {
-		default: ContentApiDocument & { uid: string }
-		default2: ContentApiDocument & { uid: string }
-		default3: ContentApiDocument & { uid: string }
-		default4: ContentApiDocument & { uid: string }
-		defaultSingle: ContentApiDocument & { uid: null }
-		french: ContentApiDocument & { uid: string }
-		french2: ContentApiDocument & { uid: string }
-		frenchSingle: ContentApiDocument & { uid: null }
+	docs: Context["docs"]
+	createDocument: (type: string, params?: DocumentParams) => Promise<Document>
+	getAsset: (params: { id: string } | { filename: string }) => Promise<Asset>
+	/** Replaces a property until the end of the test. */
+	stub: <T extends object>(target: T, key: PropertyKey, value: unknown) => void
+	warn: Mock<typeof console.warn>
+	/** Stops the clock. */
+	clock: {
+		tick: (ms: number) => void
+		/** Runs a function with instant timeouts and returns how long it would have waited in ms. */
+		measure: (fn: () => Promise<unknown>) => Promise<number>
 	}
-	createDocument: (
-		type: string,
-		params?: Partial<CoreApiDocumentCreationPayload>,
-	) => Promise<ContentApiDocument>
-	getAsset: (
-		params: { id: string; filename?: never } | { filename: string; id?: never },
-	) => Promise<AssetApiCreateResponse>
 }
 
-export const it = test.extend<Fixtures>({
-	// oxlint-disable-next-line no-empty-pattern
-	repository: async ({}, use) => {
-		const name = inject("repositoryName")
-		const repository = repositories.getRepositoryManager(name)
-		await use(repository)
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	isolatedRepository: async ({}, use) => {
-		const repository = await createRepository()
-		await use(repository)
-	},
-	endpoint: async ({ repository }, use) => {
-		const endpoint = new URL("api/v2/", repository.getBaseCdnURL()).toString()
-		await use(endpoint)
-	},
-	client: async ({ endpoint, docs }, use) => {
-		const client = createClient(endpoint, {
-			routes: [
-				{ type: docs.default.type, path: "/:uid" },
-				{ type: docs.defaultSingle.type, path: "/single" },
-			],
-		})
-		vi.spyOn(client, "fetchFn")
-		await use(client)
-	},
-	writeClient: async ({ repository, endpoint, writeToken }, use) => {
-		const client = createWriteClient(repository.name, {
-			documentAPIEndpoint: endpoint,
-			writeToken: writeToken,
-		})
-		vi.spyOn(client, "fetchFn")
-		await use(client)
-	},
-	isolatedWriteClient: async ({ isolatedRepository, writeToken }, use) => {
-		const client = createWriteClient(isolatedRepository.name, {
-			documentAPIEndpoint: new URL("api/v2/", isolatedRepository.getBaseCdnURL()).toString(),
-			writeToken: writeToken,
-		})
-		vi.spyOn(client, "fetchFn")
-		await use(client)
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	writeToken: async ({}, use) => {
-		const token = inject("writeToken")
-		await use(token)
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	accessToken: async ({}, use) => {
-		const token = inject("accessToken")
-		await use(token)
-	},
-	masterRef: async ({ repository }, use) => {
-		const masterRef = await repository.getContentApiClient().getMasterRef()
-		await use(masterRef)
-	},
-	release: async ({ repository, accessToken }, use) => {
-		const release = JSON.parse(inject("release"))
-		const ref = await repository.getContentApiClient({ accessToken }).getRefByReleaseID(release.id)
-		await use({ ...release, ref })
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	migration: async ({}, use) => {
-		const migration = createMigration()
-		await use(migration)
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	response: async ({}, use) => {
-		const { languages } = JSON.parse(inject("repository"))
-		await use({
-			repository: (masterRef) =>
-				Response.json({
-					refs: [
-						{
-							ref: masterRef,
-							isMasterRef: true,
-						},
+const ATTEMPTS = 2
+// Covers every attempt. The Migration API is slow and has low rate limits.
+const TIMEOUT = 120_000
+
+const context: Context = JSON.parse(process.env.TEST_CONTEXT!)
+const warn = mock.method(console, "warn", () => {})
+
+/** Defines a test. Fixtures are created when the test destructures them. */
+export function it(name: string, fn: (fixtures: Fixtures) => void | Promise<void>): void {
+	test(name, { timeout: TIMEOUT }, async (t) => {
+		for (let attempt = 1; ; attempt++) {
+			if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 2000))
+			const cleanups: (() => void | Promise<void>)[] = []
+			try {
+				return await fn(createFixtures(t, cleanups))
+			} catch (error) {
+				if (attempt === ATTEMPTS) throw error
+				t.diagnostic(`Retrying "${name}" after: ${error}`)
+			} finally {
+				for (const cleanup of cleanups.reverse()) await cleanup()
+				t.mock.reset()
+			}
+		}
+	})
+}
+
+function createFixtures(t: TestContext, cleanups: (() => void | Promise<void>)[]): Fixtures {
+	const repository = new Repository(context.repositoryName)
+	const { writeToken, accessToken, docs } = context
+
+	return {
+		repository,
+		endpoint: repository.endpoint,
+		writeToken,
+		accessToken,
+		docs,
+		get client() {
+			return mockFetch(
+				createClient(repository.endpoint, {
+					routes: [
+						{ type: docs.default.type, path: "/:uid" },
+						{ type: docs.defaultSingle.type, path: "/single" },
 					],
-					languages,
 				}),
+			)
+		},
+		get writeClient() {
+			return mockFetch(
+				createWriteClient(repository.name, {
+					documentAPIEndpoint: repository.endpoint,
+					writeToken,
+				}),
+			)
+		},
+		createIsolatedWriteClient: async () => {
+			const repository = await createRepository([model, singleModel])
+			cleanups.push(() => repository.delete())
+			return mockFetch(
+				createWriteClient(repository.name, {
+					documentAPIEndpoint: repository.endpoint,
+					writeToken,
+				}),
+			)
+		},
+		migration: createMigration(),
+		response: {
+			repository: (ref) =>
+				Response.json({ refs: [{ ref, isMasterRef: true }], languages: context.languages }),
 			refNotFound: (ref) =>
 				Response.json(
-					{
-						type: "api_notfound_error",
-						message: `Master ref is: ${ref}`,
-					},
+					{ type: "api_notfound_error", message: `Master ref is: ${ref}` },
 					{ status: 404 },
 				),
-			refExpired: (ref) =>
-				Response.json(
-					{
-						message: `Master ref is: ${ref}`,
-					},
-					{ status: 410 },
-				),
-			search: (results, payload) =>
-				Response.json({
-					results,
-					...payload,
-				}),
-		})
-	},
-	// oxlint-disable-next-line no-empty-pattern
-	docs: async ({}, use) => {
-		const docs = JSON.parse(inject("docs"))
-		await use(docs)
-	},
-	createDocument: async ({ repository }, use) => {
-		await use(async (type, params) => {
-			return createDocument(repository, type, params)
-		})
-	},
-	getAsset: async ({ repository }, use) => {
-		const assetAPIClient = repository.getAssetApiClient()
-		await use(async (params) => {
-			// Need to wait for new assets to be indexed.
-			return await vi.waitFor(async () => {
-				const assets = await assetAPIClient.search({ limit: 100 })
-				const asset = assets.items.find((item) => {
-					return params.filename ? item.filename === params.filename : item.id === params.id
-				})
-				expect(asset).toBeDefined()
+			refExpired: (ref) => Response.json({ message: `Master ref is: ${ref}` }, { status: 410 }),
+			search: (results, payload) => Response.json({ results, ...payload }),
+		},
+		createDocument: (type, params) => repository.createDocument(type, params),
+		getAsset: (params) => repository.getAsset(params),
+		stub: (target, key, value) => {
+			const descriptor = Object.getOwnPropertyDescriptor(target, key)
+			cleanups.push(() => {
+				Reflect.deleteProperty(target, key)
+				if (descriptor) Object.defineProperty(target, key, descriptor)
+			})
+			Object.defineProperty(target, key, {
+				value,
+				configurable: true,
+				enumerable: true,
+				writable: true,
+			})
+		},
+		get warn() {
+			warn.mock.resetCalls()
+			return warn
+		},
+		get clock() {
+			const { timers } = t.mock
+			const offset = Date.now() - performance.now()
+			timers.enable({ apis: ["Date"], now: Date.now() })
+			t.mock.method(performance, "now", () => Date.now() - offset)
+			return {
+				tick: (ms: number) => timers.tick(ms),
+				measure: async (fn: () => Promise<unknown>) => {
+					const start = Date.now()
+					const { setTimeout } = globalThis
+					// Lets `fetch` set its own connection timeouts for earlier requests.
+					await new Promise((resolve) => setTimeout(resolve))
+					const instant = t.mock.method(globalThis, "setTimeout", (callback, ms = 0) => {
+						timers.tick(ms)
+						return setTimeout(callback)
+					})
+					await fn()
+					instant.mock.restore()
+					return Date.now() - start
+				},
+			}
+		},
+	}
+}
 
-				return asset!
-			}, 30000)
-		})
-	},
-})
+export function mockFetch<T extends Client>(client: T): MockedClient<T> {
+	return Object.assign(client, { fetchFn: mock.fn(client.fetchFn) })
+}
+
+/** Replaces the implementation of the next requests, one implementation per request. */
+export function queueResponses(client: MockedClient, ...responses: Client["fetchFn"][]): void {
+	const { mock } = client.fetchFn
+	responses.forEach((response, i) => mock.mockImplementationOnce(response, mock.callCount() + i))
+}

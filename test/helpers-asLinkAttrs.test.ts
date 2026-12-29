@@ -1,8 +1,10 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { mock } from "node:test"
 
-import type { LinkField } from "../src"
-import { LinkType, asLinkAttrs } from "../src"
-import { it } from "./it"
+import type { LinkField } from "@prismicio/client"
+import { LinkType, asLinkAttrs } from "@prismicio/client"
+
+import { it } from "./it.ts"
 
 const docLink: LinkField = {
 	id: "XvoFFREAAM0WGBng",
@@ -17,32 +19,32 @@ const docLinkWithURL: LinkField = {
 	url: "/url",
 }
 
-it("resolves web link", async ({ expect }) => {
+it("resolves web link", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
 	})
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: "https://example.org",
 		target: undefined,
 		rel: "noreferrer",
 	})
 })
 
-it("includes target on web link with target", async ({ expect }) => {
+it("includes target on web link with target", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
 		target: "_blank",
 	})
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: "https://example.org",
 		target: "_blank",
 		rel: "noreferrer",
 	})
 })
 
-it("resolves media link", async ({ expect }) => {
+it("resolves media link", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Media,
 		id: "foo",
@@ -53,42 +55,42 @@ it("resolves media link", async ({ expect }) => {
 		height: "42",
 		width: "42",
 	})
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: "https://prismic.io/foo.jpg",
 		target: undefined,
 		rel: "noreferrer",
 	})
 })
 
-it("resolves document link with route resolver", async ({ expect }) => {
+it("resolves document link with route resolver", async () => {
 	const res = asLinkAttrs(docLinkWithURL)
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: docLinkWithURL.url,
 		target: undefined,
 		rel: undefined,
 	})
 })
 
-it("resolves document", async ({ expect, docs }) => {
+it("resolves document", async ({ docs }) => {
 	const res = asLinkAttrs({ ...docs.default, url: "/url" })
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: "/url",
 		target: undefined,
 		rel: undefined,
 	})
 })
 
-it("resolves document link with link resolver", async ({ expect }) => {
+it("resolves document link with link resolver", async () => {
 	const res = asLinkAttrs(docLinkWithURL, { linkResolver: () => "/resolver" })
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: "/resolver",
 		target: undefined,
 		rel: undefined,
 	})
 })
 
-it("customizes rel value with config", async ({ expect }) => {
-	const relFn = vi.fn().mockReturnValue("custom")
+it("customizes rel value with config", async () => {
+	const relFn = mock.fn(() => "custom")
 	const res = asLinkAttrs(
 		{
 			link_type: LinkType.Web,
@@ -96,34 +98,36 @@ it("customizes rel value with config", async ({ expect }) => {
 		},
 		{ rel: relFn },
 	)
-	expect(res.rel).toBe("custom")
-	expect(relFn).toHaveBeenCalledWith({
-		href: "https://example.org",
-		target: undefined,
-		isExternal: true,
-	})
+	assert.equal(res.rel, "custom")
+	assert.deepEqual(relFn.mock.calls[0].arguments, [
+		{
+			href: "https://example.org",
+			target: undefined,
+			isExternal: true,
+		},
+	])
 })
 
-it("returns undefined href for document link without resolver", async ({ expect }) => {
+it("returns undefined href for document link without resolver", async () => {
 	const res = asLinkAttrs(docLink)
-	expect(res).toEqual({
+	assert.deepEqual(res, {
 		href: undefined,
 		target: undefined,
 		rel: undefined,
 	})
 })
 
-it("returns empty object for null input", async ({ expect }) => {
+it("returns empty object for null input", async () => {
 	const res = asLinkAttrs(null)
-	expect(res).toEqual({})
+	assert.deepEqual(res, {})
 })
 
-it("returns empty object for undefined input", async ({ expect }) => {
+it("returns empty object for undefined input", async () => {
 	const res = asLinkAttrs(undefined)
-	expect(res).toEqual({})
+	assert.deepEqual(res, {})
 })
 
-it("returns empty object for empty link field", async ({ expect }) => {
+it("returns empty object for empty link field", async () => {
 	const res = asLinkAttrs({ link_type: LinkType.Any })
-	expect(res).toEqual({})
+	assert.deepEqual(res, {})
 })

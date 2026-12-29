@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { BooleanField, GroupField, NestedGroupField, SliceZone } from "@prismicio/client"
 
-import type { BooleanField, GroupField, NestedGroupField, SliceZone } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<GroupField>([

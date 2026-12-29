@@ -1,6 +1,6 @@
-import type { PrismicDocument } from "./types/value/document"
-import type { WriteClientConfig } from "./WriteClient"
-import { WriteClient } from "./WriteClient"
+import type { PrismicDocument } from "./types/value/document.js"
+import type { WriteClientConfig } from "./WriteClient.js"
+import { WriteClient } from "./WriteClient.js"
 
 /**
  * Type definitions for the `createWriteClient()` function. May be augmented by third-party

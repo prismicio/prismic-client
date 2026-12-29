@@ -1,15 +1,18 @@
-import { describe, vi } from "vitest"
+import assert from "node:assert/strict"
+import { describe, mock } from "node:test"
 
-import { version } from "../package.json"
-import { ForbiddenError, NotFoundError } from "../src"
-import { it } from "./it"
+import { ForbiddenError, NotFoundError } from "@prismicio/client"
+import pkg from "@prismicio/client/package.json" with { type: "json" }
 
-// The Migration API is slow and has low rate limits.
-vi.setConfig({ testTimeout: 20000 })
+import {
+	assertFetchedWithHeaders,
+	assertContainsDocument,
+	assertContainsDocumentWithUID,
+} from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
 
 describe("documents", () => {
 	it("creates documents in the migration release", async ({
-		expect,
 		writeClient,
 		migration,
 		docs,
@@ -29,11 +32,10 @@ describe("documents", () => {
 		const releaseDocs = await repository.getDocuments({
 			statuses: [`release:${release.id}`],
 		})
-		expect(releaseDocs).toContainDocumentWithUID(docs.default.type, doc.document.uid)
+		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
 	it("updates documents in the migration release", async ({
-		expect,
 		writeClient,
 		migration,
 		docs,
@@ -48,10 +50,10 @@ describe("documents", () => {
 		const releaseDocs = await repository.getDocuments({
 			statuses: [`release:${release.id}`],
 		})
-		expect(releaseDocs).toContainDocumentWithUID(docs.default.type, doc.document.uid)
+		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
-	it("supports lang", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports lang", async ({ writeClient, migration, docs, repository }) => {
 		const doc = migration.updateDocument({
 			...docs.french,
 			uid: crypto.randomUUID(),
@@ -62,11 +64,10 @@ describe("documents", () => {
 			language: docs.french.lang,
 			statuses: [`release:${release.id}`],
 		})
-		expect(releaseDocs).toContainDocumentWithUID(docs.default.type, doc.document.uid)
+		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
 	it("supports alternate lang", async ({
-		expect,
 		writeClient,
 		migration,
 		docs,
@@ -94,32 +95,27 @@ describe("documents", () => {
 		const localizedDocs = await repository.getDocuments({
 			groupLangIds: [releaseDoc.group_lang_id],
 		})
-		expect(localizedDocs).toContainDocument(baseDoc.id)
-		expect(localizedDocs).toContainDocument(doc.document.id!)
+		assertContainsDocument(localizedDocs, baseDoc.id)
+		assertContainsDocument(localizedDocs, doc.document.id!)
 	})
 
-	it("throws when an updated document does not exist", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-	}) => {
+	it("throws when an updated document does not exist", async ({ writeClient, migration, docs }) => {
 		migration.updateDocument({ ...docs.default, id: "foo" })
-		await expect(() => writeClient.migrate(migration)).rejects.toThrow(NotFoundError)
+		await assert.rejects(async () => writeClient.migrate(migration), NotFoundError)
 	})
 })
 
-describe.concurrent("assets", () => {
-	it("supports File", async ({ expect, writeClient, migration, getAsset }) => {
+describe("assets", { concurrency: true }, () => {
+	it("supports File", async ({ writeClient, migration, getAsset }) => {
 		const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
 		const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 		migration.createAsset(file, file.name)
 		await writeClient.migrate(migration)
 		const asset = await getAsset({ filename: file.name })
-		expect(asset.filename).toBe(file.name)
+		assert.equal(asset.filename, file.name)
 	})
 
-	it("supports URL", async ({ expect, writeClient, migration, getAsset }) => {
+	it("supports URL", async ({ writeClient, migration, getAsset }) => {
 		const url = new URL(
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100",
 		)
@@ -127,20 +123,20 @@ describe.concurrent("assets", () => {
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
 		const asset = await getAsset({ filename })
-		expect(asset.filename).toBe(filename)
+		assert.equal(asset.filename, filename)
 	})
 
-	it("supports url string", async ({ expect, writeClient, migration, getAsset }) => {
+	it("supports url string", async ({ writeClient, migration, getAsset }) => {
 		const url =
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100"
 		const filename = crypto.randomUUID()
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
 		const asset = await getAsset({ filename })
-		expect(asset.filename).toBe(filename)
+		assert.equal(asset.filename, filename)
 	})
 
-	it("supports params", async ({ expect, writeClient, migration, getAsset }) => {
+	it("supports params", async ({ writeClient, migration, getAsset }) => {
 		const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
 		const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 		migration.createAsset(file, file.name, {
@@ -151,29 +147,27 @@ describe.concurrent("assets", () => {
 		})
 		await writeClient.migrate(migration)
 		const asset = await getAsset({ filename: file.name })
-		expect(asset).toMatchObject({
+		assert.partialDeepStrictEqual(asset, {
 			filename: file.name,
 			alt: "alt",
 			credits: "credits",
 			notes: "notes",
-			tags: expect.arrayContaining([expect.objectContaining({ name: "tag" })]),
 		})
+		assert.ok(asset.tags.some((tag) => tag.name === "tag"))
 	})
 
-	it("throws when a url cannot be fetched", async ({ expect, writeClient, migration }) => {
-		vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(new Response(null, { status: 404 }))
-		migration.createAsset(
-			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100",
-			"filename",
-		)
-		await expect(() => writeClient.migrate(migration)).rejects.toThrow(
+	it("throws when a url cannot be fetched", async ({ writeClient, migration }) => {
+		queueResponses(writeClient, async () => new Response(null, { status: 404 }))
+		migration.createAsset("https://images.prismic.io/prismic-main/missing.jpg", "filename")
+		await assert.rejects(
+			async () => writeClient.migrate(migration),
 			/could not fetch foreign asset/i,
 		)
 	})
 })
 
-it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
-	const reporter = vi.fn()
+it("supports a reporter", async ({ writeClient, migration, docs }) => {
+	const reporter = mock.fn((_event: unknown) => {})
 	const newDoc = migration.createDocument(
 		{
 			uid: crypto.randomUUID(),
@@ -188,7 +182,7 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 	const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 	const asset = migration.createAsset(file, file.name)
 	await writeClient.migrate(migration, { reporter })
-	expect(reporter).toHaveBeenNthCalledWith(1, {
+	assert.deepEqual(reporter.mock.calls[0].arguments[0], {
 		type: "start",
 		data: {
 			pending: {
@@ -197,7 +191,7 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			},
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(2, {
+	assert.deepEqual(reporter.mock.calls[1].arguments[0], {
 		type: "assets:creating",
 		data: {
 			asset,
@@ -206,19 +200,19 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			total: 1,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(3, {
+	assert.deepEqual(reporter.mock.calls[2].arguments[0], {
 		type: "assets:created",
 		data: {
 			created: 1,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(4, {
+	assert.deepEqual(reporter.mock.calls[3].arguments[0], {
 		type: "documents:masterLocale",
 		data: {
 			masterLocale: "en-us",
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(5, {
+	assert.deepEqual(reporter.mock.calls[4].arguments[0], {
 		type: "documents:creating",
 		data: {
 			document: newDoc,
@@ -227,13 +221,13 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			total: 1,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(6, {
+	assert.deepEqual(reporter.mock.calls[5].arguments[0], {
 		type: "documents:created",
 		data: {
 			created: 1,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(7, {
+	assert.deepEqual(reporter.mock.calls[6].arguments[0], {
 		type: "documents:updating",
 		data: {
 			document: newDoc,
@@ -242,7 +236,7 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			total: 2,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(8, {
+	assert.deepEqual(reporter.mock.calls[7].arguments[0], {
 		type: "documents:updating",
 		data: {
 			document: existingDoc,
@@ -251,13 +245,13 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			total: 2,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(9, {
+	assert.deepEqual(reporter.mock.calls[8].arguments[0], {
 		type: "documents:updated",
 		data: {
 			updated: 2,
 		},
 	})
-	expect(reporter).toHaveBeenNthCalledWith(10, {
+	assert.deepEqual(reporter.mock.calls[9].arguments[0], {
 		type: "end",
 		data: {
 			migrated: {
@@ -266,51 +260,36 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			},
 		},
 	})
-	vi.useRealTimers()
 })
 
-it.concurrent("includes x-client version header", async ({
-	expect,
-	writeClient,
-	migration,
-	docs,
-}) => {
+it("includes x-client version header", async ({ writeClient, migration, docs }) => {
 	migration.updateDocument(docs.default2)
 	await writeClient.migrate(migration)
-	expect(writeClient.fetchFn).toHaveBeenCalledWith(
-		expect.anything(),
-		expect.objectContaining({
-			headers: expect.objectContaining({
-				"x-client": `prismicio-client/${version}`,
-			}),
-		}),
-	)
+	assertFetchedWithHeaders(writeClient, {
+		"x-client": `prismicio-client/${pkg.version}`,
+	})
 })
 
-it("throws if using an invalid token", async ({ expect, writeClient, migration, docs }) => {
+it("throws if using an invalid token", async ({ writeClient, migration, docs }) => {
 	writeClient.writeToken = "invalid"
 	migration.updateDocument(docs.default2)
-	await expect(() => writeClient.migrate(migration)).rejects.toThrow(ForbiddenError)
+	await assert.rejects(async () => writeClient.migrate(migration), ForbiddenError)
 })
 
-it("supports fetch options", async ({ expect, writeClient, migration, docs }) => {
+it("supports fetch options", async ({ writeClient, migration, docs }) => {
 	migration.updateDocument(docs.default)
 	await writeClient.migrate(migration, {
 		fetchOptions: { headers: { foo: "bar" } },
 	})
-	expect(writeClient.fetchFn).toHaveBeenCalledWith(
-		expect.anything(),
-		expect.objectContaining({
-			headers: expect.objectContaining({
-				foo: "bar",
-			}),
-		}),
-	)
+	assertFetchedWithHeaders(writeClient, {
+		foo: "bar",
+	})
 })
 
-it("supports signal", async ({ expect, writeClient, migration, docs }) => {
+it("supports signal", async ({ writeClient, migration, docs }) => {
 	migration.updateDocument(docs.default)
-	await expect(() =>
-		writeClient.migrate(migration, { signal: AbortSignal.abort() }),
-	).rejects.toThrow(/aborted/i)
+	await assert.rejects(
+		async () => writeClient.migrate(migration, { signal: AbortSignal.abort() }),
+		/aborted/i,
+	)
 })

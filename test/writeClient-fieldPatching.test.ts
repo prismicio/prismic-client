@@ -1,11 +1,9 @@
-import type { ContentApiDocument, RepositoryManager } from "@prismicio/e2e-tests-utils"
-import { describe, vi } from "vitest"
+import assert from "node:assert/strict"
+import { describe } from "node:test"
 
-import type { Fixtures } from "./it"
-import { it } from "./it"
-
-// The Migration API is slow and has low rate limits.
-vi.setConfig({ testTimeout: 60000 })
+import type { Fixtures } from "./it.ts"
+import { it } from "./it.ts"
+import type { Document, Repository } from "./prismic.ts"
 
 type ForArgs = Pick<Fixtures, "docs">
 
@@ -18,8 +16,8 @@ const png = [
 	),
 ]
 
-describe.concurrent("image", () => {
-	it("supports asset", async ({ expect, writeClient, migration, docs, repository }) => {
+describe("image", { concurrency: true }, () => {
+	it("supports asset", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const image = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(buildDocData(docs.default, { image }), "title")
@@ -27,11 +25,11 @@ describe.concurrent("image", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.image.origin.id).toBe(image.asset?.id)
-		expect(data.image.url).toBe(image.asset?.url)
+		assert.equal(data.image.origin.id, image.asset?.id)
+		assert.equal(data.image.url, image.asset?.url)
 	})
 
-	it("supports image field", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports image field", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const image = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -42,11 +40,11 @@ describe.concurrent("image", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.image.origin.id).toBe(image.asset?.id)
-		expect(data.image.url).toBe(image.asset?.url)
+		assert.equal(data.image.origin.id, image.asset?.id)
+		assert.equal(data.image.url, image.asset?.url)
 	})
 
-	it("supports thumbnails", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports thumbnails", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const file2 = new File(png, crypto.randomUUID())
 		const image = migration.createAsset(file, file.name)
@@ -59,20 +57,13 @@ describe.concurrent("image", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.image.origin.id).toBe(image.asset?.id)
-		expect(data.image.url).toBe(image.asset?.url)
-		expect(data.image.thumbnails.square.origin.id).toBe(square.asset?.id)
-		expect(data.image.thumbnails.square.url).toBe(square.asset?.url)
+		assert.equal(data.image.origin.id, image.asset?.id)
+		assert.equal(data.image.url, image.asset?.url)
+		assert.equal(data.image.thumbnails.square.origin.id, square.asset?.id)
+		assert.equal(data.image.thumbnails.square.url, square.asset?.url)
 	})
 
-	it("supports external assets", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-		repository,
-		getAsset,
-	}) => {
+	it("supports external assets", async ({ writeClient, migration, docs, repository, getAsset }) => {
 		const url =
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100"
 		// Simulate an external document by setting unknown IDs
@@ -107,13 +98,13 @@ describe.concurrent("image", () => {
 			repository,
 		})
 		const asset = await getAsset({ id: doc.document.data.image.id.asset.id })
-		expect(data.image.origin.id).toBe(asset.id)
-		expect(data.image.url).toBe(asset.url)
+		assert.equal(data.image.origin.id, asset.id)
+		assert.equal(data.image.url, asset.url)
 	})
 })
 
-describe.concurrent("link to media", () => {
-	it("supports asset", async ({ expect, writeClient, migration, docs, repository }) => {
+describe("link to media", { concurrency: true }, () => {
+	it("supports asset", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const asset = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -126,10 +117,10 @@ describe.concurrent("link to media", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(asset.asset?.id)
+		assert.equal(data.link.id, asset.asset?.id)
 	})
 
-	it("supports text", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports text", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const asset = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -142,11 +133,11 @@ describe.concurrent("link to media", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(asset.asset?.id)
-		expect(data.link.text).toBe("Download")
+		assert.equal(data.link.id, asset.asset?.id)
+		assert.equal(data.link.text, "Download")
 	})
 
-	it("supports non-image files", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports non-image files", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(["%PDF-1.4"], "document.pdf", {
 			type: "application/pdf",
 		})
@@ -161,21 +152,20 @@ describe.concurrent("link to media", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(asset.asset?.id)
-		expect(data.link.url).toMatch(/.pdf$/)
+		assert.equal(data.link.id, asset.asset?.id)
+		assert.match(data.link.url, /.pdf$/)
 	})
 })
 
-describe.concurrent("content relationship", () => {
-	it.for([
+describe("content relationship", { concurrency: true }, () => {
+	for (const field of [
 		({ docs }: ForArgs) => docs.default,
 		({ docs }: ForArgs) => [() => docs.default][0],
 		({ docs }: ForArgs) => ({ link_type: "Document", id: docs.default }),
 		({ docs }: ForArgs) => ({ link_type: "Document", id: () => docs.default }),
 		({ docs }: ForArgs) => ({ link_type: "Document", id: docs.default.id }),
-	])(
-		"supports documents: %s",
-		async (field, { expect, writeClient, migration, docs, repository }) => {
+	]) {
+		it(`supports documents: ${field}`, async ({ writeClient, migration, docs, repository }) => {
 			const doc = migration.createDocument(
 				buildDocData(docs.default, {
 					link: field({ docs }),
@@ -186,43 +176,31 @@ describe.concurrent("content relationship", () => {
 			const data = await getMigrationReleaseDocData(doc.document.id, {
 				repository,
 			})
-			expect(data.link.id).toBe(docs.default.id)
-		},
-	)
+			assert.equal(data.link.id, docs.default.id)
+		})
+	}
 
-	it("supports release documents", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports release documents", async ({ writeClient, migration, docs, repository }) => {
 		const doc1 = migration.createDocument(buildDocData(docs.default), "title")
 		const doc2 = migration.createDocument(buildDocData(docs.default, { link: doc1 }), "title")
 		await writeClient.migrate(migration)
 		const data = await getMigrationReleaseDocData(doc2.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(doc1.document.id)
+		assert.equal(data.link.id, doc1.document.id)
 	})
 
-	it("supports lazy release documents", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	it("supports lazy release documents", async ({ writeClient, migration, docs, repository }) => {
 		const doc1 = migration.createDocument(buildDocData(docs.default), "title")
 		const doc2 = migration.createDocument(buildDocData(docs.default, { link: () => doc1 }), "title")
 		await writeClient.migrate(migration)
 		const data = await getMigrationReleaseDocData(doc2.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(doc1.document.id)
+		assert.equal(data.link.id, doc1.document.id)
 	})
 
-	it("supports external documents", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	it("supports external documents", async ({ writeClient, migration, docs, repository }) => {
 		// Simulate an external document by setting unknown IDs
 		const doc1 = migration.createDocumentFromPrismic(
 			{
@@ -253,10 +231,10 @@ describe.concurrent("content relationship", () => {
 		const data = await getMigrationReleaseDocData(doc2.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(doc1.document.id)
+		assert.equal(data.link.id, doc1.document.id)
 	})
 
-	it("supports text", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports text", async ({ writeClient, migration, docs, repository }) => {
 		const doc = migration.createDocument(
 			buildDocData(docs.default, {
 				link: {
@@ -271,11 +249,11 @@ describe.concurrent("content relationship", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.link.id).toBe(docs.default.id)
-		expect(data.link.text).toBe("foo")
+		assert.equal(data.link.id, docs.default.id)
+		assert.equal(data.link.text, "foo")
 	})
 
-	it("supports variant", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports variant", async ({ writeClient, migration, docs, repository }) => {
 		const doc = migration.createDocument(
 			buildDocData(docs.default, {
 				var_link: {
@@ -290,13 +268,13 @@ describe.concurrent("content relationship", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.var_link.id).toBe(docs.default.id)
-		expect(data.var_link.variant).toBe("foo")
+		assert.equal(data.var_link.id, docs.default.id)
+		assert.equal(data.var_link.variant, "foo")
 	})
 })
 
-describe.concurrent("rich text", () => {
-	it("supports image nodes", async ({ expect, writeClient, migration, docs, repository }) => {
+describe("rich text", { concurrency: true }, () => {
+	it("supports image nodes", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const image = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -309,17 +287,11 @@ describe.concurrent("rich text", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.richtext[0].data.origin.id).toBe(image.asset?.id)
-		expect(data.richtext[0].data.url).toBe(image.asset?.url)
+		assert.equal(data.richtext[0].data.origin.id, image.asset?.id)
+		assert.equal(data.richtext[0].data.url, image.asset?.url)
 	})
 
-	it("supports image nodes with linkTo", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	it("supports image nodes with linkTo", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const image = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -332,12 +304,11 @@ describe.concurrent("rich text", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.richtext[0].data.origin.id).toBe(image.asset?.id)
-		expect(data.richtext[0].data.linkTo.id).toBe(docs.default.id)
+		assert.equal(data.richtext[0].data.origin.id, image.asset?.id)
+		assert.equal(data.richtext[0].data.linkTo.id, docs.default.id)
 	})
 
 	it("supports external image assets", async ({
-		expect,
 		writeClient,
 		migration,
 		docs,
@@ -374,11 +345,11 @@ describe.concurrent("rich text", () => {
 		const asset = await getAsset({
 			id: doc.document.data.richtext[0].id.asset.id,
 		})
-		expect(data.richtext[0].data.origin.id).toBe(asset.id)
-		expect(data.richtext[0].data.url).toBe(asset.url)
+		assert.equal(data.richtext[0].data.origin.id, asset.id)
+		assert.equal(data.richtext[0].data.url, asset.url)
 	})
 
-	it("supports link to asset", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports link to asset", async ({ writeClient, migration, docs, repository }) => {
 		const file = new File(png, crypto.randomUUID())
 		const asset = migration.createAsset(file, file.name)
 		const doc = migration.createDocument(
@@ -404,10 +375,10 @@ describe.concurrent("rich text", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.richtext[0].content.spans[0].data.id).toBe(asset.asset?.id)
+		assert.equal(data.richtext[0].content.spans[0].data.id, asset.asset?.id)
 	})
 
-	it("supports link to document", async ({ expect, writeClient, migration, docs, repository }) => {
+	it("supports link to document", async ({ writeClient, migration, docs, repository }) => {
 		const doc = migration.createDocument(
 			buildDocData(docs.default, {
 				richtext: [
@@ -424,16 +395,10 @@ describe.concurrent("rich text", () => {
 		const data = await getMigrationReleaseDocData(doc.document.id, {
 			repository,
 		})
-		expect(data.richtext[0].content.spans[0].data.id).toBe(docs.default2.id)
+		assert.equal(data.richtext[0].content.spans[0].data.id, docs.default2.id)
 	})
 
-	it("supports link to release document", async ({
-		expect,
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	it("supports link to release document", async ({ writeClient, migration, docs, repository }) => {
 		const doc1 = migration.createDocument(buildDocData(docs.default2, {}), "title")
 		const doc2 = migration.createDocument(
 			buildDocData(docs.default, {
@@ -451,7 +416,7 @@ describe.concurrent("rich text", () => {
 		const data = await getMigrationReleaseDocData(doc2.document.id, {
 			repository,
 		})
-		expect(data.richtext[0].content.spans[0].data.id).toBe(doc1.document.id)
+		assert.equal(data.richtext[0].content.spans[0].data.id, doc1.document.id)
 	})
 })
 
@@ -459,7 +424,7 @@ function randomDocID() {
 	return crypto.randomUUID().replaceAll("-", "").slice(0, 16)
 }
 
-function buildDocData(baseDoc: ContentApiDocument, data: Record<string, unknown> = {}) {
+function buildDocData(baseDoc: Document, data: Record<string, unknown> = {}) {
 	return {
 		type: baseDoc.type,
 		lang: baseDoc.lang,
@@ -470,7 +435,7 @@ function buildDocData(baseDoc: ContentApiDocument, data: Record<string, unknown>
 
 async function getMigrationReleaseDocData(
 	id: string | undefined,
-	args: { repository: RepositoryManager },
+	args: { repository: Repository },
 ) {
 	const { repository } = args
 

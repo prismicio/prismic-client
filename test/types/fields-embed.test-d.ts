@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { AnyOEmbed, EmbedField, LinkOEmbed, OEmbedType } from "@prismicio/client"
 
-import type { AnyOEmbed, EmbedField, LinkOEmbed, OEmbedType } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<EmbedField>({

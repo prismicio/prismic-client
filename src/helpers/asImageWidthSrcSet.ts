@@ -1,7 +1,7 @@
-import { buildImgixURL } from "../lib/buildImgixURL"
-import type { ImgixURLParams } from "../lib/imgixURLParams"
-import type { ImageFieldImage } from "../types/value/image"
-import * as isFilled from "./isFilled"
+import { buildImgixURL } from "../lib/buildImgixURL.js"
+import type { ImgixURLParams } from "../lib/imgixURLParams.js"
+import type { ImageFieldImage } from "../types/value/image.js"
+import * as isFilled from "./isFilled.js"
 
 /** The default widths used to generate a `srcset` value. */
 const DEFAULT_WIDTHS = [640, 828, 1200, 2048, 3840]

@@ -1,6 +1,10 @@
-import type { ImageField } from "../src"
-import { asImageSrc } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { ImageField } from "@prismicio/client"
+import { asImageSrc } from "@prismicio/client"
+
+import { assertSearchParam } from "./assert.ts"
+import { it } from "./it.ts"
 
 const field: ImageField = {
 	id: "id",
@@ -16,27 +20,27 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-it("returns the image field URL", async ({ expect }) => {
+it("returns the image field URL", async () => {
 	const res = asImageSrc(field)
-	expect(res).toBe(field.url)
+	assert.equal(res, field.url)
 })
 
-it("applies given Imgix URL parameters", async ({ expect }) => {
+it("applies given Imgix URL parameters", async () => {
 	const res = asImageSrc(field, { sat: 100 })
-	expect(res).toHaveSearchParam("sat", "100")
+	assertSearchParam(res, "sat", "100")
 })
 
-it("returns null for empty image field", async ({ expect }) => {
+it("returns null for empty image field", async () => {
 	const res = asImageSrc({})
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null input", async () => {
 	const res = asImageSrc(null)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async ({ expect }) => {
+it("returns null for undefined input", async () => {
 	const res = asImageSrc(undefined)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })

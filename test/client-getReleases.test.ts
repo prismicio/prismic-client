@@ -1,13 +1,19 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns list of releases", async ({ expect, client, accessToken }) => {
+import { assertFetchedRepoTimes } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns list of releases", async ({ client, accessToken }) => {
 	client.accessToken = accessToken
 	const res = await client.getReleases()
-	expect(res).toContainEqual(expect.objectContaining({ ref: expect.any(String) }))
-	expect(res).not.toContainEqual(expect.objectContaining({ isMasterRef: true }))
+	assert.ok(res.some((item) => typeof item.ref === "string"))
+	assert.equal(
+		res.some((item) => item.isMasterRef === true),
+		false,
+	)
 })
 
-it("shares concurrent equivalent network requests", async ({ expect, client }) => {
+it("shares concurrent equivalent network requests", async ({ client }) => {
 	const controller1 = new AbortController()
 	const controller2 = new AbortController()
 	await Promise.all([
@@ -19,5 +25,5 @@ it("shares concurrent equivalent network requests", async ({ expect, client }) =
 		client.getReleases({ signal: controller2.signal }),
 	])
 	await client.getReleases()
-	expect(client).toHaveFetchedRepoTimes(3)
+	assertFetchedRepoTimes(client, 3)
 })

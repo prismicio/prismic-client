@@ -1,6 +1,10 @@
-import type { ImageField } from "../src"
-import { asImagePixelDensitySrcSet } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { ImageField } from "@prismicio/client"
+import { asImagePixelDensitySrcSet } from "@prismicio/client"
+
+import { assertSearchParam } from "./assert.ts"
+import { it } from "./it.ts"
 
 const field: ImageField = {
 	id: "id",
@@ -16,43 +20,43 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-it("returns a srcset with default pixel densities", async ({ expect }) => {
+it("returns a srcset with default pixel densities", async () => {
 	const res = asImagePixelDensitySrcSet(field)
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset: `${field.url}&dpr=1 1x, ` + `${field.url}&dpr=2 2x, ` + `${field.url}&dpr=3 3x`,
 	})
 })
 
-it("supports custom pixel densities", async ({ expect }) => {
+it("supports custom pixel densities", async () => {
 	const res = asImagePixelDensitySrcSet(field, {
 		pixelDensities: [2, 4, 6],
 	})
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset: `${field.url}&dpr=2 2x, ` + `${field.url}&dpr=4 4x, ` + `${field.url}&dpr=6 6x`,
 	})
 })
 
-it("supports imgix params", async ({ expect }) => {
+it("supports imgix params", async () => {
 	const res = asImagePixelDensitySrcSet(field, { sat: 100 })
-	expect(res.src).toHaveSearchParam("sat", "100")
+	assertSearchParam(res.src, "sat", "100")
 	res.srcset.split(", ").forEach((src) => {
-		expect(src).toHaveSearchParam("sat", "100")
+		assertSearchParam(src, "sat", "100")
 	})
 })
 
-it("returns null for empty image field", async ({ expect }) => {
+it("returns null for empty image field", async () => {
 	const res = asImagePixelDensitySrcSet({})
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null input", async () => {
 	const res = asImagePixelDensitySrcSet(null)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async ({ expect }) => {
+it("returns null for undefined input", async () => {
 	const res = asImagePixelDensitySrcSet(undefined)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })

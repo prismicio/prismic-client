@@ -1,15 +1,18 @@
-import { PrismicMigrationDocument } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns a migration document", async ({ expect, migration, docs }) => {
+import { PrismicMigrationDocument } from "@prismicio/client"
+
+import { it } from "./it.ts"
+
+it("returns a migration document", async ({ migration, docs }) => {
 	const res = migration.updateDocument(docs.default, "title")
-	expect(res).toBeInstanceOf(PrismicMigrationDocument)
-	expect(res.document).toBe(docs.default)
-	expect(res.originalPrismicDocument).toBe(undefined)
-	expect(res.title).toBe("title")
+	assert.ok(res instanceof PrismicMigrationDocument)
+	assert.equal(res.document, docs.default)
+	assert.equal(res.originalPrismicDocument, undefined)
+	assert.equal(res.title, "title")
 })
 
-it("updates a document", async ({ expect, docs, migration }) => {
+it("updates a document", async ({ docs, migration }) => {
 	const res = migration.updateDocument(docs.default, "title")
-	expect(migration._documents).toContain(res)
+	assert.ok(migration._documents.includes(res))
 })

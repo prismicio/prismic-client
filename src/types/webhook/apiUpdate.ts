@@ -1,4 +1,4 @@
-import type { WebhookBodyBase, WebhookType } from "./types"
+import type { WebhookBodyBase, WebhookType } from "./types.js"
 
 /**
  * Webhook payload sent when a Prismic repository content is updated.

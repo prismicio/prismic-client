@@ -1,7 +1,7 @@
+import type { CustomTypeModelBooleanField, CustomTypeModelSlice } from "@prismicio/client"
 import type { CompositeSlice } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelBooleanField, CustomTypeModelSlice } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelSlice>({

@@ -1,7 +1,7 @@
-import { assertType, it } from "vitest"
+import type { RichTextField } from "@prismicio/client"
+import type { RichTextNodeType } from "@prismicio/client"
 
-import type { RichTextField } from "../../src"
-import type { RichTextNodeType } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<RichTextField>([

@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { Form } from "@prismicio/client"
 
-import type { Form } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic form structure", () => {
 	assertType<Form>({

@@ -1,5 +1,3 @@
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	ContentRelationshipField,
 	EmbedField,
@@ -15,7 +13,9 @@ import type {
 	SharedSlice,
 	SharedSliceVariation,
 	SliceZone,
-} from "../../src"
+} from "@prismicio/client"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic pending document structure", () => {
 	assertType<PendingPrismicDocument>({

@@ -1,4 +1,4 @@
-import type { ImgixURLParams } from "./imgixURLParams"
+import type { ImgixURLParams } from "./imgixURLParams.js"
 
 /**
  * Applies imgix URL parameters to an image URL.

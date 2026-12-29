@@ -1,6 +1,9 @@
-import type { LinkField } from "../src"
-import { LinkType, asLink } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { LinkField } from "@prismicio/client"
+import { LinkType, asLink } from "@prismicio/client"
+
+import { it } from "./it.ts"
 
 const docLink: LinkField = {
 	id: "XvoFFREAAM0WGBng",
@@ -18,15 +21,15 @@ const docLinkWithURL: LinkField = {
 	url: "url",
 }
 
-it("resolves web link", async ({ expect }) => {
+it("resolves web link", async () => {
 	const res = asLink({
 		link_type: LinkType.Web,
 		url: "https://prismic.io",
 	})
-	expect(res).toBe("https://prismic.io")
+	assert.equal(res, "https://prismic.io")
 })
 
-it("resolves media link", async ({ expect }) => {
+it("resolves media link", async () => {
 	const res = asLink({
 		link_type: LinkType.Media,
 		id: "foo",
@@ -37,57 +40,57 @@ it("resolves media link", async ({ expect }) => {
 		height: "42",
 		width: "42",
 	})
-	expect(res).toBe("https://prismic.io/foo.jpg")
+	assert.equal(res, "https://prismic.io/foo.jpg")
 })
 
-it("resolves document link with route resolver", async ({ expect }) => {
+it("resolves document link with route resolver", async () => {
 	const res = asLink(docLinkWithURL)
-	expect(res).toBe(docLinkWithURL.url)
+	assert.equal(res, docLinkWithURL.url)
 })
 
-it("resolves document with route resolver", async ({ expect, docs }) => {
+it("resolves document with route resolver", async ({ docs }) => {
 	const res = asLink(docs.default)
-	expect(res).toBeDefined()
+	assert.ok(res)
 })
 
-it("supports link resolver", async ({ expect }) => {
+it("supports link resolver", async () => {
 	const res = asLink(docLink, { linkResolver: ({ uid }) => `/${uid}` })
-	expect(res).toBe("/foo")
+	assert.equal(res, "/foo")
 })
 
-it("prioritizes link resolver over route resolver", async ({ expect }) => {
+it("prioritizes link resolver over route resolver", async () => {
 	const res = asLink(docLinkWithURL, {
 		linkResolver: () => "/link-resolver",
 	})
-	expect(res).toBe("/link-resolver")
+	assert.equal(res, "/link-resolver")
 })
 
-it("falls back to route resolver when link resolver returns undefined", async ({ expect }) => {
+it("falls back to route resolver when link resolver returns undefined", async () => {
 	const res = asLink(docLinkWithURL, { linkResolver: () => {} })
-	expect(res).toBe(docLinkWithURL.url)
+	assert.equal(res, docLinkWithURL.url)
 })
 
-it("falls back to route resolver when link resolver returns null", async ({ expect }) => {
+it("falls back to route resolver when link resolver returns null", async () => {
 	const res = asLink(docLinkWithURL, { linkResolver: () => null })
-	expect(res).toBe(docLinkWithURL.url)
+	assert.equal(res, docLinkWithURL.url)
 })
 
-it("returns null for document link without resolver", async ({ expect }) => {
+it("returns null for document link without resolver", async () => {
 	const res = asLink(docLink)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for empty link field", async ({ expect }) => {
+it("returns null for empty link field", async () => {
 	const res = asLink({ link_type: LinkType.Any })
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null input", async () => {
 	const res = asLink(null)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async ({ expect }) => {
+it("returns null for undefined input", async () => {
 	const res = asLink(undefined)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })

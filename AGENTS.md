@@ -3,7 +3,7 @@
 - Keep logic at its call site. Move it to a shared module only when a second caller needs it.
 - Don't add runtime dependencies. If you think one is needed, ask a human.
 - Avoid comments. Add one only when the code can't explain a non-obvious why. Never describe what the code does, what changed, or how it used to work.
-- Test against a real Prismic repository with `@prismicio/e2e-tests-utils`, not a mocked backend. These tests need `E2E_PRISMIC_EMAIL` and `E2E_PRISMIC_PASSWORD`.
+- Test against a real Prismic repository with the helpers in `test/prismic.ts`, not a mocked backend. These tests need `E2E_PRISMIC_EMAIL` and `E2E_PRISMIC_PASSWORD`.
 - Assert what a user would see, not the calls made to get there. A refactor should pass without editing tests.
 - Write unit tests only for edge cases end-to-end tests can't reach.
 - PRs are squash-merged and Release Please builds the changelog from the PR title. Use a Conventional Commits PR title.

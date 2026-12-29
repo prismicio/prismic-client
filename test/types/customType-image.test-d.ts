@@ -1,11 +1,11 @@
-import type { Image } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModelImageConstraint,
 	CustomTypeModelImageField,
 	CustomTypeModelImageThumbnail,
-} from "../../src"
+} from "@prismicio/client"
+import type { Image } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelImageField>({

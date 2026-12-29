@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { WebhookBodyAPIUpdate } from "@prismicio/client"
 
-import type { WebhookBodyAPIUpdate } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic API update webhook structure", () => {
 	assertType<WebhookBodyAPIUpdate>({

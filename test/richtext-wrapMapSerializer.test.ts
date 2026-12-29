@@ -1,7 +1,10 @@
-import type { RichTextField } from "../src"
-import type { RichTextMapSerializer } from "../src/richtext"
-import { serialize, wrapMapSerializer } from "../src/richtext"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { RichTextField } from "@prismicio/client"
+import type { RichTextMapSerializer } from "@prismicio/client/richtext"
+import { serialize, wrapMapSerializer } from "@prismicio/client/richtext"
+
+import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -23,17 +26,17 @@ const serializer: RichTextMapSerializer<string> = {
 	span: ({ text }) => text,
 }
 
-it("converts a map serializer to a function serializer", async ({ expect }) => {
+it("converts a map serializer to a function serializer", async () => {
 	const res = wrapMapSerializer(serializer)
 	const serialized = serialize(field, res)
-	expect(serialized).toStrictEqual([
+	assert.deepEqual(serialized, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
 		"<p data-foo>baz</p>",
 	])
 })
 
-it("supports undefined block types", async ({ expect }) => {
+it("supports undefined block types", async () => {
 	const res = wrapMapSerializer({ ...serializer, strong: undefined })
 	const serialized = serialize(field, res)
-	expect(serialized).toStrictEqual(["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
+	assert.deepEqual(serialized, ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
 })

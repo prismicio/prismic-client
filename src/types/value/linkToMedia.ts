@@ -1,5 +1,5 @@
-import type { OptionalLinkProperties } from "./link"
-import type { FieldState } from "./types"
+import type { OptionalLinkProperties } from "./link.js"
+import type { FieldState } from "./types.js"
 
 /**
  * A link field that points to media.

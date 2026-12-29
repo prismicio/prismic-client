@@ -1,7 +1,7 @@
-import { expectTypeOf, it } from "vitest"
+import { createClient } from "@prismicio/client"
+import type { Client, PrismicDocument, Query } from "@prismicio/client"
 
-import { createClient } from "../../src"
-import type { Client, PrismicDocument, Query } from "../../src"
+import { expectTypeOf, it } from "./assert.ts"
 
 type FooDocument = PrismicDocument<Record<string, never>, "foo">
 type BarDocument = PrismicDocument<Record<string, never>, "bar">

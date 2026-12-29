@@ -1,25 +1,34 @@
-import { PrismicError, getGraphQLEndpoint } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns GraphQL API CDN URL", async ({ expect }) => {
+import { PrismicError, getGraphQLEndpoint } from "@prismicio/client"
+
+import { it } from "./it.ts"
+
+it("returns GraphQL API CDN URL", async () => {
 	const endpoint = getGraphQLEndpoint("example")
-	expect(endpoint).toBe("https://example.cdn.prismic.io/graphql")
+	assert.equal(endpoint, "https://example.cdn.prismic.io/graphql")
 })
 
-it("returns a URL on the given host", async ({ expect }) => {
-	expect(getGraphQLEndpoint("example", { host: "eu.prismic.io" })).toBe(
+it("returns a URL on the given host", async () => {
+	assert.equal(
+		getGraphQLEndpoint("example", { host: "eu.prismic.io" }),
 		"https://example.cdn.eu.prismic.io/graphql",
 	)
-	expect(getGraphQLEndpoint("example", { host: "wroom.io" })).toBe(
+	assert.equal(
+		getGraphQLEndpoint("example", { host: "wroom.io" }),
 		"https://example.cdn.wroom.io/graphql",
 	)
-	expect(getGraphQLEndpoint("example", { host: "" })).toBe("https://example.cdn.prismic.io/graphql")
-	expect(getGraphQLEndpoint("example", { host: "wroom.test" })).toBe(
+	assert.equal(
+		getGraphQLEndpoint("example", { host: "" }),
+		"https://example.cdn.prismic.io/graphql",
+	)
+	assert.equal(
+		getGraphQLEndpoint("example", { host: "wroom.test" }),
 		"http://example.cdn.wroom.test/graphql",
 	)
 })
 
-it("throws if an invalid repository name is given", async ({ expect }) => {
-	expect(() => getGraphQLEndpoint("this is invalid")).toThrow(/invalid Prismic repository name/i)
-	expect(() => getGraphQLEndpoint("this is invalid")).toThrow(PrismicError)
+it("throws if an invalid repository name is given", async () => {
+	assert.throws(() => getGraphQLEndpoint("this is invalid"), /invalid Prismic repository name/i)
+	assert.throws(() => getGraphQLEndpoint("this is invalid"), PrismicError)
 })

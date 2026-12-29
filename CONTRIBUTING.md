@@ -42,13 +42,13 @@ The following setup is required to work on this project:
 
 - Any change to this library should be tested. A test can be as simple as ensuring a helper has the correct output.
 - Tests should be placed in the `test` directory using the existing file name convention.
-- Tests are written using Vitest.
+- Tests are written using the Node.js test runner. They import the built package by its name, and `npm run unit` runs them against its ES module and CommonJS builds.
 
 ##### TypeScript type tests
 
 - Any change to this library should be tested. A test can be as simple as ensuring a type is compatible with a payload.
 - Type tests should be placed in the `test/types` directory with the `.test-d.ts` extension.
-- Tests are written using Vitest type assertions (`assertType` and `expectTypeOf`).
+- Tests are written using the assertions in `test/types/assert.ts` (`assertType` and `expectTypeOf`). TypeScript checks them, so they run with `npm run types`.
 
 ## :construction_worker: Develop
 
@@ -85,9 +85,10 @@ npm run format
 # Test your changes before requesting a review.
 # All changes should be tested. No failing tests are allowed.
 npm run test
-# Run only unit tests (optionally in watch mode):
+# Run only unit tests:
 npm run unit
-npm run unit:watch
+# Run only the test files that match a name:
+npm run unit -- client-get
 # Run only type tests
 npm run types
 ```

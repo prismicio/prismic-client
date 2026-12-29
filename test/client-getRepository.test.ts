@@ -1,29 +1,31 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { ForbiddenError, RepositoryNotFoundError } from "../src"
-import { it } from "./it"
+import { ForbiddenError, RepositoryNotFoundError } from "@prismicio/client"
 
-it("returns repository metadata", async ({ expect, client }) => {
+import { assertFetchedRepoTimes, assertLastFetchedRepo } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("returns repository metadata", async ({ client }) => {
 	const res = await client.getRepository()
-	expect(res).toMatchObject({ refs: expect.any(Array) })
+	assert.ok(Array.isArray(res.refs))
 })
 
-it("supports an explicit access token", async ({ expect, client, accessToken }) => {
+it("supports an explicit access token", async ({ client, accessToken }) => {
 	await client.getRepository({ accessToken })
-	expect(client).toHaveLastFetchedRepo({ access_token: accessToken })
+	assertLastFetchedRepo(client, { access_token: accessToken })
 })
 
-it("throws ForbiddenError on 401", async ({ expect, client }) => {
-	vi.mocked(client.fetchFn).mockResolvedValue(Response.json({}, { status: 401 }))
-	await expect(() => client.getRepository()).rejects.toThrow(ForbiddenError)
+it("throws ForbiddenError on 401", async ({ client }) => {
+	queueResponses(client, async () => Response.json({}, { status: 401 }))
+	await assert.rejects(async () => client.getRepository(), ForbiddenError)
 })
 
-it("throws RepositoryNotFoundError on 404", async ({ expect, client }) => {
-	vi.mocked(client.fetchFn).mockResolvedValue(Response.json({}, { status: 404 }))
-	await expect(() => client.getRepository()).rejects.toThrow(RepositoryNotFoundError)
+it("throws RepositoryNotFoundError on 404", async ({ client }) => {
+	queueResponses(client, async () => Response.json({}, { status: 404 }))
+	await assert.rejects(async () => client.getRepository(), RepositoryNotFoundError)
 })
 
-it("shares concurrent equivalent network requests", async ({ expect, client }) => {
+it("shares concurrent equivalent network requests", async ({ client }) => {
 	const controller1 = new AbortController()
 	const controller2 = new AbortController()
 	await Promise.all([
@@ -35,5 +37,5 @@ it("shares concurrent equivalent network requests", async ({ expect, client }) =
 		client.getRepository({ signal: controller2.signal }),
 	])
 	await client.getRepository()
-	expect(client).toHaveFetchedRepoTimes(3)
+	assertFetchedRepoTimes(client, 3)
 })

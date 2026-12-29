@@ -1,20 +1,29 @@
-import { describe, vi } from "vitest"
+import assert from "node:assert/strict"
+import { describe } from "node:test"
 
-import type { Client } from "../src"
-import { RefNotFoundError, createClient } from "../src"
-import type { Fixtures } from "./it"
-import { it } from "./it"
+import type { Client, Ref } from "@prismicio/client"
+import { RefNotFoundError, createClient } from "@prismicio/client"
 
-it("throws if repositoryName is accessed but unavailable", async ({ expect }) => {
+import {
+	assertFetchedContentAPI,
+	assertFetchedContentAPITimes,
+	assertFetchedRepoTimes,
+	assertLastFetchedContentAPI,
+	assertNotLastFetchedContentAPI,
+} from "./assert.ts"
+import type { Fixtures } from "./it.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("throws if repositoryName is accessed but unavailable", async () => {
 	const client = createClient("https://example.com/custom")
-	expect(() => client.repositoryName).toThrow(/prefer-repository-name/i)
+	assert.throws(() => client.repositoryName, /prefer-repository-name/i)
 })
 
 // TODO: Remove when alias gets removed
-it("aliases endpoint to documentAPIEndpoint", async ({ expect, client }) => {
-	expect(client.endpoint).toBe(client.documentAPIEndpoint)
+it("aliases endpoint to documentAPIEndpoint", async ({ client }) => {
+	assert.equal(client.endpoint, client.documentAPIEndpoint)
 	client.endpoint = "https://example.com/custom"
-	expect(client.documentAPIEndpoint).toBe("https://example.com/custom")
+	assert.equal(client.documentAPIEndpoint, "https://example.com/custom")
 })
 
 type QueryCase = {
@@ -104,139 +113,134 @@ const queryCases: QueryCase[] = [
 	},
 ]
 
-describe.for(queryCases)("$name", async ({ fn }) => {
-	it("supports params", async ({ expect, client, docs }) => {
-		await fn({ client, docs }, { after: "foo", routes: [] })
-		expect(client).toHaveLastFetchedContentAPI({ after: "foo", routes: "[]" })
-	})
+for (const { name, fn } of queryCases) {
+	describe(name, () => {
+		it("supports params", async ({ client, docs }) => {
+			await fn({ client, docs }, { after: "foo", routes: [] })
+			assertLastFetchedContentAPI(client, { after: "foo", routes: "[]" })
+		})
 
-	it("supports default params", async ({ expect, client, docs }) => {
-		client.defaultParams = { after: "foo" }
-		await fn({ client, docs }, { routes: [] })
-		expect(client).toHaveLastFetchedContentAPI({ after: "foo", routes: "[]" })
-	})
+		it("supports default params", async ({ client, docs }) => {
+			client.defaultParams = { after: "foo" }
+			await fn({ client, docs }, { routes: [] })
+			assertLastFetchedContentAPI(client, { after: "foo", routes: "[]" })
+		})
 
-	it("uses cached repository metadata within the client's repository cache TTL", async ({
-		expect,
-		client,
-		docs,
-	}) => {
-		vi.useFakeTimers({ toFake: ["Date", "performance"] })
-		await fn({ client, docs })
-		await fn({ client, docs })
-		vi.advanceTimersByTime(5000)
-		await fn({ client, docs })
-		expect(client).toHaveFetchedRepoTimes(2)
-		vi.useRealTimers()
-	})
+		it("uses cached repository metadata within the client's repository cache TTL", async ({
+			client,
+			docs,
+			clock,
+		}) => {
+			await fn({ client, docs })
+			await fn({ client, docs })
+			clock.tick(5000)
+			await fn({ client, docs })
+			assertFetchedRepoTimes(client, 2)
+		})
 
-	it("retries with the master ref when an invalid ref is used", async ({
-		expect,
-		client,
-		docs,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("invalid"))
-		await fn({ client, docs })
-		expect(client).toHaveFetchedContentAPI({ ref: "invalid" })
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-	})
+		it("retries with the master ref when an invalid ref is used", async ({
+			client,
+			docs,
+			response,
+		}) => {
+			queueResponses(client, async () => response.repository("invalid"))
+			await fn({ client, docs })
+			assertFetchedContentAPI(client, { ref: "invalid" })
+			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
+		})
 
-	it("throws if the maximum number of retries with invalid refs is reached", async ({
-		expect,
-		client,
-		docs,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn)
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-		await expect(() => fn({ client, docs })).rejects.toThrow(RefNotFoundError)
-	})
+		it("throws if the maximum number of retries with invalid refs is reached", async ({
+			client,
+			docs,
+			response,
+		}) => {
+			queueResponses(
+				client,
+				async () => response.repository("invalid"),
+				async () => response.refNotFound("invalid"),
+				async () => response.repository("invalid"),
+				async () => response.refNotFound("invalid"),
+			)
+			await assert.rejects(async () => fn({ client, docs }), RefNotFoundError)
+		})
 
-	it("fetches a new master ref on subsequent queries if an invalid ref is used", async ({
-		expect,
-		client,
-		docs,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("invalid"))
-		await fn({ client, docs })
-		expect(client).toHaveFetchedContentAPI({ ref: "invalid" })
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-		await fn({ client, docs })
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-		expect(client).toHaveFetchedRepoTimes(2)
-	})
+		it("fetches a new master ref on subsequent queries if an invalid ref is used", async ({
+			client,
+			docs,
+			response,
+		}) => {
+			queueResponses(client, async () => response.repository("invalid"))
+			await fn({ client, docs })
+			assertFetchedContentAPI(client, { ref: "invalid" })
+			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
+			await fn({ client, docs })
+			assertNotLastFetchedContentAPI(client, { ref: "invalid" })
+			assertFetchedRepoTimes(client, 2)
+		})
 
-	it("retries with the master ref when an expired ref is used", async ({
-		expect,
-		client,
-		docs,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("expired"))
-		await fn({ client, docs })
-		expect(client).toHaveFetchedContentAPI({ ref: "expired" })
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "expired" })
-	})
+		it("retries with the master ref when an expired ref is used", async ({
+			client,
+			docs,
+			response,
+		}) => {
+			queueResponses(client, async () => response.repository("expired"))
+			await fn({ client, docs })
+			assertFetchedContentAPI(client, { ref: "expired" })
+			assertNotLastFetchedContentAPI(client, { ref: "expired" })
+		})
 
-	it("throttles invalid ref logs", async ({
-		expect,
-		client,
-		docs,
+		it("throttles invalid ref logs", async ({ client, docs, response, warn }) => {
+			queueResponses(
+				client,
+				async () => response.repository("invalid"),
+				async () => response.refNotFound("invalid"),
+				async () => response.repository("invalid"),
+				async () => response.refNotFound("invalid"),
+			)
+			await assert.rejects(async () => fn({ client, docs }), RefNotFoundError)
+			assert.equal(warn.mock.calls.length, 1)
+		})
 
-		response,
-	}) => {
-		vi.mocked(client.fetchFn)
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockImplementation(() => Promise.resolve(response.refNotFound("invalid")))
-		await expect(() => fn({ client, docs })).rejects.toThrow(RefNotFoundError)
-		expect(console.warn).toHaveBeenCalledTimes(1)
-	})
+		it("supports fetch options", async ({ client, docs }) => {
+			await fn({ client, docs }, { fetchOptions: { cache: "no-cache" } })
+			assertLastFetchedContentAPI(client, {}, { cache: "no-cache" })
+		})
 
-	it("supports fetch options", async ({ expect, client, docs }) => {
-		await fn({ client, docs }, { fetchOptions: { cache: "no-cache" } })
-		expect(client).toHaveLastFetchedContentAPI({}, { cache: "no-cache" })
-	})
+		it("supports default fetch options", async ({ client, docs }) => {
+			client.fetchOptions = { cache: "no-cache" }
+			await fn({ client, docs }, { fetchOptions: { headers: { foo: "bar" } } })
+			assertLastFetchedContentAPI(client, {}, { cache: "no-cache", headers: { foo: "bar" } })
+		})
 
-	it("supports default fetch options", async ({ expect, client, docs }) => {
-		client.fetchOptions = { cache: "no-cache" }
-		await fn({ client, docs }, { fetchOptions: { headers: { foo: "bar" } } })
-		expect(client).toHaveLastFetchedContentAPI({}, { cache: "no-cache", headers: { foo: "bar" } })
-	})
+		it("supports signal", async ({ client, docs }) => {
+			await assert.rejects(
+				async () => fn({ client, docs }, { fetchOptions: { signal: AbortSignal.abort() } }),
+				/aborted/,
+			)
+		})
 
-	it("supports signal", async ({ expect, client, docs }) => {
-		await expect(() =>
-			fn({ client, docs }, { fetchOptions: { signal: AbortSignal.abort() } }),
-		).rejects.toThrow("aborted")
+		it("shares concurrent equivalent network requests", async ({ client, docs }) => {
+			const controller1 = new AbortController()
+			const controller2 = new AbortController()
+			await Promise.all([
+				fn({ client, docs }),
+				fn({ client, docs }),
+				fn({ client, docs }, { signal: controller1.signal }),
+				fn({ client, docs }, { signal: controller1.signal }),
+				fn({ client, docs }, { signal: controller2.signal }),
+				fn({ client, docs }, { signal: controller2.signal }),
+			])
+			await fn({ client, docs })
+			assertFetchedRepoTimes(client, 3)
+			assertFetchedContentAPITimes(client, 4)
+		})
 	})
-
-	it("shares concurrent equivalent network requests", async ({ expect, client, docs }) => {
-		const controller1 = new AbortController()
-		const controller2 = new AbortController()
-		await Promise.all([
-			fn({ client, docs }),
-			fn({ client, docs }),
-			fn({ client, docs }, { signal: controller1.signal }),
-			fn({ client, docs }, { signal: controller1.signal }),
-			fn({ client, docs }, { signal: controller2.signal }),
-			fn({ client, docs }, { signal: controller2.signal }),
-		])
-		await fn({ client, docs })
-		expect(client).toHaveFetchedRepoTimes(3)
-		expect(client).toHaveFetchedContentAPITimes(4)
-	})
-})
+}
 
 type MetadataCase = {
 	name: keyof Client
 	fn: (
-		args: Pick<Fixtures, "client" | "accessToken" | "docs" | "release">,
+		args: Pick<Fixtures, "client" | "accessToken" | "docs"> & { release: Ref },
 		params?: Parameters<Client["get"]>[0],
 	) => unknown
 }
@@ -314,27 +318,39 @@ const metadataCases: MetadataCase[] = [
 	},
 ]
 
-describe.for(metadataCases)("$name", async ({ fn }) => {
-	it("supports fetch options", async ({ expect, client, accessToken, docs, release }) => {
-		await fn({ client, accessToken, docs, release }, { fetchOptions: { cache: "no-cache" } })
-		expect(client.fetchFn).toHaveBeenLastCalledWith(
-			expect.anything(),
-			expect.objectContaining({ cache: "no-cache" }),
-		)
-	})
+for (const { name, fn } of metadataCases) {
+	describe(name, () => {
+		it("supports fetch options", async ({ client, accessToken, docs, repository }) => {
+			const release = await repository.getRelease(accessToken)
+			await fn({ client, accessToken, docs, release }, { fetchOptions: { cache: "no-cache" } })
+			assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)!.arguments[1], {
+				cache: "no-cache",
+			})
+		})
 
-	it("supports default fetch options", async ({ expect, client, accessToken, docs, release }) => {
-		client.fetchOptions = { cache: "no-cache" }
-		await fn({ client, accessToken, docs, release }, { fetchOptions: { headers: { foo: "bar" } } })
-		expect(client.fetchFn).toHaveBeenLastCalledWith(
-			expect.anything(),
-			expect.objectContaining({ cache: "no-cache", headers: { foo: "bar" } }),
-		)
-	})
+		it("supports default fetch options", async ({ client, accessToken, docs, repository }) => {
+			const release = await repository.getRelease(accessToken)
+			client.fetchOptions = { cache: "no-cache" }
+			await fn(
+				{ client, accessToken, docs, release },
+				{ fetchOptions: { headers: { foo: "bar" } } },
+			)
+			assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)!.arguments[1], {
+				cache: "no-cache",
+				headers: { foo: "bar" },
+			})
+		})
 
-	it("supports signal", async ({ expect, client, accessToken, docs, release }) => {
-		await expect(() =>
-			fn({ client, accessToken, docs, release }, { fetchOptions: { signal: AbortSignal.abort() } }),
-		).rejects.toThrow("aborted")
+		it("supports signal", async ({ client, accessToken, docs, repository }) => {
+			const release = await repository.getRelease(accessToken)
+			await assert.rejects(
+				async () =>
+					fn(
+						{ client, accessToken, docs, release },
+						{ fetchOptions: { signal: AbortSignal.abort() } },
+					),
+				/aborted/,
+			)
+		})
 	})
-})
+}

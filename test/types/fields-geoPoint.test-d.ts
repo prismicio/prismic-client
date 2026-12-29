@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { GeoPointField } from "@prismicio/client"
 
-import type { GeoPointField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<GeoPointField>({

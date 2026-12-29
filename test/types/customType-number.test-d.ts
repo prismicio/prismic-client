@@ -1,7 +1,7 @@
+import type { CustomTypeModelNumberField } from "@prismicio/client"
 import type { Number as NumberField } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelNumberField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelNumberField>({

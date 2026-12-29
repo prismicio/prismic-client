@@ -1,6 +1,10 @@
-import type { ImageField } from "../src"
-import { asImageWidthSrcSet } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+
+import type { ImageField } from "@prismicio/client"
+import { asImageWidthSrcSet } from "@prismicio/client"
+
+import { assertSearchParam } from "./assert.ts"
+import { it } from "./it.ts"
 
 const field: ImageField = {
 	id: "id",
@@ -56,9 +60,9 @@ const fieldWithThumbnails: ImageField<"foo" | "bar"> = {
 	},
 }
 
-it("returns a srcset with default widths", async ({ expect }) => {
+it("returns a srcset with default widths", async () => {
 	const res = asImageWidthSrcSet(field)
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset:
 			`${field.url}&width=640 640w, ` +
@@ -69,9 +73,9 @@ it("returns a srcset with default widths", async ({ expect }) => {
 	})
 })
 
-it("supports custom widths", async ({ expect }) => {
+it("supports custom widths", async () => {
 	const res = asImageWidthSrcSet(field, { widths: [400, 800, 1600] })
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset:
 			`${field.url}&width=400 400w, ` +
@@ -80,17 +84,17 @@ it("supports custom widths", async ({ expect }) => {
 	})
 })
 
-it("supports imgix params", async ({ expect }) => {
+it("supports imgix params", async () => {
 	const res = asImageWidthSrcSet(field, { sat: 100 })
-	expect(res.src).toHaveSearchParam("sat", "100")
+	assertSearchParam(res.src, "sat", "100")
 	res.srcset.split(", ").forEach((src) => {
-		expect(src).toHaveSearchParam("sat", "100")
+		assertSearchParam(src, "sat", "100")
 	})
 })
 
-it("uses responsive views when widths is thumbnails", async ({ expect }) => {
+it("uses responsive views when widths is thumbnails", async () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, { widths: "thumbnails" })
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: fieldWithThumbnails.url,
 		srcset:
 			`${fieldWithThumbnails.url}&width=1000 1000w, ` +
@@ -99,11 +103,9 @@ it("uses responsive views when widths is thumbnails", async ({ expect }) => {
 	})
 })
 
-it("uses default widths when widths is thumbnails but field has no responsive views", async ({
-	expect,
-}) => {
+it("uses default widths when widths is thumbnails but field has no responsive views", async () => {
 	const res = asImageWidthSrcSet(field, { widths: "thumbnails" })
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset:
 			`${field.url}&width=640 640w, ` +
@@ -114,11 +116,11 @@ it("uses default widths when widths is thumbnails but field has no responsive vi
 	})
 })
 
-it("ignores responsive views when custom widths are provided", async ({ expect }) => {
+it("ignores responsive views when custom widths are provided", async () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, {
 		widths: [400, 800, 1600],
 	})
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: fieldWithThumbnails.url,
 		srcset:
 			`${field.url}&width=400 400w, ` +
@@ -127,17 +129,17 @@ it("ignores responsive views when custom widths are provided", async ({ expect }
 	})
 })
 
-it("returns null for empty image field", async ({ expect }) => {
+it("returns null for empty image field", async () => {
 	const res = asImageWidthSrcSet({})
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null input", async () => {
 	const res = asImageWidthSrcSet(null)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async ({ expect }) => {
+it("returns null for undefined input", async () => {
 	const res = asImageWidthSrcSet(undefined)
-	expect(res).toBeNull()
+	assert.equal(res, null)
 })

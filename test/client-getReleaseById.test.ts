@@ -1,22 +1,23 @@
-import { PrismicError } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns release with matching ID", async ({ expect, client, accessToken, release }) => {
+import { PrismicError } from "@prismicio/client"
+
+import { assertFetchedRepoTimes } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns release with matching ID", async ({ client, accessToken, repository }) => {
+	const release = await repository.getRelease(accessToken)
 	client.accessToken = accessToken
 	const res = await client.getReleaseByID(release.id)
-	expect(res).toMatchObject({ ref: release.ref })
+	assert.partialDeepStrictEqual(res, { ref: release.ref })
 })
 
-it("throws if release with ID is not found", async ({ expect, client }) => {
-	await expect(() => client.getReleaseByID("invalid")).rejects.toThrow(PrismicError)
+it("throws if release with ID is not found", async ({ client }) => {
+	await assert.rejects(async () => client.getReleaseByID("invalid"), PrismicError)
 })
 
-it("shares concurrent equivalent network requests", async ({
-	expect,
-	client,
-	accessToken,
-	release,
-}) => {
+it("shares concurrent equivalent network requests", async ({ client, accessToken, repository }) => {
+	const release = await repository.getRelease(accessToken)
 	client.accessToken = accessToken
 	const controller1 = new AbortController()
 	const controller2 = new AbortController()
@@ -29,5 +30,5 @@ it("shares concurrent equivalent network requests", async ({
 		client.getReleaseByID(release.id, { signal: controller2.signal }),
 	])
 	await client.getReleaseByID(release.id)
-	expect(client).toHaveFetchedRepoTimes(3)
+	assertFetchedRepoTimes(client, 3)
 })

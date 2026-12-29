@@ -1,30 +1,22 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { ForbiddenError, NotFoundError, PrismicError } from "../src"
-import { it } from "./it"
-import { model } from "./setup.global"
+import { ForbiddenError, NotFoundError, PrismicError } from "@prismicio/client"
 
-// The Migration API is slow and has low rate limits.
-vi.setConfig({ testTimeout: 20000 })
+import { assertFetchedWithHeaders } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+import { model } from "./setup.ts"
 
-it("does not throttle the first request", async ({ expect, writeClient }) => {
-	vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(
-		Response.json({ totalItems: 0 }, { status: 202 }),
-	)
-	vi.useFakeTimers()
-	const start = performance.now()
-	const promise = writeClient.publishMigrationRelease()
-	await vi.runAllTimersAsync()
-	await promise
-	expect(performance.now() - start).toBe(0)
-	vi.useRealTimers()
+it("does not throttle the first request", async ({ writeClient, clock }) => {
+	queueResponses(writeClient, async () => Response.json({ totalItems: 0 }, { status: 202 }))
+	const elapsed = await clock.measure(() => writeClient.publishMigrationRelease())
+	assert.equal(elapsed, 0)
 })
 
 it("publishes the migration release and returns the total", async ({
-	expect,
-	isolatedWriteClient,
 	migration,
+	createIsolatedWriteClient,
 }) => {
+	const isolatedWriteClient = await createIsolatedWriteClient()
 	migration.createDocument(
 		{
 			type: model.id,
@@ -36,29 +28,28 @@ it("publishes the migration release and returns the total", async ({
 	)
 	await isolatedWriteClient.migrate(migration)
 	const result = await isolatedWriteClient.publishMigrationRelease()
-	expect(result).toStrictEqual({ totalItems: 1 })
+	assert.deepEqual(result, { totalItems: 1 })
 })
 
-it("throws if using an invalid token", async ({ expect, writeClient }) => {
+it("throws if using an invalid token", async ({ writeClient }) => {
 	writeClient.writeToken = "invalid"
-	await expect(() => writeClient.publishMigrationRelease()).rejects.toThrow(ForbiddenError)
+	await assert.rejects(async () => writeClient.publishMigrationRelease(), ForbiddenError)
 })
 
-it("throws a NotFoundError on a 404 response", async ({ expect, writeClient }) => {
-	vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(
-		Response.json({ message: "not found" }, { status: 404 }),
-	)
-	await expect(() => writeClient.publishMigrationRelease()).rejects.toThrow(NotFoundError)
+it("throws a NotFoundError on a 404 response", async ({ writeClient }) => {
+	queueResponses(writeClient, async () => Response.json({ message: "not found" }, { status: 404 }))
+	await assert.rejects(async () => writeClient.publishMigrationRelease(), NotFoundError)
 })
 
-it("throws a PrismicError on a 500 response", async ({ expect, writeClient }) => {
-	vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(
+it("throws a PrismicError on a 500 response", async ({ writeClient }) => {
+	queueResponses(writeClient, async () =>
 		Response.json({ message: "server error" }, { status: 500 }),
 	)
-	await expect(() => writeClient.publishMigrationRelease()).rejects.toThrow(PrismicError)
+	await assert.rejects(async () => writeClient.publishMigrationRelease(), PrismicError)
 })
 
-it("supports fetch options", async ({ expect, isolatedWriteClient, migration }) => {
+it("supports fetch options", async ({ migration, createIsolatedWriteClient }) => {
+	const isolatedWriteClient = await createIsolatedWriteClient()
 	migration.createDocument(
 		{
 			type: model.id,
@@ -72,18 +63,14 @@ it("supports fetch options", async ({ expect, isolatedWriteClient, migration }) 
 	await isolatedWriteClient.publishMigrationRelease({
 		fetchOptions: { headers: { foo: "bar" } },
 	})
-	expect(isolatedWriteClient.fetchFn).toHaveBeenCalledWith(
-		expect.anything(),
-		expect.objectContaining({
-			headers: expect.objectContaining({
-				foo: "bar",
-			}),
-		}),
-	)
+	assertFetchedWithHeaders(isolatedWriteClient, {
+		foo: "bar",
+	})
 })
 
-it("supports signal", async ({ expect, writeClient }) => {
-	await expect(() =>
-		writeClient.publishMigrationRelease({ signal: AbortSignal.abort() }),
-	).rejects.toThrow(/aborted/i)
+it("supports signal", async ({ writeClient }) => {
+	await assert.rejects(
+		async () => writeClient.publishMigrationRelease({ signal: AbortSignal.abort() }),
+		/aborted/i,
+	)
 })

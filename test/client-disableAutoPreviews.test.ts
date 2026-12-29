@@ -1,25 +1,23 @@
-import { vi } from "vitest"
+import { assertNotFetchedContentAPI } from "./assert.ts"
+import { it } from "./it.ts"
 
-import { it } from "./it"
-
-it("ignores browser preview cookie when disabled", async ({ expect, client }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
+it("ignores browser preview cookie when disabled", async ({ client, stub }) => {
+	stub(globalThis, "document", { cookie: `io.prismic.preview=foo` })
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).not.toHaveFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assertNotFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("ignores server request preview cookie when disabled", async ({ expect, client }) => {
+it("ignores server request preview cookie when disabled", async ({ client }) => {
 	client.enableAutoPreviewsFromReq({
 		headers: { cookie: `io.prismic.preview=foo` },
 	})
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).not.toHaveFetchedContentAPI({ ref: "foo" })
+	assertNotFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("ignores Request preview cookie when disabled", async ({ expect, client }) => {
+it("ignores Request preview cookie when disabled", async ({ client }) => {
 	client.enableAutoPreviewsFromReq(
 		new Request("https://example.com/preview", {
 			headers: { cookie: `io.prismic.preview=foo` },
@@ -27,5 +25,5 @@ it("ignores Request preview cookie when disabled", async ({ expect, client }) =>
 	)
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).not.toHaveFetchedContentAPI({ ref: "foo" })
+	assertNotFetchedContentAPI(client, { ref: "foo" })
 })

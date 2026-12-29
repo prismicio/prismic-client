@@ -1,6 +1,6 @@
-import type { EmbedField } from "./embed"
-import type { FilledLinkField } from "./link"
-import type { FieldState } from "./types"
+import type { EmbedField } from "./embed.js"
+import type { FilledLinkField } from "./link.js"
+import type { FieldState } from "./types.js"
 
 /**
  * Types enum for RichTextNodes

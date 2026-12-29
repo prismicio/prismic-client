@@ -1,4 +1,4 @@
-import { type BuildQueryURLArgs, buildQueryURL } from "./buildQueryURL"
+import { type BuildQueryURLArgs, buildQueryURL } from "./buildQueryURL.js"
 import {
 	ForbiddenError,
 	NotFoundError,
@@ -8,23 +8,28 @@ import {
 	RefExpiredError,
 	RefNotFoundError,
 	RepositoryNotFoundError,
-} from "./errors"
-import { filter } from "./filter"
-import { getRepositoryEndpoint } from "./getRepositoryEndpoint"
-import { getRepositoryName } from "./getRepositoryName"
-import { type LinkResolverFunction, asLink } from "./helpers/asLink"
-import { isRepositoryEndpoint } from "./isRepositoryEndpoint"
-import { devMsg } from "./lib/devMsg"
-import { getPreviewCookie } from "./lib/getPreviewCookie"
-import { getServiceURL } from "./lib/getServiceURL"
-import { isPrismicHost } from "./lib/isPrismicHost"
-import type { ResponseLike } from "./lib/request"
-import { type AbortSignalLike, type FetchLike, type RequestInitLike, request } from "./lib/request"
-import { throttledWarn } from "./lib/throttledWarn"
-import type { Query } from "./types/api/query"
-import type { Ref } from "./types/api/ref"
-import type { Repository } from "./types/api/repository"
-import type { PrismicDocument } from "./types/value/document"
+} from "./errors.js"
+import { filter } from "./filter.js"
+import { getRepositoryEndpoint } from "./getRepositoryEndpoint.js"
+import { getRepositoryName } from "./getRepositoryName.js"
+import { type LinkResolverFunction, asLink } from "./helpers/asLink.js"
+import { isRepositoryEndpoint } from "./isRepositoryEndpoint.js"
+import { devMsg } from "./lib/devMsg.js"
+import { getPreviewCookie } from "./lib/getPreviewCookie.js"
+import { getServiceURL } from "./lib/getServiceURL.js"
+import { isPrismicHost } from "./lib/isPrismicHost.js"
+import type { ResponseLike } from "./lib/request.js"
+import {
+	type AbortSignalLike,
+	type FetchLike,
+	type RequestInitLike,
+	request,
+} from "./lib/request.js"
+import { throttledWarn } from "./lib/throttledWarn.js"
+import type { Query } from "./types/api/query.js"
+import type { Ref } from "./types/api/ref.js"
+import type { Repository } from "./types/api/repository.js"
+import type { PrismicDocument } from "./types/value/document.js"
 
 const MAX_PAGE_SIZE = 100
 const REPOSITORY_CACHE_TTL = 5000

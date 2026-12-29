@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { AlternateLanguage } from "@prismicio/client"
 
-import type { AlternateLanguage } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic alternate language structure", () => {
 	assertType<AlternateLanguage>({

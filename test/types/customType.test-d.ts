@@ -1,6 +1,3 @@
-import type { CustomType } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModel,
 	CustomTypeModelBooleanField,
@@ -26,8 +23,11 @@ import type {
 	CustomTypeModelTimestampField,
 	CustomTypeModelTitleField,
 	CustomTypeModelUIDField,
-} from "../../src"
-import { CustomTypeModelFieldType } from "../../src"
+} from "@prismicio/client"
+import { CustomTypeModelFieldType } from "@prismicio/client"
+import type { CustomType } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic CustomTypeModel structure", () => {
 	assertType<CustomTypeModel>({

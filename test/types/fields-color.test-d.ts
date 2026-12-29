@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { ColorField } from "@prismicio/client"
 
-import type { ColorField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<ColorField>("#FF00FF")

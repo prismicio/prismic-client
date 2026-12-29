@@ -1,21 +1,23 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { NotFoundError } from "../src"
-import { it } from "./it"
+import { NotFoundError } from "@prismicio/client"
 
-it("returns single document", async ({ expect, client, docs }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("returns single document", async ({ client, docs }) => {
 	const res = await client.getSingle(docs.defaultSingle.type)
-	expect(res).toMatchObject({ type: docs.defaultSingle.type })
+	assert.partialDeepStrictEqual(res, { type: docs.defaultSingle.type })
 })
 
-it("throws if no document is returned", async ({ expect, client, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getSingle("invalid")).rejects.toThrow(NotFoundError)
+it("throws if no document is returned", async ({ client, response }) => {
+	queueResponses(client, fetch, async () => response.search([]))
+	await assert.rejects(async () => client.getSingle("invalid"), NotFoundError)
 })
 
-it("includes filter", async ({ expect, client, docs }) => {
+it("includes filter", async ({ client, docs }) => {
 	await client.getSingle(docs.defaultSingle.type)
-	expect(client).toHaveLastFetchedContentAPI({
+	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.type, "${docs.defaultSingle.type}")]]`,
 	})
 })

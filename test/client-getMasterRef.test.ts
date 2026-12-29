@@ -1,11 +1,15 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns master ref", async ({ expect, client, masterRef }) => {
+import { assertFetchedRepoTimes } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns master ref", async ({ client, repository }) => {
+	const masterRef = await repository.getMasterRef()
 	const res = await client.getMasterRef()
-	expect(res).toMatchObject({ ref: masterRef })
+	assert.partialDeepStrictEqual(res, { ref: masterRef })
 })
 
-it("shares concurrent equivalent network requests", async ({ expect, client }) => {
+it("shares concurrent equivalent network requests", async ({ client }) => {
 	const controller1 = new AbortController()
 	const controller2 = new AbortController()
 	await Promise.all([
@@ -17,5 +21,5 @@ it("shares concurrent equivalent network requests", async ({ expect, client }) =
 		client.getMasterRef({ signal: controller2.signal }),
 	])
 	await client.getMasterRef()
-	expect(client).toHaveFetchedRepoTimes(3)
+	assertFetchedRepoTimes(client, 3)
 })

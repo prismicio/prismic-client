@@ -1,37 +1,44 @@
-import { PrismicError, getToolbarSrc } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns the default URL for the Prismic Toolbar script", async ({ expect }) => {
+import { PrismicError, getToolbarSrc } from "@prismicio/client"
+
+import { it } from "./it.ts"
+
+it("returns the default URL for the Prismic Toolbar script", async () => {
 	const res = getToolbarSrc("example")
-	expect(res).toBe("https://static.cdn.prismic.io/prismic.js?repo=example")
+	assert.equal(res, "https://static.cdn.prismic.io/prismic.js?repo=example")
 })
 
-it("returns a URL for the Prismic Toolbar v5 script with version 5", async ({ expect }) => {
+it("returns a URL for the Prismic Toolbar v5 script with version 5", async () => {
 	const res = getToolbarSrc("example", { version: 5 })
-	expect(res).toBe("https://static.cdn.prismic.io/prismic.js?repo=example&v=5")
+	assert.equal(res, "https://static.cdn.prismic.io/prismic.js?repo=example&v=5")
 })
 
-it("returns a URL for a repository on the given host", async ({ expect }) => {
+it("returns a URL for a repository on the given host", async () => {
 	const res = getToolbarSrc("example", { version: 5, host: "eu.prismic.io" })
-	expect(res).toBe("https://static.cdn.prismic.io/prismic.js?repo=example.eu.prismic.io&v=5")
-	expect(getToolbarSrc("example", { host: "wroom.io" })).toBe(
+	assert.equal(res, "https://static.cdn.prismic.io/prismic.js?repo=example.eu.prismic.io&v=5")
+	assert.equal(
+		getToolbarSrc("example", { host: "wroom.io" }),
 		"https://static.cdn.prismic.io/prismic.js?repo=example.wroom.io",
 	)
-	expect(getToolbarSrc("example", { host: "prismic.io" })).toBe(
+	assert.equal(
+		getToolbarSrc("example", { host: "prismic.io" }),
 		"https://static.cdn.prismic.io/prismic.js?repo=example",
 	)
 })
 
-it("throws if an invalid repository name is given", async ({ expect }) => {
-	expect(() => getToolbarSrc("this is invalid")).toThrow(/invalid prismic repository name/i)
-	expect(() => getToolbarSrc("this is invalid")).toThrow(PrismicError)
+it("throws if an invalid repository name is given", async () => {
+	assert.throws(() => getToolbarSrc("this is invalid"), /invalid prismic repository name/i)
+	assert.throws(() => getToolbarSrc("this is invalid"), PrismicError)
 })
 
-it("throws if an invalid host is given", async ({ expect }) => {
-	expect(() =>
-		getToolbarSrc("example", { host: "https://prismic.io/prismic-toolbar/pr-42" }),
-	).toThrow(/invalid prismic host/i)
-	expect(() => getToolbarSrc("example", { host: "evil.com\\.prismic.io" })).toThrow(
+it("throws if an invalid host is given", async () => {
+	assert.throws(
+		() => getToolbarSrc("example", { host: "https://prismic.io/prismic-toolbar/pr-42" }),
+		/invalid prismic host/i,
+	)
+	assert.throws(
+		() => getToolbarSrc("example", { host: "evil.com\\.prismic.io" }),
 		/invalid prismic host/i,
 	)
 })

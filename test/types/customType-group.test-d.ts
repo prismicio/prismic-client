@@ -1,11 +1,11 @@
-import type { Group } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModelBooleanField,
 	CustomTypeModelGroupField,
 	CustomTypeModelNestedGroupField,
-} from "../../src"
+} from "@prismicio/client"
+import type { Group } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelGroupField>({

@@ -1,60 +1,54 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { it } from "./it"
+import { assertFetchedRepoTimes, assertSearchParam } from "./assert.ts"
+import { it } from "./it.ts"
 
-it("performs a graphql query", async ({ expect, client, endpoint }) => {
+it("performs a graphql query", async ({ client, endpoint }) => {
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	const res = await client.graphQLFetch(input.toString())
 	const json = await res.json()
-	expect(json).toHaveProperty("data")
+	assert.ok("data" in json)
 })
 
-it("includes prismic-ref header with master ref", async ({
-	expect,
-	client,
-	endpoint,
-	masterRef,
-}) => {
+it("includes prismic-ref header with master ref", async ({ client, endpoint, repository }) => {
+	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString())
-	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
-	expect(init.headers).toHaveProperty("prismic-ref", masterRef)
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.partialDeepStrictEqual(init.headers, { "prismic-ref": masterRef })
 })
 
-it("supports access token", async ({ expect, client, endpoint, accessToken }) => {
+it("supports access token", async ({ client, endpoint, accessToken }) => {
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	client.accessToken = accessToken
 	await client.graphQLFetch(input.toString())
-	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
-	expect(init.headers).toHaveProperty("authorization", `Token ${accessToken}`)
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.partialDeepStrictEqual(init.headers, { authorization: `Token ${accessToken}` })
 })
 
-it("supports custom headers", async ({ expect, client, endpoint, masterRef }) => {
+it("supports custom headers", async ({ client, endpoint, repository }) => {
+	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString(), { headers: { foo: "bar" } })
-	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
-	expect(init.headers).toHaveProperty("prismic-ref", masterRef)
-	expect(init.headers).toHaveProperty("foo", "bar")
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.partialDeepStrictEqual(init.headers, { "prismic-ref": masterRef })
+	assert.partialDeepStrictEqual(init.headers, { foo: "bar" })
 })
 
-it("includes ref URL parameter for cache-busting", async ({
-	expect,
-	client,
-	endpoint,
-	masterRef,
-}) => {
+it("includes ref URL parameter for cache-busting", async ({ client, endpoint, repository }) => {
+	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await client.graphQLFetch(input.toString())
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).toHaveSearchParam("ref", masterRef)
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assertSearchParam(url, "ref", masterRef)
 })
 
-it("optimizes queries by removing whitespace", async ({ expect, client, endpoint }) => {
+it("optimizes queries by removing whitespace", async ({ client, endpoint }) => {
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set(
 		"query",
@@ -66,29 +60,25 @@ it("optimizes queries by removing whitespace", async ({ expect, client, endpoint
 `.trim(),
 	)
 	await client.graphQLFetch(input.toString())
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).toHaveSearchParam("query", "{_allDocuments{totalCount}}")
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assertSearchParam(url, "query", "{_allDocuments{totalCount}}")
 })
 
-it("supports signal", async ({ expect, client }) => {
-	await expect(() =>
+it("supports signal", async ({ client }) => {
+	await assert.rejects(async () =>
 		client.graphQLFetch("https://foo.cdn.prismic.io/graphql", {
 			signal: AbortSignal.abort(),
 		}),
-	).rejects.toThrow()
+	)
 })
 
-it("does not share concurrent equivalent network requests", async ({
-	expect,
-	client,
-	endpoint,
-}) => {
+it("does not share concurrent equivalent network requests", async ({ client, endpoint }) => {
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await Promise.all([client.graphQLFetch(input.toString()), client.graphQLFetch(input.toString())])
-	expect(client).toHaveFetchedRepoTimes(1)
-	const graphqlCalls = vi
-		.mocked(client.fetchFn)
-		.mock.calls.filter(([url]) => new URL(url).pathname === "/graphql")
-	expect(graphqlCalls).toHaveLength(2)
+	assertFetchedRepoTimes(client, 1)
+	const graphqlCalls = client.fetchFn.mock.calls.filter(
+		(call) => new URL(call.arguments[0]).pathname === "/graphql",
+	)
+	assert.equal(graphqlCalls.length, 2)
 })

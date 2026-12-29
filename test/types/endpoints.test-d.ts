@@ -1,6 +1,6 @@
-import { expectTypeOf, it } from "vitest"
+import { getGraphQLEndpoint, getRepositoryEndpoint } from "@prismicio/client"
 
-import { getGraphQLEndpoint, getRepositoryEndpoint } from "../../src"
+import { expectTypeOf, it } from "./assert.ts"
 
 it("returns a literal type without a host", () => {
 	expectTypeOf(

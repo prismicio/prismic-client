@@ -1,25 +1,28 @@
-import type { FilledImageFieldImage, FilledLinkToMediaField } from "../src"
-import { PrismicMigrationAsset } from "../src"
-import type { Asset } from "../src/types/api/asset/asset"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("creates an asset from a url", async ({ expect, migration }) => {
+import type { FilledImageFieldImage, FilledLinkToMediaField } from "@prismicio/client"
+import { PrismicMigrationAsset } from "@prismicio/client"
+
+import type { Asset } from "../dist/types/api/asset/asset.js"
+import { it } from "./it.ts"
+
+it("creates an asset from a url", async ({ migration }) => {
 	const file = "https://example.com/foo.jpg"
 	const res = migration.createAsset(file, "foo.jpg")
-	expect(res).toBeInstanceOf(PrismicMigrationAsset)
-	expect(res.config).toMatchObject({ id: file, file, filename: "foo.jpg" })
-	expect(migration._assets).toHaveEntry(file, res)
+	assert.ok(res instanceof PrismicMigrationAsset)
+	assert.partialDeepStrictEqual(res.config, { id: file, file, filename: "foo.jpg" })
+	assert.equal(migration._assets.get(file), res)
 })
 
-it("creates an asset from a file", async ({ expect, migration }) => {
+it("creates an asset from a file", async ({ migration }) => {
 	const file = new File(["data"], "foo.jpg")
 	const res = migration.createAsset(file, file.name)
-	expect(res).toBeInstanceOf(PrismicMigrationAsset)
-	expect(res.config).toMatchObject({ id: file, file, filename: "foo.jpg" })
-	expect(migration._assets).toHaveEntry(file, res)
+	assert.ok(res instanceof PrismicMigrationAsset)
+	assert.partialDeepStrictEqual(res.config, { id: file, file, filename: "foo.jpg" })
+	assert.equal(migration._assets.get(file), res)
 })
 
-it("creates an asset from an existing asset", async ({ expect, migration }) => {
+it("creates an asset from an existing asset", async ({ migration }) => {
 	const asset: Asset = {
 		id: "foo",
 		url: "https://example.com/foo.jpg",
@@ -45,20 +48,23 @@ it("creates an asset from an existing asset", async ({ expect, migration }) => {
 		],
 	}
 	const res = migration.createAsset(asset)
-	expect(res).toBeInstanceOf(PrismicMigrationAsset)
-	expect(res.config).toMatchObject({
+	assert.ok(res instanceof PrismicMigrationAsset)
+	assert.partialDeepStrictEqual(res.config, {
 		id: asset.id,
 		file: asset.url,
 		filename: asset.filename,
 		alt: asset.alt,
 		credits: asset.credits,
 		notes: asset.notes,
-		tags: asset.tags?.map(({ name }) => name),
 	})
-	expect(migration._assets).toHaveEntry(asset.id, res)
+	assert.deepEqual(
+		res.config.tags,
+		asset.tags?.map(({ name }) => name),
+	)
+	assert.equal(migration._assets.get(asset.id), res)
 })
 
-it("creates an asset from an image field", async ({ expect, migration }) => {
+it("creates an asset from an image field", async ({ migration }) => {
 	const image: FilledImageFieldImage = {
 		id: "foo",
 		url: "https://example.com/foo.jpg",
@@ -68,18 +74,18 @@ it("creates an asset from an image field", async ({ expect, migration }) => {
 		edit: { x: 0, y: 0, zoom: 1, background: "transparent" },
 	}
 	const res = migration.createAsset(image)
-	expect(res).toBeInstanceOf(PrismicMigrationAsset)
-	expect(res.config).toMatchObject({
+	assert.ok(res instanceof PrismicMigrationAsset)
+	assert.partialDeepStrictEqual(res.config, {
 		id: image.id,
 		file: image.url,
 		filename: image.url.split("/").pop(),
 		alt: image.alt,
 		credits: image.copyright,
 	})
-	expect(migration._assets).toHaveEntry(image.id, res)
+	assert.equal(migration._assets.get(image.id), res)
 })
 
-it("creates an asset from a link to media field", async ({ expect, migration }) => {
+it("creates an asset from a link to media field", async ({ migration }) => {
 	const link: FilledLinkToMediaField = {
 		id: "foo",
 		url: "https://example.com/foo.jpg",
@@ -91,84 +97,94 @@ it("creates an asset from a link to media field", async ({ expect, migration }) 
 		width: "1",
 	}
 	const res = migration.createAsset(link)
-	expect(res).toBeInstanceOf(PrismicMigrationAsset)
-	expect(res.config).toMatchObject({
+	assert.ok(res instanceof PrismicMigrationAsset)
+	assert.partialDeepStrictEqual(res.config, {
 		id: link.id,
 		file: link.url,
 		filename: link.name,
 	})
-	expect(migration._assets).toHaveEntry(link.id, res)
+	assert.equal(migration._assets.get(link.id), res)
 })
 
-it("supports alt text", async ({ expect, migration }) => {
+it("supports alt text", async ({ migration }) => {
 	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
 		alt: "alt",
 	})
-	expect(res.config).toMatchObject({ alt: "alt" })
+	assert.partialDeepStrictEqual(res.config, { alt: "alt" })
 })
 
-it("supports tags", async ({ expect, migration }) => {
+it("supports tags", async ({ migration }) => {
 	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
 		tags: ["tag"],
 	})
-	expect(res.config).toMatchObject({ tags: ["tag"] })
+	assert.deepEqual(res.config.tags, ["tag"])
 })
 
-it("supports notes", async ({ expect, migration }) => {
+it("supports notes", async ({ migration }) => {
 	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
 		notes: "notes",
 	})
-	expect(res.config).toMatchObject({ notes: "notes" })
+	assert.partialDeepStrictEqual(res.config, { notes: "notes" })
 })
 
-it("supports credits", async ({ expect, migration }) => {
+it("supports credits", async ({ migration }) => {
 	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
 		credits: "credits",
 	})
-	expect(res.config).toMatchObject({ credits: "credits" })
+	assert.partialDeepStrictEqual(res.config, { credits: "credits" })
 })
 
-it("throws if notes exceeds 500 characters", async ({ expect, migration }) => {
-	expect(() =>
-		migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-			notes: "0".repeat(501),
-		}),
-	).toThrow(/`notes` must be at most 500 characters/i)
+it("throws if notes exceeds 500 characters", async ({ migration }) => {
+	assert.throws(
+		() =>
+			migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
+				notes: "0".repeat(501),
+			}),
+		/`notes` must be at most 500 characters/i,
+	)
 })
 
-it("throws if credits exceeds 500 characters", async ({ expect, migration }) => {
-	expect(() =>
-		migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-			credits: "0".repeat(501),
-		}),
-	).toThrow(/`credits` must be at most 500 characters/i)
+it("throws if credits exceeds 500 characters", async ({ migration }) => {
+	assert.throws(
+		() =>
+			migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
+				credits: "0".repeat(501),
+			}),
+		/`credits` must be at most 500 characters/i,
+	)
 })
 
-it("throws if alt exceeds 500 characters", async ({ expect, migration }) => {
-	expect(() =>
-		migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-			alt: "0".repeat(501),
-		}),
-	).toThrow(/`alt` must be at most 500 characters/i)
+it("throws if alt exceeds 500 characters", async ({ migration }) => {
+	assert.throws(
+		() =>
+			migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
+				alt: "0".repeat(501),
+			}),
+		/`alt` must be at most 500 characters/i,
+	)
 })
 
-it("throws if tags are too short", async ({ expect, migration }) => {
-	expect(() =>
-		migration.createAsset("foo.jpg", "https://example.com/foo.jpg", {
-			tags: ["0"],
-		}),
-	).toThrow(/tags must be at least 3 characters long and 20 characters at most/i)
+it("throws if tags are too short", async ({ migration }) => {
+	assert.throws(
+		() =>
+			migration.createAsset("foo.jpg", "https://example.com/foo.jpg", {
+				tags: ["0"],
+			}),
+		/tags must be at least 3 characters long and 20 characters at most/i,
+	)
 })
 
-it("throws if tags are too long", async ({ expect, migration }) => {
-	expect(() =>
-		migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-			tags: ["0".repeat(21)],
-		}),
-	).toThrow(/tags must be at least 3 characters long and 20 characters at most/i)
+it("throws if tags are too long", async ({ migration }) => {
+	assert.throws(
+		() =>
+			migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
+				tags: ["0".repeat(21)],
+			}),
+		/tags must be at least 3 characters long and 20 characters at most/i,
+	)
 })
 
-it("adds metadata to existing asset", async ({ expect, migration }) => {
+it("adds metadata to existing asset", async ({ migration }) => {
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"
 	const res = migration.createAsset(file, filename)
@@ -178,7 +194,7 @@ it("adds metadata to existing asset", async ({ expect, migration }) => {
 		credits: "credits",
 		tags: ["tag"],
 	})
-	expect(res.config).toStrictEqual({
+	assert.deepEqual(res.config, {
 		id: file,
 		file,
 		filename,
@@ -189,7 +205,7 @@ it("adds metadata to existing asset", async ({ expect, migration }) => {
 	})
 })
 
-it("preserves original metadata when adding new metadata", async ({ expect, migration }) => {
+it("preserves original metadata when adding new metadata", async ({ migration }) => {
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"
 	const res = migration.createAsset(file, filename, {
@@ -204,7 +220,7 @@ it("preserves original metadata when adding new metadata", async ({ expect, migr
 		credits: "credits 2",
 		tags: ["tag", "tag 2"],
 	})
-	expect(res.config).toStrictEqual({
+	assert.deepEqual(res.config, {
 		id: file,
 		file,
 		filename,
@@ -215,10 +231,7 @@ it("preserves original metadata when adding new metadata", async ({ expect, migr
 	})
 })
 
-it("preserves metadata when asset created again without metadata", async ({
-	expect,
-	migration,
-}) => {
+it("preserves metadata when asset created again without metadata", async ({ migration }) => {
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"
 	const res = migration.createAsset(file, filename, {
@@ -228,7 +241,7 @@ it("preserves metadata when asset created again without metadata", async ({
 		tags: ["tag"],
 	})
 	migration.createAsset(file, filename)
-	expect(res.config).toStrictEqual({
+	assert.deepEqual(res.config, {
 		id: file,
 		file,
 		filename,

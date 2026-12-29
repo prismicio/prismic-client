@@ -1,27 +1,34 @@
-import { PrismicError, getRepositoryEndpoint } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns Content API CDN URL", async ({ expect }) => {
+import { PrismicError, getRepositoryEndpoint } from "@prismicio/client"
+
+import { it } from "./it.ts"
+
+it("returns Content API CDN URL", async () => {
 	const endpoint = getRepositoryEndpoint("example")
-	expect(endpoint).toBe("https://example.cdn.prismic.io/api/v2")
+	assert.equal(endpoint, "https://example.cdn.prismic.io/api/v2")
 })
 
-it("returns a URL on the given host", async ({ expect }) => {
-	expect(getRepositoryEndpoint("example", { host: "eu.prismic.io" })).toBe(
+it("returns a URL on the given host", async () => {
+	assert.equal(
+		getRepositoryEndpoint("example", { host: "eu.prismic.io" }),
 		"https://example.cdn.eu.prismic.io/api/v2",
 	)
-	expect(getRepositoryEndpoint("example", { host: "wroom.io" })).toBe(
+	assert.equal(
+		getRepositoryEndpoint("example", { host: "wroom.io" }),
 		"https://example.cdn.wroom.io/api/v2",
 	)
-	expect(getRepositoryEndpoint("example", { host: "" })).toBe(
+	assert.equal(
+		getRepositoryEndpoint("example", { host: "" }),
 		"https://example.cdn.prismic.io/api/v2",
 	)
-	expect(getRepositoryEndpoint("example", { host: "wroom.test" })).toBe(
+	assert.equal(
+		getRepositoryEndpoint("example", { host: "wroom.test" }),
 		"http://example.cdn.wroom.test/api/v2",
 	)
 })
 
-it("throws if an invalid repository name is given", async ({ expect }) => {
-	expect(() => getRepositoryEndpoint("this is invalid")).toThrow(/invalid Prismic repository name/i)
-	expect(() => getRepositoryEndpoint("this is invalid")).toThrow(PrismicError)
+it("throws if an invalid repository name is given", async () => {
+	assert.throws(() => getRepositoryEndpoint("this is invalid"), /invalid Prismic repository name/i)
+	assert.throws(() => getRepositoryEndpoint("this is invalid"), PrismicError)
 })

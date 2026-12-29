@@ -1,21 +1,23 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { NotFoundError } from "../src"
-import { it } from "./it"
+import { NotFoundError } from "@prismicio/client"
 
-it("returns single document", async ({ expect, client, docs }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("returns single document", async ({ client, docs }) => {
 	const res = await client.getByID(docs.default.id)
-	expect(res).toMatchObject({ id: docs.default.id })
+	assert.partialDeepStrictEqual(res, { id: docs.default.id })
 })
 
-it("throws if no document is returned", async ({ expect, client, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getByID("invalid")).rejects.toThrow(NotFoundError)
+it("throws if no document is returned", async ({ client, response }) => {
+	queueResponses(client, fetch, async () => response.search([]))
+	await assert.rejects(async () => client.getByID("invalid"), NotFoundError)
 })
 
-it("includes filter", async ({ expect, client, docs }) => {
+it("includes filter", async ({ client, docs }) => {
 	await client.getByID(docs.default.id)
-	expect(client).toHaveLastFetchedContentAPI({
+	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.id, "${docs.default.id}")]]`,
 	})
 })

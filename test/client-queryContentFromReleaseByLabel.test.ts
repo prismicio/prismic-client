@@ -1,25 +1,24 @@
-import { vi } from "vitest"
+import { assertFetchedRepoTimes, assertLastFetchedContentAPI } from "./assert.ts"
+import { it } from "./it.ts"
 
-import { it } from "./it"
-
-it("fetches content from a release", async ({ expect, client, accessToken, release }) => {
+it("fetches content from a release", async ({ client, accessToken, repository }) => {
+	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByLabel(release.label)
 	await client.get({ accessToken })
-	expect(client).toHaveLastFetchedContentAPI({ ref: release.ref })
+	assertLastFetchedContentAPI(client, { ref: release.ref })
 })
 
 it("uses the cached release ref within the refs TTL", async ({
-	expect,
 	client,
 	accessToken,
-	release,
+	clock,
+	repository,
 }) => {
-	vi.useFakeTimers({ toFake: ["Date", "performance"] })
+	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByLabel(release.label)
 	await client.get({ accessToken })
 	await client.get({ accessToken })
-	vi.advanceTimersByTime(5000)
+	clock.tick(5000)
 	await client.get({ accessToken })
-	expect(client).toHaveFetchedRepoTimes(2)
-	vi.useRealTimers()
+	assertFetchedRepoTimes(client, 2)
 })

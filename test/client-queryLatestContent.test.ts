@@ -1,10 +1,13 @@
-import { it } from "./it"
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it } from "./it.ts"
 
-it("fetches the latest content", async ({ expect, client, accessToken, release, masterRef }) => {
+it("fetches the latest content", async ({ client, accessToken, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByID(release.id)
 	await client.get({ accessToken })
-	expect(client).toHaveLastFetchedContentAPI({ ref: release.ref })
+	assertLastFetchedContentAPI(client, { ref: release.ref })
 	client.queryLatestContent()
 	await client.get({ accessToken })
-	expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
+	assertLastFetchedContentAPI(client, { ref: masterRef })
 })

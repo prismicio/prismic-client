@@ -5,8 +5,8 @@ import type {
 	RTHeading4Node,
 	RTHeading5Node,
 	RTHeading6Node,
-} from "./richText"
-import type { FieldState } from "./types"
+} from "./richText.js"
+import type { FieldState } from "./types.js"
 
 /**
  * A title field.

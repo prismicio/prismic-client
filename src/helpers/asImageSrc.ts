@@ -1,7 +1,7 @@
-import { buildImgixURL } from "../lib/buildImgixURL"
-import type { ImgixURLParams } from "../lib/imgixURLParams"
-import type { ImageFieldImage } from "../types/value/image"
-import { imageThumbnail as isImageThumbnailFilled } from "./isFilled"
+import { buildImgixURL } from "../lib/buildImgixURL.js"
+import type { ImgixURLParams } from "../lib/imgixURLParams.js"
+import type { ImageFieldImage } from "../types/value/image.js"
+import { imageThumbnail as isImageThumbnailFilled } from "./isFilled.js"
 
 /** The return type of `asImageSrc()`. */
 type AsImageSrcReturnType<Field extends ImageFieldImage | null | undefined> =

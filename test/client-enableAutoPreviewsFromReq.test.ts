@@ -1,41 +1,44 @@
-import { vi } from "vitest"
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
 
-import { it } from "./it"
-
-it("uses preview ref from server request", async ({ expect, client, masterRef, response }) => {
-	vi.mocked(client.fetchFn)
-		.mockResolvedValueOnce(response.repository(masterRef))
-		.mockResolvedValueOnce(response.search([]))
+it("uses preview ref from server request", async ({ client, response, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	queueResponses(
+		client,
+		async () => response.repository(masterRef),
+		async () => response.search([]),
+	)
 	client.enableAutoPreviewsFromReq({
 		headers: { cookie: `io.prismic.preview=foo` },
 	})
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("uses preview ref from Request", async ({ expect, client, masterRef, response }) => {
-	vi.mocked(client.fetchFn)
-		.mockResolvedValueOnce(response.repository(masterRef))
-		.mockResolvedValueOnce(response.search([]))
+it("uses preview ref from Request", async ({ client, response, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	queueResponses(
+		client,
+		async () => response.repository(masterRef),
+		async () => response.search([]),
+	)
 	client.enableAutoPreviewsFromReq(
 		new Request("https://example.com/preview", {
 			headers: { cookie: "io.prismic.preview=foo" },
 		}),
 	)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("falls back to master ref without preview cookie", async ({
-	expect,
-	client,
-	masterRef,
-	response,
-}) => {
-	vi.mocked(client.fetchFn)
-		.mockResolvedValueOnce(response.repository(masterRef))
-		.mockResolvedValueOnce(response.search([]))
+it("falls back to master ref without preview cookie", async ({ client, response, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	queueResponses(
+		client,
+		async () => response.repository(masterRef),
+		async () => response.search([]),
+	)
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "" } })
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
+	assertLastFetchedContentAPI(client, { ref: masterRef })
 })

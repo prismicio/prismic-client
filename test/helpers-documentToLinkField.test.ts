@@ -1,9 +1,12 @@
-import { LinkType, documentToLinkField } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns equivalent link field from document", async ({ expect, docs }) => {
+import { LinkType, documentToLinkField } from "@prismicio/client"
+
+import { it } from "./it.ts"
+
+it("returns equivalent link field from document", async ({ docs }) => {
 	const res = documentToLinkField(docs.default)
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		link_type: LinkType.Document,
 		id: docs.default.id,
 		uid: docs.default.uid,
@@ -16,12 +19,12 @@ it("returns equivalent link field from document", async ({ expect, docs }) => {
 	})
 })
 
-it("includes data field when present", async ({ expect, docs }) => {
+it("includes data field when present", async ({ docs }) => {
 	const res = documentToLinkField({ ...docs.default, data: { foo: "bar" } })
-	expect(res.data).toStrictEqual({ foo: "bar" })
+	assert.deepEqual(res.data, { foo: "bar" })
 })
 
-it("supports documents without slugs field", async ({ expect, docs }) => {
+it("supports documents without slugs field", async ({ docs }) => {
 	const res = documentToLinkField({ ...docs.default, slugs: undefined })
-	expect(res.slug).toBe(undefined)
+	assert.equal(res.slug, undefined)
 })

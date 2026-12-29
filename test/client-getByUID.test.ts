@@ -1,22 +1,24 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { NotFoundError } from "../src"
-import { it } from "./it"
+import { NotFoundError } from "@prismicio/client"
 
-it("returns single document", async ({ expect, client, docs }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("returns single document", async ({ client, docs }) => {
 	const res = await client.getByUID(docs.default.type, docs.default.uid)
-	expect(res).toMatchObject({ uid: docs.default.uid })
+	assert.partialDeepStrictEqual(res, { uid: docs.default.uid })
 })
 
-it("throws if no document is returned", async ({ expect, client, docs, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getByUID(docs.default.type, "invalid")).rejects.toThrow(NotFoundError)
+it("throws if no document is returned", async ({ client, docs, response }) => {
+	queueResponses(client, fetch, async () => response.search([]))
+	await assert.rejects(async () => client.getByUID(docs.default.type, "invalid"), NotFoundError)
 })
 
-it("includes filter", async ({ expect, client, docs }) => {
+it("includes filter", async ({ client, docs }) => {
 	await client.getByUID(docs.default.type, docs.default.uid)
 	const params = new URLSearchParams()
 	params.append("q", `[[at(document.type, "${docs.default.type}")]]`)
 	params.append("q", `[[at(my.${docs.default.type}.uid, "${docs.default.uid}")]]`)
-	expect(client).toHaveLastFetchedContentAPI(params)
+	assertLastFetchedContentAPI(client, params)
 })

@@ -1,191 +1,193 @@
-import { describe, vi } from "vitest"
+import assert from "node:assert/strict"
+import { describe } from "node:test"
 
-import { version } from "../package.json"
-import { buildQueryURL } from "../src"
-import { it } from "./it"
+import { buildQueryURL } from "@prismicio/client"
+import pkg from "@prismicio/client/package.json" with { type: "json" }
 
-it("returns a content api url", async ({ expect, endpoint }) => {
+import { assertSearchParam } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns a content api url", async ({ endpoint }) => {
 	const res = new URL(buildQueryURL(endpoint, { ref: "foo" }))
-	expect(res.origin).toBe(new URL(endpoint).origin)
-	expect(res.pathname).toBe(new URL("documents/search", endpoint).pathname)
+	assert.equal(res.origin, new URL(endpoint).origin)
+	assert.equal(res.pathname, new URL("documents/search", endpoint).pathname)
 })
 
-it("includes ref", async ({ expect, endpoint }) => {
+it("includes ref", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, { ref: "foo" })
-	expect(res).toHaveSearchParam("ref", "foo")
+	assertSearchParam(res, "ref", "foo")
 })
 
-it("supports access token", async ({ expect, endpoint }) => {
+it("supports access token", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		accessToken: "accessToken",
 	})
-	expect(res).toHaveSearchParam("access_token", "accessToken")
+	assertSearchParam(res, "access_token", "accessToken")
 })
 
-it("supports page size", async ({ expect, endpoint }) => {
+it("supports page size", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		pageSize: 1,
 	})
-	expect(res).toHaveSearchParam("pageSize", "1")
+	assertSearchParam(res, "pageSize", "1")
 })
 
-it("supports page", async ({ expect, endpoint }) => {
+it("supports page", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		page: 2,
 	})
-	expect(res).toHaveSearchParam("page", "2")
+	assertSearchParam(res, "page", "2")
 })
 
-it("supports after", async ({ expect, endpoint }) => {
+it("supports after", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		after: "after",
 	})
-	expect(res).toHaveSearchParam("after", "after")
+	assertSearchParam(res, "after", "after")
 })
 
-it("supports single filter", async ({ expect, endpoint }) => {
+it("supports single filter", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		filters: "[has(my.document.title)]",
 	})
-	expect(res).toHaveSearchParam("q", "[[has(my.document.title)]]")
+	assertSearchParam(res, "q", "[[has(my.document.title)]]")
 })
 
-it("supports multiple filters", async ({ expect, endpoint }) => {
+it("supports multiple filters", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		filters: ["[has(my.document.title)]", "[has(my.document.subtitle)]"],
 	})
-	expect(res).toHaveSearchParam("q", "[[has(my.document.title)]]")
-	expect(res).toHaveSearchParam("q", "[[has(my.document.subtitle)]]")
+	assertSearchParam(res, "q", "[[has(my.document.title)]]")
+	assertSearchParam(res, "q", "[[has(my.document.subtitle)]]")
 })
 
 describe("fetch", () => {
-	it("supports single fetch", async ({ expect, endpoint }) => {
+	it("supports single fetch", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			fetch: "page.bar",
 		})
-		expect(res).toHaveSearchParam("fetch", "page.bar")
+		assertSearchParam(res, "fetch", "page.bar")
 	})
 
-	it("supports multiple fetch", async ({ expect, endpoint }) => {
+	it("supports multiple fetch", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			fetch: ["page.bar", "page.baz"],
 		})
-		expect(res).toHaveSearchParam("fetch", "page.bar,page.baz")
+		assertSearchParam(res, "fetch", "page.bar,page.baz")
 	})
 })
 
 describe("fetchLinks", () => {
-	it("supports single fetchLinks", async ({ expect, endpoint }) => {
+	it("supports single fetchLinks", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			fetchLinks: "page.foo",
 		})
-		expect(res).toHaveSearchParam("fetchLinks", "page.foo")
+		assertSearchParam(res, "fetchLinks", "page.foo")
 	})
 
-	it("supports multiple fetchLinks", async ({ expect, endpoint }) => {
+	it("supports multiple fetchLinks", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			fetchLinks: ["page.bar", "page.baz"],
 		})
-		expect(res).toHaveSearchParam("fetchLinks", "page.bar,page.baz")
+		assertSearchParam(res, "fetchLinks", "page.bar,page.baz")
 	})
 })
 
-it("supports graphQuery", async ({ expect, endpoint }) => {
+it("supports graphQuery", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		graphQuery: "graphQuery",
 	})
-	expect(res).toHaveSearchParam("graphQuery", "graphQuery")
+	assertSearchParam(res, "graphQuery", "graphQuery")
 })
 
-it("supports lang", async ({ expect, endpoint }) => {
+it("supports lang", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		lang: "lang",
 	})
-	expect(res).toHaveSearchParam("lang", "lang")
+	assertSearchParam(res, "lang", "lang")
 })
 
 describe("orderings", () => {
-	it("supports single ordering", async ({ expect, endpoint }) => {
+	it("supports single ordering", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			orderings: { field: "foo" },
 		})
-		expect(res).toHaveSearchParam("orderings", "[foo]")
+		assertSearchParam(res, "orderings", "[foo]")
 	})
 
-	it("supports multiple orderings", async ({ expect, endpoint }) => {
+	it("supports multiple orderings", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			orderings: [{ field: "foo" }, { field: "bar", direction: "desc" }],
 		})
-		expect(res).toHaveSearchParam("orderings", "[foo,bar desc]")
+		assertSearchParam(res, "orderings", "[foo,bar desc]")
 	})
 
-	it("supports single string ordering", async ({ expect, endpoint }) => {
+	it("supports single string ordering", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			orderings: "foo",
 		})
-		expect(res).toHaveSearchParam("orderings", "[foo]")
+		assertSearchParam(res, "orderings", "[foo]")
 	})
 })
 
 describe("routes", () => {
-	it("supports single route", async ({ expect, endpoint }) => {
+	it("supports single route", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			routes: { type: "page", path: "/:uid" },
 		})
-		expect(res).toHaveSearchParam("routes", '[{"type":"page","path":"/:uid"}]')
+		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
 	})
 
-	it("supports multiple routes", async ({ expect, endpoint }) => {
+	it("supports multiple routes", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			routes: [{ type: "page", path: "/:uid" }],
 		})
-		expect(res).toHaveSearchParam("routes", '[{"type":"page","path":"/:uid"}]')
+		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
 	})
 
-	it("supports single string route", async ({ expect, endpoint }) => {
+	it("supports single string route", async ({ endpoint }) => {
 		const res = buildQueryURL(endpoint, {
 			ref: "foo",
 			routes: '[{"type":"page","path":"/:uid"}]',
 		})
-		expect(res).toHaveSearchParam("routes", '[{"type":"page","path":"/:uid"}]')
+		assertSearchParam(res, "routes", '[{"type":"page","path":"/:uid"}]')
 	})
 })
 
-it("supports broken route", async ({ expect, endpoint }) => {
+it("supports broken route", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, {
 		ref: "foo",
 		brokenRoute: "brokenRoute",
 	})
-	expect(res).toHaveSearchParam("brokenRoute", "brokenRoute")
+	assertSearchParam(res, "brokenRoute", "brokenRoute")
 })
 
-it("includes x-c version parameter", async ({ expect, endpoint }) => {
+it("includes x-c version parameter", async ({ endpoint }) => {
 	const res = buildQueryURL(endpoint, { ref: "foo" })
-	expect(res).toHaveSearchParam("x-c", `js-${version}`)
+	assertSearchParam(res, "x-c", `js-${pkg.version}`)
 })
 
-it("includes x-d parameter in development", async ({ expect, endpoint }) => {
-	vi.stubEnv("NODE_ENV", "development")
-	const dev = buildQueryURL(endpoint, { ref: "foo" })
-	expect(dev).toHaveSearchParam("x-d")
-	vi.unstubAllEnvs()
+it("includes x-d parameter in development", async ({ endpoint, stub }) => {
 	const prod = buildQueryURL(endpoint, { ref: "foo" })
-	expect(prod).not.toHaveSearchParam("x-d")
+	assert.equal(new URL(prod).searchParams.has("x-d"), false)
+	stub(process.env, "NODE_ENV", "development")
+	const dev = buildQueryURL(endpoint, { ref: "foo" })
+	assertSearchParam(dev, "x-d")
 })

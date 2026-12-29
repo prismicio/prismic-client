@@ -1,4 +1,4 @@
-import { preview as previewCookieName } from "../cookie"
+import { preview as previewCookieName } from "../cookie.js"
 
 const readValue = (value: string): string => {
 	return value.replace(/%3B/g, ";")

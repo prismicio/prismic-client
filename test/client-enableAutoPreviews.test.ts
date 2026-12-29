@@ -1,28 +1,31 @@
-import { vi } from "vitest"
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
 
-import { it } from "./it"
-
-it("uses preview ref from browser cookie", async ({ expect, client, masterRef, response }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
-	vi.mocked(client.fetchFn)
-		.mockResolvedValueOnce(response.repository(masterRef))
-		.mockResolvedValueOnce(response.search([]))
+it("uses preview ref from browser cookie", async ({ client, response, stub, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	stub(globalThis, "document", { cookie: `io.prismic.preview=foo` })
+	queueResponses(
+		client,
+		async () => response.repository(masterRef),
+		async () => response.search([]),
+	)
 	client.enableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("re-enables after being disabled", async ({ expect, client, masterRef, response }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
+it("re-enables after being disabled", async ({ client, response, stub, repository }) => {
+	const masterRef = await repository.getMasterRef()
+	stub(globalThis, "document", { cookie: `io.prismic.preview=foo` })
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
+	assertLastFetchedContentAPI(client, { ref: masterRef })
 	client.enableAutoPreviews()
-	vi.mocked(client.fetchFn)
-		.mockResolvedValueOnce(response.repository(masterRef))
-		.mockResolvedValueOnce(response.search([]))
+	queueResponses(
+		client,
+		async () => response.repository(masterRef),
+		async () => response.search([]),
+	)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assertLastFetchedContentAPI(client, { ref: "foo" })
 })

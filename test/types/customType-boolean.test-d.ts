@@ -1,7 +1,7 @@
+import type { CustomTypeModelBooleanField } from "@prismicio/client"
 import type { BooleanField } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelBooleanField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelBooleanField>({

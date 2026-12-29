@@ -1,32 +1,34 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
 
-import { NotFoundError } from "../src"
-import { it } from "./it"
+import { NotFoundError } from "@prismicio/client"
 
-it("returns single document", async ({ expect, client }) => {
+import { assertFetchedContentAPITimes, assertLastFetchedContentAPI } from "./assert.ts"
+import { it, queueResponses } from "./it.ts"
+
+it("returns single document", async ({ client }) => {
 	const res = await client.getFirst()
-	expect(res).toMatchObject({ id: expect.any(String) })
+	assert.equal(typeof res.id, "string")
 })
 
-it("optimizes page size", async ({ expect, client }) => {
+it("optimizes page size", async ({ client }) => {
 	await client.getFirst()
-	expect(client).toHaveLastFetchedContentAPI({ pageSize: "1" })
-	expect(client).toHaveFetchedContentAPITimes(1)
+	assertLastFetchedContentAPI(client, { pageSize: "1" })
+	assertFetchedContentAPITimes(client, 1)
 })
 
-it("allows overriding default pageSize param", async ({ expect, client }) => {
+it("allows overriding default pageSize param", async ({ client }) => {
 	const res = await client.getFirst({ pageSize: 2 })
-	expect(res).toMatchObject({ id: expect.any(String) })
-	expect(client).toHaveLastFetchedContentAPI({ pageSize: "2" })
+	assert.equal(typeof res.id, "string")
+	assertLastFetchedContentAPI(client, { pageSize: "2" })
 })
 
-it("throws if no document is returned", async ({ expect, client, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getFirst()).rejects.toThrow(NotFoundError)
+it("throws if no document is returned", async ({ client, response }) => {
+	queueResponses(client, fetch, async () => response.search([]))
+	await assert.rejects(async () => client.getFirst(), NotFoundError)
 })
 
-it("does not include filters by default", async ({ expect, client }) => {
+it("does not include filters by default", async ({ client }) => {
 	await client.getFirst()
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).not.toHaveSearchParam("q")
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assert.equal(new URL(url).searchParams.has("q"), false)
 })

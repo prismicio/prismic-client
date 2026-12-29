@@ -1,5 +1,5 @@
-import type { RichTextField } from "./richText"
-import type { FieldState } from "./types"
+import type { RichTextField } from "./richText.js"
+import type { FieldState } from "./types.js"
 
 /**
  * A table field.

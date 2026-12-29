@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { SelectField } from "@prismicio/client"
 
-import type { SelectField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<SelectField>("foo")

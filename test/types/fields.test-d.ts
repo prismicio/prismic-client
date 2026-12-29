@@ -1,5 +1,3 @@
-import { expectTypeOf, it } from "vitest"
-
 import type {
 	AnyRegularField,
 	AnySlicePrimaryField,
@@ -23,7 +21,9 @@ import type {
 	SliceZone,
 	TimestampField,
 	TitleField,
-} from "../../src"
+} from "@prismicio/client"
+
+import { expectTypeOf, it } from "./assert.ts"
 
 it("supports FieldState enum", () => {
 	expectTypeOf<"empty">().toExtend<FieldState>()

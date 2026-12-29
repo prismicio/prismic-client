@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { BooleanField, GroupField, PrismicDocumentWithUID, SliceZone } from "@prismicio/client"
 
-import type { BooleanField, GroupField, PrismicDocumentWithUID, SliceZone } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic document with UID structure", () => {
 	assertType<PrismicDocumentWithUID>({

@@ -1,29 +1,32 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns multiple documents", async ({ expect, client, docs }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { it } from "./it.ts"
+
+it("returns multiple documents", async ({ client, docs }) => {
 	const res = await client.getAllBySomeTags([docs.default.tags[0], docs.default2.tags[0]])
-	expect(res).toHaveLength(4)
-	expect(res).toContainEqual(expect.objectContaining({ id: docs.default.id }))
-	expect(res).toContainEqual(expect.objectContaining({ id: docs.default2.id }))
-	expect(res).toContainEqual(expect.objectContaining({ id: docs.default3.id }))
-	expect(res).toContainEqual(expect.objectContaining({ id: docs.default4.id }))
+	assert.equal(res.length, 4)
+	assert.ok(res.some((item) => item.id === docs.default.id))
+	assert.ok(res.some((item) => item.id === docs.default2.id))
+	assert.ok(res.some((item) => item.id === docs.default3.id))
+	assert.ok(res.some((item) => item.id === docs.default4.id))
 })
 
-it("can be limited", async ({ expect, client, docs }) => {
+it("can be limited", async ({ client, docs }) => {
 	const res = await client.getAllBySomeTags([docs.default.tags[0], docs.default2.tags[0]], {
 		limit: 1,
 	})
-	expect(res).toHaveLength(1)
+	assert.equal(res.length, 1)
 })
 
-it("includes filter", async ({ expect, client, docs }) => {
+it("includes filter", async ({ client, docs }) => {
 	await client.getAllBySomeTags([docs.default.tags[0], docs.default2.tags[0]])
-	expect(client).toHaveLastFetchedContentAPI({
+	assertLastFetchedContentAPI(client, {
 		q: `[[any(document.tags, ["${docs.default.tags[0]}", "${docs.default2.tags[0]}"])]]`,
 	})
 })
 
-it("uses a default page size", async ({ expect, client, docs }) => {
+it("uses a default page size", async ({ client, docs }) => {
 	await client.getAllBySomeTags([docs.default.tags[0], docs.default2.tags[0]])
-	expect(client).toHaveLastFetchedContentAPI({ pageSize: "100" })
+	assertLastFetchedContentAPI(client, { pageSize: "100" })
 })

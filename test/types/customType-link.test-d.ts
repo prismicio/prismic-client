@@ -1,7 +1,7 @@
+import type { CustomTypeModelLinkField } from "@prismicio/client"
 import type { Link } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelLinkField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelLinkField>({

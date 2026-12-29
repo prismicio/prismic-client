@@ -1,13 +1,13 @@
-import { expectTypeOf, it } from "vitest"
-
-import { createMigration } from "../../src"
+import { createMigration } from "@prismicio/client"
 import type {
 	KeyTextField,
 	PrismicDocumentWithUID,
 	PrismicDocumentWithoutUID,
 	PrismicMigrationAsset,
 	PrismicMigrationDocument,
-} from "../../src"
+} from "@prismicio/client"
+
+import { expectTypeOf, it } from "./assert.ts"
 
 it("creates default migration", () => {
 	const defaultMigration = createMigration()

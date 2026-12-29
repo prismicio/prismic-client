@@ -1,15 +1,17 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
 
-it("returns a document with a matching UID", async ({ expect, migration }) => {
+import { it } from "./it.ts"
+
+it("returns a document with a matching UID", async ({ migration }) => {
 	const doc = migration.createDocument(
 		{ type: "type", uid: "foo", lang: "lang", data: {} },
 		"title",
 	)
 	const res = migration.getByUID("type", "foo")
-	expect(res).toBe(doc)
+	assert.equal(res, doc)
 })
 
-it("returns `undefined` if a document is not found", async ({ expect, migration }) => {
+it("returns `undefined` if a document is not found", async ({ migration }) => {
 	const res = migration.getByUID("type", "foo")
-	expect(res).toBe(undefined)
+	assert.equal(res, undefined)
 })

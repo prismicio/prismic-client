@@ -1,4 +1,4 @@
-import { PrismicError } from "../errors"
+import { PrismicError } from "../errors.js"
 
 /**
  * Throws if a host has a protocol or path.
