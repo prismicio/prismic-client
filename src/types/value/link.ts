@@ -1,8 +1,8 @@
-import type { FilledContentRelationshipField } from "./contentRelationship"
-import type { GroupField } from "./group"
-import type { FilledLinkToMediaField } from "./linkToMedia"
-import type { SliceZone } from "./sliceZone"
-import type { AnyRegularField, FieldState } from "./types"
+import type { FilledContentRelationshipField } from "./contentRelationship.js"
+import type { GroupField } from "./group.js"
+import type { FilledLinkToMediaField } from "./linkToMedia.js"
+import type { SliceZone } from "./sliceZone.js"
+import type { AnyRegularField, FieldState } from "./types.js"
 
 /** Link types */
 export const LinkType = {

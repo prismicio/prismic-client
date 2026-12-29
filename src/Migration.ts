@@ -1,22 +1,22 @@
-import { getOptionalLinkProperties } from "./lib/getOptionalLinkProperties"
-import * as is from "./lib/isValue"
-import { validateAssetMetadata } from "./lib/validateAssetMetadata"
-import type { Asset } from "./types/api/asset/asset"
+import { getOptionalLinkProperties } from "./lib/getOptionalLinkProperties.js"
+import * as is from "./lib/isValue.js"
+import { validateAssetMetadata } from "./lib/validateAssetMetadata.js"
+import type { Asset } from "./types/api/asset/asset.js"
 import type {
 	MigrationAssetConfig,
 	MigrationImage,
 	MigrationLinkToMedia,
 	MigrationRTImageNode,
-} from "./types/migration/Asset"
-import { PrismicMigrationAsset } from "./types/migration/Asset"
-import type { MigrationContentRelationship } from "./types/migration/ContentRelationship"
-import { PrismicMigrationDocument } from "./types/migration/Document"
-import type { ExistingPrismicDocument, PendingPrismicDocument } from "./types/migration/Document"
-import type { PrismicDocument } from "./types/value/document"
-import type { FilledImageFieldImage } from "./types/value/image"
-import { type FilledLinkToWebField, LinkType } from "./types/value/link"
-import type { FilledLinkToMediaField } from "./types/value/linkToMedia"
-import { RichTextNodeType } from "./types/value/richText"
+} from "./types/migration/Asset.js"
+import { PrismicMigrationAsset } from "./types/migration/Asset.js"
+import type { MigrationContentRelationship } from "./types/migration/ContentRelationship.js"
+import { PrismicMigrationDocument } from "./types/migration/Document.js"
+import type { ExistingPrismicDocument, PendingPrismicDocument } from "./types/migration/Document.js"
+import type { PrismicDocument } from "./types/value/document.js"
+import type { FilledImageFieldImage } from "./types/value/image.js"
+import { type FilledLinkToWebField, LinkType } from "./types/value/link.js"
+import type { FilledLinkToMediaField } from "./types/value/linkToMedia.js"
+import { RichTextNodeType } from "./types/value/richText.js"
 
 /**
  * Extracts one or more Prismic document types that match a given Prismic document type. If no

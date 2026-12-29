@@ -1,8 +1,8 @@
 import type { BuildWidthSrcSetParams } from "imgix-url-builder"
 import { buildURL, buildWidthSrcSet } from "imgix-url-builder"
 
-import type { ImageFieldImage } from "../types/value/image"
-import * as isFilled from "./isFilled"
+import type { ImageFieldImage } from "../types/value/image.js"
+import * as isFilled from "./isFilled.js"
 
 /** The default widths used to generate a `srcset` value. */
 const DEFAULT_WIDTHS = [640, 828, 1200, 2048, 3840]

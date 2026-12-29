@@ -1,5 +1,5 @@
-import { asText as baseAsText } from "../richtext/asText"
-import type { RichTextField } from "../types/value/richText"
+import { asText as baseAsText } from "../richtext/asText.js"
+import type { RichTextField } from "../types/value/richText.js"
 
 /** Configuration that determines the output of `asText()`. */
 type AsTextConfig = {

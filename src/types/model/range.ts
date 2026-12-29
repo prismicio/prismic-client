@@ -1,4 +1,4 @@
-import type { CustomTypeModelFieldType } from "./types"
+import type { CustomTypeModelFieldType } from "./types.js"
 
 /** @deprecated - Legacy field. Use `CustomTypeModelNumberField` instead. */
 export interface CustomTypeModelRangeField {

@@ -1,5 +1,5 @@
-import type { RichTextFunctionSerializer, RichTextMapSerializer } from "./types"
-import { RichTextReversedNodeType } from "./types"
+import type { RichTextFunctionSerializer, RichTextMapSerializer } from "./types.js"
+import { RichTextReversedNodeType } from "./types.js"
 
 /**
  * Wraps a map serializer into a regular function serializer

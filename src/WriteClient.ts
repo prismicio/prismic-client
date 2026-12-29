@@ -1,35 +1,35 @@
 import { name, version } from "../package.json"
-import { Client } from "./Client"
-import type { ClientConfig, FetchParams } from "./Client"
+import { Client } from "./Client.js"
+import type { ClientConfig, FetchParams } from "./Client.js"
 // oxlint-disable-next-line no-unused-vars
-import type { createMigration } from "./createMigration"
-import { ForbiddenError, InvalidDataError, NotFoundError, PrismicError } from "./errors"
-import { devMsg } from "./lib/devMsg"
-import { getServiceURL } from "./lib/getServiceURL"
-import { pLimit } from "./lib/pLimit"
-import type { ResponseLike } from "./lib/request"
-import { type RequestInitLike, request } from "./lib/request"
+import type { createMigration } from "./createMigration.js"
+import { ForbiddenError, InvalidDataError, NotFoundError, PrismicError } from "./errors.js"
+import { devMsg } from "./lib/devMsg.js"
+import { getServiceURL } from "./lib/getServiceURL.js"
+import { pLimit } from "./lib/pLimit.js"
+import type { ResponseLike } from "./lib/request.js"
+import { type RequestInitLike, request } from "./lib/request.js"
 import {
 	resolveMigrationContentRelationship,
 	resolveMigrationDocumentData,
-} from "./lib/resolveMigrationDocumentData"
-import type { Migration } from "./Migration"
+} from "./lib/resolveMigrationDocumentData.js"
+import type { Migration } from "./Migration.js"
 import type {
 	Asset,
 	PatchAssetParams,
 	PostAssetParams,
 	PostAssetResult,
-} from "./types/api/asset/asset"
-import type { AssetTag, GetAssetTagsResult, PostAssetTagResult } from "./types/api/asset/tag"
-import { type PostDocumentResult } from "./types/api/migration/document"
-import type { PublishMigrationReleaseResult } from "./types/api/migration/release"
-import type { PrismicMigrationAsset } from "./types/migration/Asset"
+} from "./types/api/asset/asset.js"
+import type { AssetTag, GetAssetTagsResult, PostAssetTagResult } from "./types/api/asset/tag.js"
+import { type PostDocumentResult } from "./types/api/migration/document.js"
+import type { PublishMigrationReleaseResult } from "./types/api/migration/release.js"
+import type { PrismicMigrationAsset } from "./types/migration/Asset.js"
 import type {
 	MigrationDocument,
 	PendingPrismicDocument,
 	PrismicMigrationDocument,
-} from "./types/migration/Document"
-import type { PrismicDocument } from "./types/value/document"
+} from "./types/migration/Document.js"
+import type { PrismicDocument } from "./types/value/document.js"
 
 const CLIENT_IDENTIFIER = `${name.replace("@", "").replace("/", "-")}/${version}`
 

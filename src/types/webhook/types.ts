@@ -1,5 +1,5 @@
-import type { WebhookBodyAPIUpdate } from "./apiUpdate"
-import type { WebhookBodyTestTrigger } from "./testTrigger"
+import type { WebhookBodyAPIUpdate } from "./apiUpdate.js"
+import type { WebhookBodyTestTrigger } from "./testTrigger.js"
 
 export type WebhookBody = WebhookBodyAPIUpdate | WebhookBodyTestTrigger
 

@@ -1,6 +1,6 @@
-import { PrismicError } from "./errors"
-import { isRepositoryName } from "./isRepositoryName"
-import { assertHost } from "./lib/getServiceURL"
+import { PrismicError } from "./errors.js"
+import { isRepositoryName } from "./isRepositoryName.js"
+import { assertHost } from "./lib/getServiceURL.js"
 
 /**
  * Returns the URL for a Prismic repository's Prismic Toolbar script. Use the URL to inject the

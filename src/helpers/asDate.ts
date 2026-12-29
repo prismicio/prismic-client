@@ -1,5 +1,5 @@
-import type { DateField } from "../types/value/date"
-import type { TimestampField } from "../types/value/timestamp"
+import type { DateField } from "../types/value/date.js"
+import type { TimestampField } from "../types/value/timestamp.js"
 
 /** The return type of `asDate()`. */
 type AsDateReturnType<Field extends DateField | TimestampField | null | undefined> = Field extends

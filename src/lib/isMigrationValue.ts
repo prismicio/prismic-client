@@ -2,21 +2,21 @@ import type {
 	MigrationImage,
 	MigrationLinkToMedia,
 	MigrationRTImageNode,
-} from "../types/migration/Asset"
-import { PrismicMigrationAsset } from "../types/migration/Asset"
-import type { MigrationContentRelationship } from "../types/migration/ContentRelationship"
+} from "../types/migration/Asset.js"
+import { PrismicMigrationAsset } from "../types/migration/Asset.js"
+import type { MigrationContentRelationship } from "../types/migration/ContentRelationship.js"
 import {
 	type InjectMigrationSpecificTypes,
 	PrismicMigrationDocument,
-} from "../types/migration/Document"
-import type { PrismicDocument } from "../types/value/document"
-import type { GroupField } from "../types/value/group"
-import { LinkType } from "../types/value/link"
-import type { OptionalLinkProperties } from "../types/value/link"
-import { RichTextNodeType } from "../types/value/richText"
-import type { SliceZone } from "../types/value/sliceZone"
-import type { AnyRegularField } from "../types/value/types"
-import * as is from "./isValue"
+} from "../types/migration/Document.js"
+import type { PrismicDocument } from "../types/value/document.js"
+import type { GroupField } from "../types/value/group.js"
+import { LinkType } from "../types/value/link.js"
+import type { OptionalLinkProperties } from "../types/value/link.js"
+import { RichTextNodeType } from "../types/value/richText.js"
+import type { SliceZone } from "../types/value/sliceZone.js"
+import type { AnyRegularField } from "../types/value/types.js"
+import * as is from "./isValue.js"
 
 /**
  * Unknown value to check if it's a specific field type.

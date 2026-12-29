@@ -1,4 +1,4 @@
-import type { OptionalLinkProperties } from "../types/value/link"
+import type { OptionalLinkProperties } from "../types/value/link.js"
 
 /**
  * Returns optional properties only available to link fields. Link fields can have the same shape as

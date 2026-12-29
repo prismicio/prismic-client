@@ -1,4 +1,4 @@
-import type { AnyRegularField, AnySlicePrimaryField } from "./types"
+import type { AnyRegularField, AnySlicePrimaryField } from "./types.js"
 
 /** A shared Slice variation. */
 export interface SharedSliceVariation<

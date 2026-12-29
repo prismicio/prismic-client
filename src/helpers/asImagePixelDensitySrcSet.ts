@@ -1,8 +1,8 @@
 import type { BuildPixelDensitySrcSetParams } from "imgix-url-builder"
 import { buildPixelDensitySrcSet, buildURL } from "imgix-url-builder"
 
-import type { ImageFieldImage } from "../types/value/image"
-import { imageThumbnail as isImageThumbnailFilled } from "./isFilled"
+import type { ImageFieldImage } from "../types/value/image.js"
+import { imageThumbnail as isImageThumbnailFilled } from "./isFilled.js"
 
 /** The default pixel densities used to generate a `srcset` value. */
 const DEFAULT_PIXEL_DENSITIES = [1, 2, 3]

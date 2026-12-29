@@ -1,10 +1,13 @@
-import type { HTMLRichTextMapSerializer, HTMLStrictRichTextMapSerializer } from "../helpers/asHTML"
-import type { LinkResolverFunction } from "../helpers/asLink"
-import { asLink } from "../helpers/asLink"
-import type { RichTextMapSerializer } from "../richtext/types"
-import { LinkType } from "../types/value/link"
-import type { RTAnyNode } from "../types/value/richText"
-import { escapeHTML } from "./escapeHTML"
+import type {
+	HTMLRichTextMapSerializer,
+	HTMLStrictRichTextMapSerializer,
+} from "../helpers/asHTML.js"
+import type { LinkResolverFunction } from "../helpers/asLink.js"
+import { asLink } from "../helpers/asLink.js"
+import type { RichTextMapSerializer } from "../richtext/types.js"
+import { LinkType } from "../types/value/link.js"
+import type { RTAnyNode } from "../types/value/richText.js"
+import { escapeHTML } from "./escapeHTML.js"
 
 type Attributes = Record<string, string | boolean | null | undefined>
 const formatAttributes = (node: RTAnyNode, attributes: Attributes): string => {

@@ -1,6 +1,6 @@
-import type { RichTextField } from "../types/value/richText"
-import { asTree } from "./asTree"
-import type { RichTextFunctionSerializer, TreeNode } from "./types"
+import type { RichTextField } from "../types/value/richText.js"
+import { asTree } from "./asTree.js"
+import type { RichTextFunctionSerializer, TreeNode } from "./types.js"
 
 /**
  * Serializes a rich text field with a given serializer.

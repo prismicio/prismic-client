@@ -1,6 +1,6 @@
-import { PrismicError } from "./errors"
-import { isRepositoryName } from "./isRepositoryName"
-import { getServiceURL } from "./lib/getServiceURL"
+import { PrismicError } from "./errors.js"
+import { isRepositoryName } from "./isRepositoryName.js"
+import { getServiceURL } from "./lib/getServiceURL.js"
 
 /**
  * Get a repository's Prismic GraphQL endpoint.

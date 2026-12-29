@@ -1,8 +1,8 @@
-import type { Asset } from "../api/asset/asset"
-import type { FilledImageFieldImage } from "../value/image"
-import type { LinkToMediaField } from "../value/linkToMedia"
-import { type RTImageNode } from "../value/richText"
-import type { InjectMigrationSpecificTypes } from "./Document"
+import type { Asset } from "../api/asset/asset.js"
+import type { FilledImageFieldImage } from "../value/image.js"
+import type { LinkToMediaField } from "../value/linkToMedia.js"
+import { type RTImageNode } from "../value/richText.js"
+import type { InjectMigrationSpecificTypes } from "./Document.js"
 
 /** An asset to be uploaded to Prismic media library. */
 export type MigrationAssetConfig = {

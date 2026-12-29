@@ -1,7 +1,7 @@
-import type { GroupField } from "./group"
-import type { SliceZone } from "./sliceZone"
-import type { TimestampField } from "./timestamp"
-import type { AnyRegularField } from "./types"
+import type { GroupField } from "./group.js"
+import type { SliceZone } from "./sliceZone.js"
+import type { TimestampField } from "./timestamp.js"
+import type { AnyRegularField } from "./types.js"
 
 /** Document metadata for a translation of a Prismic document. */
 export interface AlternateLanguage<TypeEnum = string, LangEnum = string> {

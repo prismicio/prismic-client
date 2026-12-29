@@ -1,5 +1,5 @@
-import type { SharedSliceModelVariation } from "./sharedSliceVariation"
-import type { CustomTypeModelSliceType } from "./sliceZone"
+import type { SharedSliceModelVariation } from "./sharedSliceVariation.js"
+import type { CustomTypeModelSliceType } from "./sliceZone.js"
 
 /**
  * A Prismic shared Slice model.

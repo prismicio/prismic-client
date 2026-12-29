@@ -2,7 +2,7 @@ import type {
 	CustomTypeModelFieldForGroup,
 	CustomTypeModelFieldForNestedGroup,
 	CustomTypeModelFieldType,
-} from "./types"
+} from "./types.js"
 
 /**
  * A group custom type field.
