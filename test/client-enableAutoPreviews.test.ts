@@ -1,9 +1,13 @@
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it, queueResponses } from "./it.ts"
+import { test } from "node:test"
 
-it("uses preview ref from browser cookie", async ({ client, response, stub, repository }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { createTestClient, queueResponses, repository, response } from "./utils.ts"
+
+test("uses preview ref from browser cookie", async (t) => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
-	stub(globalThis, "document", { cookie: `io.prismic.preview=foo` })
+	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
@@ -14,9 +18,11 @@ it("uses preview ref from browser cookie", async ({ client, response, stub, repo
 	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("re-enables after being disabled", async ({ client, response, stub, repository }) => {
+test("re-enables after being disabled", async (t) => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
-	stub(globalThis, "document", { cookie: `io.prismic.preview=foo` })
+	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	client.disableAutoPreviews()
 	await client.get()
 	assertLastFetchedContentAPI(client, { ref: masterRef })

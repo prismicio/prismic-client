@@ -41,30 +41,25 @@ const auth = {
 	password: process.env.E2E_PRISMIC_PASSWORD,
 }
 
-export async function createRepository(customTypes: CustomType[]): Promise<Repository> {
-	const name = `e2e-tests-prismicio-client-${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`
-	await postWroom(new URL("authentication/newrepository", baseURL), {
-		domain: name,
-		framework: "next",
-		plan: "personal",
-		isAnnual: "false",
-		role: "developer",
-	})
-	const repository = new Repository(name)
-	await repository.configure(customTypes)
-	return repository
-}
-
 export class Repository {
 	name: string
 	endpoint: string
 
-	constructor(name: string) {
+	constructor(
+		name = `e2e-tests-prismicio-client-${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`,
+	) {
 		this.name = name
 		this.endpoint = new URL("api/v2/", withSubdomain(`${name}.cdn`)).toString()
 	}
 
-	async configure(customTypes: CustomType[]): Promise<void> {
+	async create(customTypes: CustomType[]): Promise<void> {
+		await postWroom(new URL("authentication/newrepository", baseURL), {
+			domain: this.name,
+			framework: "next",
+			plan: "personal",
+			isAnnual: "false",
+			role: "developer",
+		})
 		await this.#postWroom("app/settings/multilanguages/en-us/createMasterLang")
 		await this.#postWroom("app/settings/multilanguages", { languages: ["fr-fr"] })
 		for (const customType of customTypes) {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
-import { mock } from "node:test"
+import { mock, test } from "node:test"
 
 import type { LinkField } from "@prismicio/client"
 import { LinkType, asLinkAttrs } from "@prismicio/client"
 
-import { it } from "./it.ts"
+import { docs } from "./utils.ts"
 
 const docLink: LinkField = {
 	id: "XvoFFREAAM0WGBng",
@@ -19,7 +19,7 @@ const docLinkWithURL: LinkField = {
 	url: "/url",
 }
 
-it("resolves web link", async () => {
+test("resolves web link", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
@@ -31,7 +31,7 @@ it("resolves web link", async () => {
 	})
 })
 
-it("includes target on web link with target", async () => {
+test("includes target on web link with target", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
@@ -44,7 +44,7 @@ it("includes target on web link with target", async () => {
 	})
 })
 
-it("resolves media link", async () => {
+test("resolves media link", async () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Media,
 		id: "foo",
@@ -62,7 +62,7 @@ it("resolves media link", async () => {
 	})
 })
 
-it("resolves document link with route resolver", async () => {
+test("resolves document link with route resolver", async () => {
 	const res = asLinkAttrs(docLinkWithURL)
 	assert.deepEqual(res, {
 		href: docLinkWithURL.url,
@@ -71,7 +71,7 @@ it("resolves document link with route resolver", async () => {
 	})
 })
 
-it("resolves document", async ({ docs }) => {
+test("resolves document", async () => {
 	const res = asLinkAttrs({ ...docs.default, url: "/url" })
 	assert.deepEqual(res, {
 		href: "/url",
@@ -80,7 +80,7 @@ it("resolves document", async ({ docs }) => {
 	})
 })
 
-it("resolves document link with link resolver", async () => {
+test("resolves document link with link resolver", async () => {
 	const res = asLinkAttrs(docLinkWithURL, { linkResolver: () => "/resolver" })
 	assert.deepEqual(res, {
 		href: "/resolver",
@@ -89,7 +89,7 @@ it("resolves document link with link resolver", async () => {
 	})
 })
 
-it("customizes rel value with config", async () => {
+test("customizes rel value with config", async () => {
 	const relFn = mock.fn(() => "custom")
 	const res = asLinkAttrs(
 		{
@@ -108,7 +108,7 @@ it("customizes rel value with config", async () => {
 	])
 })
 
-it("returns undefined href for document link without resolver", async () => {
+test("returns undefined href for document link without resolver", async () => {
 	const res = asLinkAttrs(docLink)
 	assert.deepEqual(res, {
 		href: undefined,
@@ -117,17 +117,17 @@ it("returns undefined href for document link without resolver", async () => {
 	})
 })
 
-it("returns empty object for null input", async () => {
+test("returns empty object for null input", async () => {
 	const res = asLinkAttrs(null)
 	assert.deepEqual(res, {})
 })
 
-it("returns empty object for undefined input", async () => {
+test("returns empty object for undefined input", async () => {
 	const res = asLinkAttrs(undefined)
 	assert.deepEqual(res, {})
 })
 
-it("returns empty object for empty link field", async () => {
+test("returns empty object for empty link field", async () => {
 	const res = asLinkAttrs({ link_type: LinkType.Any })
 	assert.deepEqual(res, {})
 })

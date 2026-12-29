@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { LinkType, documentToLinkField } from "@prismicio/client"
 
-import { it } from "./it.ts"
+import { docs } from "./utils.ts"
 
-it("returns equivalent link field from document", async ({ docs }) => {
+test("returns equivalent link field from document", async () => {
 	const res = documentToLinkField(docs.default)
 	assert.deepEqual(res, {
 		link_type: LinkType.Document,
@@ -19,12 +20,12 @@ it("returns equivalent link field from document", async ({ docs }) => {
 	})
 })
 
-it("includes data field when present", async ({ docs }) => {
+test("includes data field when present", async () => {
 	const res = documentToLinkField({ ...docs.default, data: { foo: "bar" } })
 	assert.deepEqual(res.data, { foo: "bar" })
 })
 
-it("supports documents without slugs field", async ({ docs }) => {
+test("supports documents without slugs field", async () => {
 	const res = documentToLinkField({ ...docs.default, slugs: undefined })
 	assert.equal(res.slug, undefined)
 })

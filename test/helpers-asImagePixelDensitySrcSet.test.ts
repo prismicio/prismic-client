@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { ImageField } from "@prismicio/client"
 import { asImagePixelDensitySrcSet } from "@prismicio/client"
 
 import { assertSearchParam } from "./assert.ts"
-import { it } from "./it.ts"
 
 const field: ImageField = {
 	id: "id",
@@ -20,7 +20,7 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-it("returns a srcset with default pixel densities", async () => {
+test("returns a srcset with default pixel densities", async () => {
 	const res = asImagePixelDensitySrcSet(field)
 	assert.deepEqual(res, {
 		src: field.url,
@@ -28,7 +28,7 @@ it("returns a srcset with default pixel densities", async () => {
 	})
 })
 
-it("supports custom pixel densities", async () => {
+test("supports custom pixel densities", async () => {
 	const res = asImagePixelDensitySrcSet(field, {
 		pixelDensities: [2, 4, 6],
 	})
@@ -38,7 +38,7 @@ it("supports custom pixel densities", async () => {
 	})
 })
 
-it("supports imgix params", async () => {
+test("supports imgix params", async () => {
 	const res = asImagePixelDensitySrcSet(field, { sat: 100 })
 	assertSearchParam(res.src, "sat", "100")
 	res.srcset.split(", ").forEach((src) => {
@@ -46,17 +46,17 @@ it("supports imgix params", async () => {
 	})
 })
 
-it("returns null for empty image field", async () => {
+test("returns null for empty image field", async () => {
 	const res = asImagePixelDensitySrcSet({})
 	assert.equal(res, null)
 })
 
-it("returns null for null input", async () => {
+test("returns null for null input", async () => {
 	const res = asImagePixelDensitySrcSet(null)
 	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async () => {
+test("returns null for undefined input", async () => {
 	const res = asImagePixelDensitySrcSet(undefined)
 	assert.equal(res, null)
 })

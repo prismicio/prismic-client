@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { PrismicMigrationDocument } from "@prismicio/client"
+import { PrismicMigrationDocument, createMigration } from "@prismicio/client"
 
-import { it } from "./it.ts"
-
-it("returns a migration document", async ({ migration }) => {
+test("returns a migration document", async () => {
+	const migration = createMigration()
 	const doc = { type: "type", uid: "uid", lang: "lang", data: {} }
 	const res = migration.createDocument(doc, "title")
 	assert.ok(res instanceof PrismicMigrationDocument)
@@ -13,7 +13,8 @@ it("returns a migration document", async ({ migration }) => {
 	assert.equal(res.title, "title")
 })
 
-it("creates a document", async ({ migration }) => {
+test("creates a document", async () => {
+	const migration = createMigration()
 	const res = migration.createDocument(
 		{ type: "type", uid: "uid", lang: "lang", data: {} },
 		"title",

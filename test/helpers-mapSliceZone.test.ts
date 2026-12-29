@@ -1,10 +1,8 @@
 import assert from "node:assert/strict"
-import { mock } from "node:test"
+import { mock, test } from "node:test"
 
 import type { SharedSlice, Slice } from "@prismicio/client"
 import { mapSliceZone } from "@prismicio/client"
-
-import { it } from "./it.ts"
 
 const slice1: SharedSlice = {
 	id: "id1",
@@ -24,7 +22,7 @@ const slice2: Slice = {
 }
 const slices = [slice1, slice2]
 
-it("maps a slice zone", async () => {
+test("maps a slice zone", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ foo: "bar" }),
 		type2: async () => ({ baz: "qux" }),
@@ -45,7 +43,7 @@ it("maps a slice zone", async () => {
 	])
 })
 
-it("supports mapping functions that return undefined", async () => {
+test("supports mapping functions that return undefined", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => undefined,
 		type2: () => undefined,
@@ -64,7 +62,7 @@ it("supports mapping functions that return undefined", async () => {
 	])
 })
 
-it("supports overriding id and slice_type", async () => {
+test("supports overriding id and slice_type", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ id: "foo", slice_type: "bar" }),
 		type2: () => ({ id: "baz", slice_type: "qux" }),
@@ -76,7 +74,7 @@ it("supports overriding id and slice_type", async () => {
 	])
 })
 
-it("provides slice data to mapping functions", async () => {
+test("provides slice data to mapping functions", async () => {
 	const mapper1 = mock.fn(() => {})
 	const mapper2 = mock.fn(() => {})
 
@@ -102,7 +100,7 @@ it("provides slice data to mapping functions", async () => {
 	])
 })
 
-it("supports context", async () => {
+test("supports context", async () => {
 	const context = { foo: "bar" }
 	const mapper1 = mock.fn(() => {})
 	const mapper2 = mock.fn(() => {})
@@ -132,7 +130,7 @@ it("supports context", async () => {
 	])
 })
 
-it("supports lazy-loaded mapping functions", async () => {
+test("supports lazy-loaded mapping functions", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: async () => ({ default: () => ({ foo: "bar" }) }),
 		type2: async () => () => ({ baz: "qux" }),
@@ -153,7 +151,7 @@ it("supports lazy-loaded mapping functions", async () => {
 	])
 })
 
-it("skips slices without mapping function", async () => {
+test("skips slices without mapping function", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ foo: "bar" }),
 	})
@@ -169,7 +167,7 @@ it("skips slices without mapping function", async () => {
 	])
 })
 
-it("supports GraphQL slice zones", async () => {
+test("supports GraphQL slice zones", async () => {
 	const slices = [
 		{ type: "foo", foo: "bar" },
 		{ type: "bar", bar: "baz" },

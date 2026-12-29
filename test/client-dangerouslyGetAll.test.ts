@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { RefNotFoundError } from "@prismicio/client"
 
@@ -9,9 +10,10 @@ import {
 	assertLastFetchedContentAPI,
 	assertNotLastFetchedContentAPI,
 } from "./assert.ts"
-import { it, queueResponses } from "./it.ts"
+import { createTestClient, docs, queueResponses, repository, response } from "./utils.ts"
 
-it("returns multiple documents", async ({ client, docs }) => {
+test("returns multiple documents", async () => {
+	const client = createTestClient()
 	const res = await client.dangerouslyGetAll()
 	assert.ok(res.length > 1)
 	assert.ok(res.some((item) => item.id === docs.default.id))
@@ -21,23 +23,27 @@ it("returns multiple documents", async ({ client, docs }) => {
 	assert.ok(res.some((item) => item.id === docs.defaultSingle.id))
 })
 
-it("can be limited", async ({ client }) => {
+test("can be limited", async () => {
+	const client = createTestClient()
 	const res = await client.dangerouslyGetAll({ limit: 1 })
 	assert.equal(res.length, 1)
 })
 
-it("does not include filters by default", async ({ client }) => {
+test("does not include filters by default", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll()
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
 	assert.equal(new URL(url).searchParams.has("q"), false)
 })
 
-it("uses a default page size", async ({ client }) => {
+test("uses a default page size", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll()
 	assertLastFetchedContentAPI(client, { pageSize: "100" })
 })
 
-it("throttles requests with multiple pages", async ({ client, response, clock, repository }) => {
+test("throttles requests with multiple pages", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
@@ -45,17 +51,15 @@ it("throttles requests with multiple pages", async ({ client, response, clock, r
 		async () => response.search([{ id: "1" }], { next_page: "1" }),
 		async () => response.search([{ id: "1" }]),
 	)
-	const elapsed = await clock.measure(() => client.dangerouslyGetAll())
+	const start = performance.now()
+	await client.dangerouslyGetAll()
+	const elapsed = performance.now() - start
 	assertFetchedContentAPITimes(client, 2)
-	assert.equal(elapsed, 500)
+	assert.ok(elapsed > 490, `${elapsed}`)
 })
 
-it("does not throttle requests after a CDN cache hit", async ({
-	client,
-	response,
-	clock,
-	repository,
-}) => {
+test("does not throttle requests after a CDN cache hit", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const cacheHit = response.search([{ id: "1" }], { next_page: "1" })
 	cacheHit.headers.set("x-cache", "Hit from cloudfront")
@@ -65,17 +69,15 @@ it("does not throttle requests after a CDN cache hit", async ({
 		async () => cacheHit,
 		async () => response.search([{ id: "1" }]),
 	)
-	const elapsed = await clock.measure(() => client.dangerouslyGetAll())
+	const start = performance.now()
+	await client.dangerouslyGetAll()
+	const elapsed = performance.now() - start
 	assertFetchedContentAPITimes(client, 2)
-	assert.equal(elapsed, 0)
+	assert.ok(elapsed < 400, `${elapsed}`)
 })
 
-it("does not throttle requests after a response replayed from a cache", async ({
-	client,
-	response,
-	clock,
-	repository,
-}) => {
+test("does not throttle requests after a response replayed from a cache", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const replayed = response.search([{ id: "1" }], { next_page: "1" })
 	replayed.headers.set("x-cache", "Miss from cloudfront")
@@ -86,17 +88,15 @@ it("does not throttle requests after a response replayed from a cache", async ({
 		async () => replayed,
 		async () => response.search([{ id: "1" }]),
 	)
-	const elapsed = await clock.measure(() => client.dangerouslyGetAll())
+	const start = performance.now()
+	await client.dangerouslyGetAll()
+	const elapsed = performance.now() - start
 	assertFetchedContentAPITimes(client, 2)
-	assert.equal(elapsed, 0)
+	assert.ok(elapsed < 400, `${elapsed}`)
 })
 
-it("throttles requests after a freshly generated response", async ({
-	client,
-	response,
-	clock,
-	repository,
-}) => {
+test("throttles requests after a freshly generated response", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const fresh = response.search([{ id: "1" }], { next_page: "1" })
 	fresh.headers.set("date", new Date(Date.now() - 1_000).toUTCString())
@@ -106,85 +106,87 @@ it("throttles requests after a freshly generated response", async ({
 		async () => fresh,
 		async () => response.search([{ id: "1" }]),
 	)
-	const elapsed = await clock.measure(() => client.dangerouslyGetAll())
+	const start = performance.now()
+	await client.dangerouslyGetAll()
+	const elapsed = performance.now() - start
 	assertFetchedContentAPITimes(client, 2)
-	assert.equal(elapsed, 500)
+	assert.ok(elapsed > 490, `${elapsed}`)
 })
 
-it("returns immediately when the requested limit is reached", async ({
-	client,
-	response,
-	clock,
-	repository,
-}) => {
+test("returns immediately when the requested limit is reached", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
 		async () => response.search([{ id: "1" }], { next_page: "2" }),
 	)
-	let res
-	const elapsed = await clock.measure(async () => {
-		res = await client.dangerouslyGetAll({ limit: 1 })
-	})
+	const start = performance.now()
+	const res = await client.dangerouslyGetAll({ limit: 1 })
+	const elapsed = performance.now() - start
 	assert.deepEqual(res, [{ id: "1" }])
-	assert.equal(elapsed, 0)
+	assert.ok(elapsed < 400, `${elapsed}`)
 })
 
-it("does not throttle single page requests", async ({ client, response, clock, repository }) => {
+test("does not throttle single page requests", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
 		async () => response.repository(masterRef),
 		async () => response.search([{ id: "1" }]),
 	)
-	const elapsed = await clock.measure(() => client.dangerouslyGetAll())
-	assert.equal(elapsed, 0)
+	const start = performance.now()
+	await client.dangerouslyGetAll()
+	const elapsed = performance.now() - start
+	assert.ok(elapsed < 400, `${elapsed}`)
 })
 
-it("optimizes page size when the limit is below the page size", async ({ client }) => {
+test("optimizes page size when the limit is below the page size", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll({ limit: 2 })
 	assertLastFetchedContentAPI(client, { pageSize: "2" })
 })
 
-it("does not optimize page size when the limit is above the page size", async ({ client }) => {
+test("does not optimize page size when the limit is above the page size", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll({ limit: 150 })
 	assertLastFetchedContentAPI(client, { pageSize: "100" })
 })
 
-it("supports params", async ({ client }) => {
+test("supports params", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll({ lang: "fr-fr" })
 	assertLastFetchedContentAPI(client, { lang: "fr-fr" })
 })
 
-it("supports default params", async ({ client }) => {
+test("supports default params", async () => {
+	const client = createTestClient()
 	client.defaultParams = { lang: "fr-fr" }
 	await client.dangerouslyGetAll({ routes: [] })
 	assertLastFetchedContentAPI(client, { lang: "fr-fr", routes: "[]" })
 })
 
-it("uses cached repository metadata within the client's repository cache TTL", async ({
-	client,
-	clock,
-}) => {
+test("uses cached repository metadata within the client's repository cache TTL", async (t) => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll()
 	await client.dangerouslyGetAll()
-	clock.tick(5000)
+	const now = performance.now()
+	t.mock.method(performance, "now", () => now + 5000)
 	await client.dangerouslyGetAll()
 	assertFetchedRepoTimes(client, 2)
 })
 
-it("retries with the master ref when an invalid ref is used", async ({ client, response }) => {
+test("retries with the master ref when an invalid ref is used", async () => {
+	const client = createTestClient()
 	queueResponses(client, async () => response.repository("invalid"))
 	await client.dangerouslyGetAll()
 	assertFetchedContentAPI(client, { ref: "invalid" })
 	assertNotLastFetchedContentAPI(client, { ref: "invalid" })
 })
 
-it("throws if the maximum number of retries with invalid refs is reached", async ({
-	client,
-	response,
-}) => {
+test("throws if the maximum number of retries with invalid refs is reached", async () => {
+	const client = createTestClient()
 	queueResponses(
 		client,
 		async () => response.repository("invalid"),
@@ -195,10 +197,8 @@ it("throws if the maximum number of retries with invalid refs is reached", async
 	await assert.rejects(async () => client.dangerouslyGetAll(), RefNotFoundError)
 })
 
-it("fetches a new master ref on subsequent queries if an invalid ref is used", async ({
-	client,
-	response,
-}) => {
+test("fetches a new master ref on subsequent queries if an invalid ref is used", async () => {
+	const client = createTestClient()
 	queueResponses(client, async () => response.repository("invalid"))
 	await client.dangerouslyGetAll()
 	assertFetchedContentAPI(client, { ref: "invalid" })
@@ -208,14 +208,17 @@ it("fetches a new master ref on subsequent queries if an invalid ref is used", a
 	assertFetchedRepoTimes(client, 2)
 })
 
-it("retries with the master ref when an expired ref is used", async ({ client, response }) => {
+test("retries with the master ref when an expired ref is used", async () => {
+	const client = createTestClient()
 	queueResponses(client, async () => response.repository("expired"))
 	await client.dangerouslyGetAll()
 	assertFetchedContentAPI(client, { ref: "expired" })
 	assertNotLastFetchedContentAPI(client, { ref: "expired" })
 })
 
-it("throttles invalid ref logs", async ({ client, response, warn }) => {
+test("throttles invalid ref logs", async (t) => {
+	const client = createTestClient()
+	const warn = t.mock.method(console, "warn", () => {})
 	queueResponses(
 		client,
 		async () => response.repository("invalid"),
@@ -227,25 +230,29 @@ it("throttles invalid ref logs", async ({ client, response, warn }) => {
 	assert.equal(warn.mock.calls.length, 1)
 })
 
-it("supports fetch options", async ({ client }) => {
+test("supports fetch options", async () => {
+	const client = createTestClient()
 	await client.dangerouslyGetAll({ fetchOptions: { cache: "no-cache" } })
 	assertLastFetchedContentAPI(client, {}, { cache: "no-cache" })
 })
 
-it("supports default fetch options", async ({ client }) => {
+test("supports default fetch options", async () => {
+	const client = createTestClient()
 	client.fetchOptions = { cache: "no-cache" }
 	await client.dangerouslyGetAll({ fetchOptions: { headers: { foo: "bar" } } })
 	assertLastFetchedContentAPI(client, {}, { cache: "no-cache", headers: { foo: "bar" } })
 })
 
-it("supports signal", async ({ client }) => {
+test("supports signal", async () => {
+	const client = createTestClient()
 	await assert.rejects(
 		async () => client.dangerouslyGetAll({ fetchOptions: { signal: AbortSignal.abort() } }),
 		/aborted/,
 	)
 })
 
-it("shares concurrent equivalent network requests", async ({ client }) => {
+test("shares concurrent equivalent network requests", async () => {
+	const client = createTestClient()
 	const controller1 = new AbortController()
 	const controller2 = new AbortController()
 	await Promise.all([

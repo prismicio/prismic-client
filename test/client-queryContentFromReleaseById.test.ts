@@ -1,24 +1,24 @@
-import { assertFetchedRepoTimes, assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { test } from "node:test"
 
-it("fetches content from a release", async ({ client, accessToken, repository }) => {
+import { assertFetchedRepoTimes, assertLastFetchedContentAPI } from "./assert.ts"
+import { accessToken, createTestClient, repository } from "./utils.ts"
+
+test("fetches content from a release", async () => {
+	const client = createTestClient()
 	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByID(release.id)
 	await client.get({ accessToken })
 	assertLastFetchedContentAPI(client, { ref: release.ref })
 })
 
-it("uses the cached release ref within the refs TTL", async ({
-	client,
-	accessToken,
-	clock,
-	repository,
-}) => {
+test("uses the cached release ref within the refs TTL", async (t) => {
+	const client = createTestClient()
 	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByID(release.id)
 	await client.get({ accessToken })
 	await client.get({ accessToken })
-	clock.tick(5000)
+	const now = performance.now()
+	t.mock.method(performance, "now", () => now + 5000)
 	await client.get({ accessToken })
 	assertFetchedRepoTimes(client, 2)
 })

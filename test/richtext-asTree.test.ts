@@ -1,9 +1,8 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { RichTextField } from "@prismicio/client"
 import { asTree } from "@prismicio/client/richtext"
-
-import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -19,7 +18,7 @@ const field: RichTextField = [
 ]
 const untouchedField = structuredClone(field)
 
-it("converts a rich text field value to a tree", async () => {
+test("converts a rich text field value to a tree", async () => {
 	const res = asTree(field)
 	assert.deepEqual(res, {
 		children: [
@@ -104,7 +103,7 @@ it("converts a rich text field value to a tree", async () => {
 	})
 })
 
-it("does not mutate the provided rich text field", async () => {
+test("does not mutate the provided rich text field", async () => {
 	// Run it twice to ensure successive runs does not mutate the value.
 	asTree(field)
 	asTree(field)

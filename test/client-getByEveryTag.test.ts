@@ -1,14 +1,17 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-it("returns paginated response", async ({ client, docs }) => {
+test("returns paginated response", async () => {
+	const client = createTestClient()
 	const res = await client.getByEveryTag([docs.default.tags[0], docs.default2.tags[0]])
 	assert.ok(Array.isArray(res.results))
 })
 
-it("includes filter", async ({ client, docs }) => {
+test("includes filter", async () => {
+	const client = createTestClient()
 	await client.getByEveryTag([docs.default.tags[0], docs.default2.tags[0]])
 	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.tags, ["${docs.default.tags[0]}", "${docs.default2.tags[0]}"])]]`,

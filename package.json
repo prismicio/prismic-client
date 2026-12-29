@@ -60,11 +60,12 @@
 		"prepare": "npm run build",
 		"lint": "oxlint --deny-warnings",
 		"types": "tsc --noEmit",
-		"unit": "npm run build && node --env-file-if-exists=.env.test.local test/run.js",
+		"unit": "npm run build && node --env-file-if-exists=.env.test.local test/run.ts",
 		"test": "npm run lint && npm run unit && npm run types"
 	},
 	"devDependencies": {
 		"@prismicio/types-internal": "^3.17.2",
+		"@types/node": "^22.20.8",
 		"oxfmt": "^0.84.0",
 		"oxlint": "^1.99.0",
 		"typescript": "^7.1.2"

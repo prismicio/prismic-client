@@ -1,29 +1,35 @@
+import { test } from "node:test"
+
 import {
 	assertFetchedContentAPI,
 	assertFetchedContentAPITimes,
 	assertLastFetchedContentAPI,
 } from "./assert.ts"
-import { it } from "./it.ts"
+import { createTestClient, repository } from "./utils.ts"
 
-it("supports string ref", async ({ client }) => {
+test("supports string ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef("ref")
 	await client.get()
 	assertFetchedContentAPI(client, { ref: "ref" })
 })
 
-it("supports thunk ref", async ({ client }) => {
+test("supports thunk ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef(() => "ref")
 	await client.get()
 	assertFetchedContentAPI(client, { ref: "ref" })
 })
 
-it("supports async thunk ref", async ({ client }) => {
+test("supports async thunk ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef(async () => "ref")
 	await client.get()
 	assertFetchedContentAPI(client, { ref: "ref" })
 })
 
-it("uses master ref if thunk returns non-string", async ({ client, repository }) => {
+test("uses master ref if thunk returns non-string", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	client.queryContentFromRef(async () => undefined)
 	await client.get()

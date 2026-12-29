@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
-import { describe } from "node:test"
+import { describe, test } from "node:test"
 
 import type { ImageField, LinkToMediaField } from "@prismicio/client"
-import { PrismicMigrationDocument } from "@prismicio/client"
+import { PrismicMigrationDocument, createMigration } from "@prismicio/client"
 
-import { it } from "./it.ts"
+import { docs } from "./utils.ts"
 
 const image: ImageField = {
 	id: "foo",
@@ -26,10 +26,8 @@ const linkToMedia: LinkToMediaField = {
 	width: undefined,
 }
 
-it("returns a migration document from an existing Prismic document", async ({
-	migration,
-	docs,
-}) => {
+test("returns a migration document from an existing Prismic document", async () => {
+	const migration = createMigration()
 	const { type, uid, lang, tags, data } = docs.default
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
 	assert.ok(res instanceof PrismicMigrationDocument)
@@ -39,7 +37,8 @@ it("returns a migration document from an existing Prismic document", async ({
 	assert.equal(res.title, "title")
 })
 
-it("adds a Prismic document to the migration", async ({ docs, migration }) => {
+test("adds a Prismic document to the migration", async () => {
+	const migration = createMigration()
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
 	assert.ok(migration._documents.includes(res))
 })
@@ -142,19 +141,22 @@ for (const { name, ...testCase } of [
 ]) {
 	const { id, field, expectedConfig } = testCase
 	describe(name, () => {
-		it("extracts assets from regular fields", async ({ docs, migration }) => {
+		test("extracts assets from regular fields", async () => {
+			const migration = createMigration()
 			const document = { ...docs.default, data: { field } }
 			migration.createDocumentFromPrismic(document, "title")
 			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
 		})
 
-		it("extracts assets from group fields", async ({ docs, migration }) => {
+		test("extracts assets from group fields", async () => {
+			const migration = createMigration()
 			const document = { ...docs.default, data: { group: [{ field }] } }
 			migration.createDocumentFromPrismic(document, "title")
 			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
 		})
 
-		it("extracts assets from slice primary fields", async ({ docs, migration }) => {
+		test("extracts assets from slice primary fields", async () => {
+			const migration = createMigration()
 			const document = {
 				...docs.default,
 				data: {
@@ -173,7 +175,8 @@ for (const { name, ...testCase } of [
 			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
 		})
 
-		it("extracts assets from slice items", async ({ docs, migration }) => {
+		test("extracts assets from slice items", async () => {
+			const migration = createMigration()
 			const document = {
 				...docs.default,
 				data: {

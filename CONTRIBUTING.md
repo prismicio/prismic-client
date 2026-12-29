@@ -42,7 +42,7 @@ The following setup is required to work on this project:
 
 - Any change to this library should be tested. A test can be as simple as ensuring a helper has the correct output.
 - Tests should be placed in the `test` directory using the existing file name convention.
-- Tests are written using the Node.js test runner. They import the built package by its name, and `npm run unit` runs them against its ES module and CommonJS builds.
+- Tests are written using the Node.js test runner. They import the built package by its name, so `npm run unit` builds it first.
 
 ##### TypeScript type tests
 

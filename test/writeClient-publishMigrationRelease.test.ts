@@ -1,22 +1,24 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { ForbiddenError, NotFoundError, PrismicError } from "@prismicio/client"
+import { ForbiddenError, NotFoundError, PrismicError, createMigration } from "@prismicio/client"
 
 import { assertFetchedWithHeaders } from "./assert.ts"
-import { it, queueResponses } from "./it.ts"
 import { model } from "./setup.ts"
+import { createTestWriteClient, publishRepository, queueResponses } from "./utils.ts"
 
-it("does not throttle the first request", async ({ writeClient, clock }) => {
+test("does not throttle the first request", async () => {
+	const writeClient = createTestWriteClient()
 	queueResponses(writeClient, async () => Response.json({ totalItems: 0 }, { status: 202 }))
-	const elapsed = await clock.measure(() => writeClient.publishMigrationRelease())
-	assert.equal(elapsed, 0)
+	const start = performance.now()
+	await writeClient.publishMigrationRelease()
+	const elapsed = performance.now() - start
+	assert.ok(elapsed < 400, `${elapsed}`)
 })
 
-it("publishes the migration release and returns the total", async ({
-	migration,
-	createIsolatedWriteClient,
-}) => {
-	const isolatedWriteClient = await createIsolatedWriteClient()
+test("publishes the migration release and returns the total", async () => {
+	const migration = createMigration()
+	const writeClient = createTestWriteClient(publishRepository)
 	migration.createDocument(
 		{
 			type: model.id,
@@ -26,30 +28,34 @@ it("publishes the migration release and returns the total", async ({
 		},
 		"title",
 	)
-	await isolatedWriteClient.migrate(migration)
-	const result = await isolatedWriteClient.publishMigrationRelease()
+	await writeClient.migrate(migration)
+	const result = await writeClient.publishMigrationRelease()
 	assert.deepEqual(result, { totalItems: 1 })
 })
 
-it("throws if using an invalid token", async ({ writeClient }) => {
+test("throws if using an invalid token", async () => {
+	const writeClient = createTestWriteClient()
 	writeClient.writeToken = "invalid"
 	await assert.rejects(async () => writeClient.publishMigrationRelease(), ForbiddenError)
 })
 
-it("throws a NotFoundError on a 404 response", async ({ writeClient }) => {
+test("throws a NotFoundError on a 404 response", async () => {
+	const writeClient = createTestWriteClient()
 	queueResponses(writeClient, async () => Response.json({ message: "not found" }, { status: 404 }))
 	await assert.rejects(async () => writeClient.publishMigrationRelease(), NotFoundError)
 })
 
-it("throws a PrismicError on a 500 response", async ({ writeClient }) => {
+test("throws a PrismicError on a 500 response", async () => {
+	const writeClient = createTestWriteClient()
 	queueResponses(writeClient, async () =>
 		Response.json({ message: "server error" }, { status: 500 }),
 	)
 	await assert.rejects(async () => writeClient.publishMigrationRelease(), PrismicError)
 })
 
-it("supports fetch options", async ({ migration, createIsolatedWriteClient }) => {
-	const isolatedWriteClient = await createIsolatedWriteClient()
+test("supports fetch options", async () => {
+	const migration = createMigration()
+	const writeClient = createTestWriteClient(publishRepository)
 	migration.createDocument(
 		{
 			type: model.id,
@@ -59,16 +65,17 @@ it("supports fetch options", async ({ migration, createIsolatedWriteClient }) =>
 		},
 		"title",
 	)
-	await isolatedWriteClient.migrate(migration)
-	await isolatedWriteClient.publishMigrationRelease({
+	await writeClient.migrate(migration)
+	await writeClient.publishMigrationRelease({
 		fetchOptions: { headers: { foo: "bar" } },
 	})
-	assertFetchedWithHeaders(isolatedWriteClient, {
+	assertFetchedWithHeaders(writeClient, {
 		foo: "bar",
 	})
 })
 
-it("supports signal", async ({ writeClient }) => {
+test("supports signal", async () => {
+	const writeClient = createTestWriteClient()
 	await assert.rejects(
 		async () => writeClient.publishMigrationRelease({ signal: AbortSignal.abort() }),
 		/aborted/i,

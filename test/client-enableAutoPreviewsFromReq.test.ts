@@ -1,7 +1,10 @@
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it, queueResponses } from "./it.ts"
+import { test } from "node:test"
 
-it("uses preview ref from server request", async ({ client, response, repository }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { createTestClient, queueResponses, repository, response } from "./utils.ts"
+
+test("uses preview ref from server request", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
@@ -15,7 +18,8 @@ it("uses preview ref from server request", async ({ client, response, repository
 	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("uses preview ref from Request", async ({ client, response, repository }) => {
+test("uses preview ref from Request", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,
@@ -31,7 +35,8 @@ it("uses preview ref from Request", async ({ client, response, repository }) => 
 	assertLastFetchedContentAPI(client, { ref: "foo" })
 })
 
-it("falls back to master ref without preview cookie", async ({ client, response, repository }) => {
+test("falls back to master ref without preview cookie", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	queueResponses(
 		client,

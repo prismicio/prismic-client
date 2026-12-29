@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-it("returns multiple documents", async ({ client, docs }) => {
+test("returns multiple documents", async () => {
+	const client = createTestClient()
 	const res = await client.getAllByType(docs.default.type)
 	assert.ok(res.length > 1)
 	assert.ok(res.some((item) => item.id === docs.default.id))
@@ -12,19 +14,22 @@ it("returns multiple documents", async ({ client, docs }) => {
 	assert.ok(res.some((item) => item.id === docs.default4.id))
 })
 
-it("can be limited", async ({ client, docs }) => {
+test("can be limited", async () => {
+	const client = createTestClient()
 	const res = await client.getAllByType(docs.default.type, { limit: 1 })
 	assert.equal(res.length, 1)
 })
 
-it("includes filter", async ({ client, docs }) => {
+test("includes filter", async () => {
+	const client = createTestClient()
 	await client.getAllByType(docs.default.type)
 	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.type, "${docs.default.type}")]]`,
 	})
 })
 
-it("uses a default page size", async ({ client, docs }) => {
+test("uses a default page size", async () => {
+	const client = createTestClient()
 	await client.getAllByType(docs.default.type)
 	assertLastFetchedContentAPI(client, { pageSize: "100" })
 })

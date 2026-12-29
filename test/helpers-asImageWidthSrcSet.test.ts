@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { ImageField } from "@prismicio/client"
 import { asImageWidthSrcSet } from "@prismicio/client"
 
 import { assertSearchParam } from "./assert.ts"
-import { it } from "./it.ts"
 
 const field: ImageField = {
 	id: "id",
@@ -60,7 +60,7 @@ const fieldWithThumbnails: ImageField<"foo" | "bar"> = {
 	},
 }
 
-it("returns a srcset with default widths", async () => {
+test("returns a srcset with default widths", async () => {
 	const res = asImageWidthSrcSet(field)
 	assert.deepEqual(res, {
 		src: field.url,
@@ -73,7 +73,7 @@ it("returns a srcset with default widths", async () => {
 	})
 })
 
-it("supports custom widths", async () => {
+test("supports custom widths", async () => {
 	const res = asImageWidthSrcSet(field, { widths: [400, 800, 1600] })
 	assert.deepEqual(res, {
 		src: field.url,
@@ -84,7 +84,7 @@ it("supports custom widths", async () => {
 	})
 })
 
-it("supports imgix params", async () => {
+test("supports imgix params", async () => {
 	const res = asImageWidthSrcSet(field, { sat: 100 })
 	assertSearchParam(res.src, "sat", "100")
 	res.srcset.split(", ").forEach((src) => {
@@ -92,7 +92,7 @@ it("supports imgix params", async () => {
 	})
 })
 
-it("uses responsive views when widths is thumbnails", async () => {
+test("uses responsive views when widths is thumbnails", async () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, { widths: "thumbnails" })
 	assert.deepEqual(res, {
 		src: fieldWithThumbnails.url,
@@ -103,7 +103,7 @@ it("uses responsive views when widths is thumbnails", async () => {
 	})
 })
 
-it("uses default widths when widths is thumbnails but field has no responsive views", async () => {
+test("uses default widths when widths is thumbnails but field has no responsive views", async () => {
 	const res = asImageWidthSrcSet(field, { widths: "thumbnails" })
 	assert.deepEqual(res, {
 		src: field.url,
@@ -116,7 +116,7 @@ it("uses default widths when widths is thumbnails but field has no responsive vi
 	})
 })
 
-it("ignores responsive views when custom widths are provided", async () => {
+test("ignores responsive views when custom widths are provided", async () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, {
 		widths: [400, 800, 1600],
 	})
@@ -129,17 +129,17 @@ it("ignores responsive views when custom widths are provided", async () => {
 	})
 })
 
-it("returns null for empty image field", async () => {
+test("returns null for empty image field", async () => {
 	const res = asImageWidthSrcSet({})
 	assert.equal(res, null)
 })
 
-it("returns null for null input", async () => {
+test("returns null for null input", async () => {
 	const res = asImageWidthSrcSet(null)
 	assert.equal(res, null)
 })
 
-it("returns null for undefined input", async () => {
+test("returns null for undefined input", async () => {
 	const res = asImageWidthSrcSet(undefined)
 	assert.equal(res, null)
 })

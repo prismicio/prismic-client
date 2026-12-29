@@ -1,9 +1,8 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { RichTextField } from "@prismicio/client"
 import { asText } from "@prismicio/client/richtext"
-
-import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -18,12 +17,12 @@ const field: RichTextField = [
 	},
 ]
 
-it("converts rich text to text", async () => {
+test("converts rich text to text", async () => {
 	const res = asText(field)
 	assert.equal(res, "foo bar baz")
 })
 
-it("supports separator configuration", async () => {
+test("supports separator configuration", async () => {
 	const res = asText(field, "__separator__")
 	assert.equal(res, "foo bar__separator__baz")
 })

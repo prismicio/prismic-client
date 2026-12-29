@@ -1,10 +1,9 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { PrismicError, getRepositoryName } from "@prismicio/client"
 
-import { it } from "./it.ts"
-
-it("returns the repository name from a valid Prismic Document API endpoint", async () => {
+test("returns the repository name from a valid Prismic Document API endpoint", async () => {
 	assert.equal(getRepositoryName("https://example.cdn.prismic.io/api/v2"), "example")
 	assert.equal(getRepositoryName("https://example.cdn.wroom.io/api/v2"), "example")
 	assert.equal(getRepositoryName("https://example.cdn.dev-tools-wroom.com/api/v2"), "example")
@@ -13,7 +12,7 @@ it("returns the repository name from a valid Prismic Document API endpoint", asy
 	assert.equal(getRepositoryName("https://example.cdn.wroom.test/api/v2"), "example")
 })
 
-it("throws if the input is not a Content API endpoint", async () => {
+test("throws if the input is not a Content API endpoint", async () => {
 	assert.throws(
 		() => getRepositoryName("https://example.com"),
 		/invalid prismic document api endpoint/i,
@@ -21,7 +20,7 @@ it("throws if the input is not a Content API endpoint", async () => {
 	assert.throws(() => getRepositoryName("https://example.com"), PrismicError)
 })
 
-it("throws if the input is not a valid URL", async () => {
+test("throws if the input is not a valid URL", async () => {
 	assert.throws(() => getRepositoryName("example"), /invalid prismic document api endpoint/i)
 	assert.throws(() => getRepositoryName("example"), PrismicError)
 })

@@ -1,13 +1,12 @@
-import process from "node:process"
-
 import type { Ref } from "@prismicio/client"
 import type { CustomType } from "@prismicio/types-internal/lib/customtypes"
 
 import type { Document, Repository } from "./prismic.ts"
-import { createRepository, getWriteToken } from "./prismic.ts"
+import { getWriteToken } from "./prismic.ts"
 
 export type Context = {
 	repositoryName: string
+	publishRepositoryName: string
 	languages: unknown[]
 	writeToken: string
 	accessToken: string
@@ -63,19 +62,11 @@ export const singleModel: CustomType = {
 	json: { Main: {} },
 }
 
-/** Creates the test repository, and returns a function that deletes it. */
-export default async function setup(): Promise<() => Promise<void>> {
-	const repository = await createRepository([model, singleModel])
-	try {
-		process.env.TEST_CONTEXT = JSON.stringify(await createContext(repository))
-	} catch (error) {
-		await repository.delete()
-		throw error
-	}
-	return () => repository.delete()
-}
-
-async function createContext(repository: Repository): Promise<Context> {
+export async function createContext(
+	repository: Repository,
+	publishRepository: Repository,
+): Promise<Context> {
+	await Promise.all([repository.create([model, singleModel]), publishRepository.create([model])])
 	const [{ languages }, writeToken, accessToken, initRelease, testRelease] = await Promise.all([
 		repository.getMetadata(),
 		getWriteToken(),
@@ -106,6 +97,7 @@ async function createContext(repository: Repository): Promise<Context> {
 	const refs = await repository.getRefs(accessToken)
 	return {
 		repositoryName: repository.name,
+		publishRepositoryName: publishRepository.name,
 		languages,
 		writeToken,
 		accessToken,

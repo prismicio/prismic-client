@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { describe, mock } from "node:test"
+import { describe, mock, test } from "node:test"
 
-import { ForbiddenError, NotFoundError } from "@prismicio/client"
+import { ForbiddenError, NotFoundError, createMigration } from "@prismicio/client"
 import pkg from "@prismicio/client/package.json" with { type: "json" }
 
 import {
@@ -9,15 +9,12 @@ import {
 	assertContainsDocument,
 	assertContainsDocumentWithUID,
 } from "./assert.ts"
-import { it, queueResponses } from "./it.ts"
+import { createTestWriteClient, docs, queueResponses, repository } from "./utils.ts"
 
 describe("documents", () => {
-	it("creates documents in the migration release", async ({
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	test("creates documents in the migration release", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const doc = migration.createDocument(
 			{
 				type: docs.default.type,
@@ -35,12 +32,9 @@ describe("documents", () => {
 		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
-	it("updates documents in the migration release", async ({
-		writeClient,
-		migration,
-		docs,
-		repository,
-	}) => {
+	test("updates documents in the migration release", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const doc = migration.updateDocument({
 			...docs.default,
 			uid: crypto.randomUUID(),
@@ -53,7 +47,9 @@ describe("documents", () => {
 		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
-	it("supports lang", async ({ writeClient, migration, docs, repository }) => {
+	test("supports lang", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const doc = migration.updateDocument({
 			...docs.french,
 			uid: crypto.randomUUID(),
@@ -67,14 +63,10 @@ describe("documents", () => {
 		assertContainsDocumentWithUID(releaseDocs, docs.default.type, doc.document.uid)
 	})
 
-	it("supports alternate lang", async ({
-		writeClient,
-		migration,
-		docs,
-		repository,
-		createDocument,
-	}) => {
-		const baseDoc = await createDocument(docs.default.type)
+	test("supports alternate lang", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
+		const baseDoc = await repository.createDocument(docs.default.type)
 		const doc = migration.createDocument(
 			{
 				uid: crypto.randomUUID(),
@@ -99,44 +91,54 @@ describe("documents", () => {
 		assertContainsDocument(localizedDocs, doc.document.id!)
 	})
 
-	it("throws when an updated document does not exist", async ({ writeClient, migration, docs }) => {
+	test("throws when an updated document does not exist", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		migration.updateDocument({ ...docs.default, id: "foo" })
 		await assert.rejects(async () => writeClient.migrate(migration), NotFoundError)
 	})
 })
 
 describe("assets", { concurrency: true }, () => {
-	it("supports File", async ({ writeClient, migration, getAsset }) => {
+	test("supports File", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
 		const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 		migration.createAsset(file, file.name)
 		await writeClient.migrate(migration)
-		const asset = await getAsset({ filename: file.name })
+		const asset = await repository.getAsset({ filename: file.name })
 		assert.equal(asset.filename, file.name)
 	})
 
-	it("supports URL", async ({ writeClient, migration, getAsset }) => {
+	test("supports URL", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const url = new URL(
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100",
 		)
 		const filename = crypto.randomUUID()
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
-		const asset = await getAsset({ filename })
+		const asset = await repository.getAsset({ filename })
 		assert.equal(asset.filename, filename)
 	})
 
-	it("supports url string", async ({ writeClient, migration, getAsset }) => {
+	test("supports url string", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const url =
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100"
 		const filename = crypto.randomUUID()
 		migration.createAsset(url, filename)
 		await writeClient.migrate(migration)
-		const asset = await getAsset({ filename })
+		const asset = await repository.getAsset({ filename })
 		assert.equal(asset.filename, filename)
 	})
 
-	it("supports params", async ({ writeClient, migration, getAsset }) => {
+	test("supports params", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
 		const file = new File([new TextEncoder().encode(svg)], crypto.randomUUID())
 		migration.createAsset(file, file.name, {
@@ -146,7 +148,7 @@ describe("assets", { concurrency: true }, () => {
 			tags: ["tag"],
 		})
 		await writeClient.migrate(migration)
-		const asset = await getAsset({ filename: file.name })
+		const asset = await repository.getAsset({ filename: file.name })
 		assert.partialDeepStrictEqual(asset, {
 			filename: file.name,
 			alt: "alt",
@@ -156,7 +158,9 @@ describe("assets", { concurrency: true }, () => {
 		assert.ok(asset.tags.some((tag) => tag.name === "tag"))
 	})
 
-	it("throws when a url cannot be fetched", async ({ writeClient, migration }) => {
+	test("throws when a url cannot be fetched", async () => {
+		const writeClient = createTestWriteClient()
+		const migration = createMigration()
 		queueResponses(writeClient, async () => new Response(null, { status: 404 }))
 		migration.createAsset("https://images.prismic.io/prismic-main/missing.jpg", "filename")
 		await assert.rejects(
@@ -166,7 +170,9 @@ describe("assets", { concurrency: true }, () => {
 	})
 })
 
-it("supports a reporter", async ({ writeClient, migration, docs }) => {
+test("supports a reporter", async () => {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	const reporter = mock.fn((_event: unknown) => {})
 	const newDoc = migration.createDocument(
 		{
@@ -262,7 +268,9 @@ it("supports a reporter", async ({ writeClient, migration, docs }) => {
 	})
 })
 
-it("includes x-client version header", async ({ writeClient, migration, docs }) => {
+test("includes x-client version header", async () => {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	migration.updateDocument(docs.default2)
 	await writeClient.migrate(migration)
 	assertFetchedWithHeaders(writeClient, {
@@ -270,13 +278,17 @@ it("includes x-client version header", async ({ writeClient, migration, docs }) 
 	})
 })
 
-it("throws if using an invalid token", async ({ writeClient, migration, docs }) => {
+test("throws if using an invalid token", async () => {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	writeClient.writeToken = "invalid"
 	migration.updateDocument(docs.default2)
 	await assert.rejects(async () => writeClient.migrate(migration), ForbiddenError)
 })
 
-it("supports fetch options", async ({ writeClient, migration, docs }) => {
+test("supports fetch options", async () => {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	migration.updateDocument(docs.default)
 	await writeClient.migrate(migration, {
 		fetchOptions: { headers: { foo: "bar" } },
@@ -286,7 +298,9 @@ it("supports fetch options", async ({ writeClient, migration, docs }) => {
 	})
 })
 
-it("supports signal", async ({ writeClient, migration, docs }) => {
+test("supports signal", async () => {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	migration.updateDocument(docs.default)
 	await assert.rejects(
 		async () => writeClient.migrate(migration, { signal: AbortSignal.abort() }),

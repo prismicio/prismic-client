@@ -1,6 +1,7 @@
 {
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
+		"types": [],
 		"noEmit": false,
 		"allowImportingTsExtensions": false,
 		"module": "nodenext",
@@ -9,5 +10,6 @@
 		"outDir": "dist",
 		"sourceMap": true
 	},
-	"include": ["src"]
+	"include": ["src"],
+	"exclude": []
 }

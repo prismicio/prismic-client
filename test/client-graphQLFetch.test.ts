@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { assertFetchedRepoTimes, assertSearchParam } from "./assert.ts"
-import { it } from "./it.ts"
+import { accessToken, createTestClient, endpoint, repository } from "./utils.ts"
 
-it("performs a graphql query", async ({ client, endpoint }) => {
+test("performs a graphql query", async () => {
+	const client = createTestClient()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	const res = await client.graphQLFetch(input.toString())
@@ -11,7 +13,8 @@ it("performs a graphql query", async ({ client, endpoint }) => {
 	assert.ok("data" in json)
 })
 
-it("includes prismic-ref header with master ref", async ({ client, endpoint, repository }) => {
+test("includes prismic-ref header with master ref", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
@@ -20,7 +23,8 @@ it("includes prismic-ref header with master ref", async ({ client, endpoint, rep
 	assert.partialDeepStrictEqual(init.headers, { "prismic-ref": masterRef })
 })
 
-it("supports access token", async ({ client, endpoint, accessToken }) => {
+test("supports access token", async () => {
+	const client = createTestClient()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	client.accessToken = accessToken
@@ -29,7 +33,8 @@ it("supports access token", async ({ client, endpoint, accessToken }) => {
 	assert.partialDeepStrictEqual(init.headers, { authorization: `Token ${accessToken}` })
 })
 
-it("supports custom headers", async ({ client, endpoint, repository }) => {
+test("supports custom headers", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
@@ -39,7 +44,8 @@ it("supports custom headers", async ({ client, endpoint, repository }) => {
 	assert.partialDeepStrictEqual(init.headers, { foo: "bar" })
 })
 
-it("includes ref URL parameter for cache-busting", async ({ client, endpoint, repository }) => {
+test("includes ref URL parameter for cache-busting", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
@@ -48,7 +54,8 @@ it("includes ref URL parameter for cache-busting", async ({ client, endpoint, re
 	assertSearchParam(url, "ref", masterRef)
 })
 
-it("optimizes queries by removing whitespace", async ({ client, endpoint }) => {
+test("optimizes queries by removing whitespace", async () => {
+	const client = createTestClient()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set(
 		"query",
@@ -64,7 +71,8 @@ it("optimizes queries by removing whitespace", async ({ client, endpoint }) => {
 	assertSearchParam(url, "query", "{_allDocuments{totalCount}}")
 })
 
-it("supports signal", async ({ client }) => {
+test("supports signal", async () => {
+	const client = createTestClient()
 	await assert.rejects(async () =>
 		client.graphQLFetch("https://foo.cdn.prismic.io/graphql", {
 			signal: AbortSignal.abort(),
@@ -72,7 +80,8 @@ it("supports signal", async ({ client }) => {
 	)
 })
 
-it("does not share concurrent equivalent network requests", async ({ client, endpoint }) => {
+test("does not share concurrent equivalent network requests", async () => {
+	const client = createTestClient()
 	const input = new URL("/graphql", endpoint)
 	input.searchParams.set("query", "{_allDocuments{totalCount}}")
 	await Promise.all([client.graphQLFetch(input.toString()), client.graphQLFetch(input.toString())])

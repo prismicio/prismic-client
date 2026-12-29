@@ -1,14 +1,17 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-it("returns paginated response", async ({ client, docs }) => {
+test("returns paginated response", async () => {
+	const client = createTestClient()
 	const res = await client.getByType(docs.default.type)
 	assert.ok(Array.isArray(res.results))
 })
 
-it("includes filter", async ({ client, docs }) => {
+test("includes filter", async () => {
+	const client = createTestClient()
 	await client.getByType(docs.default.type)
 	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.type, "${docs.default.type}")]]`,

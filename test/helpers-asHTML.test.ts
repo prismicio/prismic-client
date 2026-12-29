@@ -1,9 +1,8 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { RichTextField } from "@prismicio/client"
 import { asHTML } from "@prismicio/client"
-
-import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -13,12 +12,12 @@ const field: RichTextField = [
 	},
 ]
 
-it("converts rich text to html", async () => {
+test("converts rich text to html", async () => {
 	const res = asHTML(field)
 	assert.equal(res, "<p>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports serializer", async () => {
+test("supports serializer", async () => {
 	const res = asHTML(field, {
 		serializer: {
 			paragraph: ({ children }) => `<p data-foo>${children}</p>`,
@@ -27,7 +26,7 @@ it("supports serializer", async () => {
 	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports attribute serializer", async () => {
+test("supports attribute serializer", async () => {
 	const res = asHTML(field, {
 		serializer: {
 			paragraph: { "data-foo": true },
@@ -36,7 +35,7 @@ it("supports attribute serializer", async () => {
 	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("supports function serializer", async () => {
+test("supports function serializer", async () => {
 	const res = asHTML(field, {
 		serializer: (type, _node, _text, children) => {
 			if (type === "paragraph") {
@@ -47,7 +46,7 @@ it("supports function serializer", async () => {
 	assert.equal(res, "<p data-foo>foo <strong>bar</strong> baz</p>")
 })
 
-it("escapes external links to prevent XSS", async () => {
+test("escapes external links to prevent XSS", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -71,7 +70,7 @@ it("escapes external links to prevent XSS", async () => {
 	)
 })
 
-it("omits target attribute on links without target", async () => {
+test("omits target attribute on links without target", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -93,7 +92,7 @@ it("omits target attribute on links without target", async () => {
 	assert.equal(res.includes("target="), false)
 })
 
-it("includes target attribute on links with target", async () => {
+test("includes target attribute on links with target", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -115,7 +114,7 @@ it("includes target attribute on links with target", async () => {
 	assert.ok(res.includes('target="_blank"'))
 })
 
-it("includes dir attribute on right-to-left languages", async () => {
+test("includes dir attribute on right-to-left languages", async () => {
 	const res = asHTML([
 		{
 			type: "paragraph",
@@ -127,7 +126,7 @@ it("includes dir attribute on right-to-left languages", async () => {
 	assert.ok(res.includes('<p dir="rtl"'))
 })
 
-it("supports link resolver", async () => {
+test("supports link resolver", async () => {
 	const res = asHTML(
 		[
 			{
@@ -156,14 +155,14 @@ it("supports link resolver", async () => {
 	assert.ok(res.includes('href="/home"'))
 })
 
-it("returns empty string for empty field", async () => {
+test("returns empty string for empty field", async () => {
 	assert.equal(asHTML([]), "")
 })
 
-it("returns null for null input", async () => {
+test("returns null for null input", async () => {
 	assert.equal(asHTML(null), null)
 })
 
-it("returns null for undefined input", async () => {
+test("returns null for undefined input", async () => {
 	assert.equal(asHTML(undefined), null)
 })

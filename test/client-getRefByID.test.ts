@@ -1,22 +1,26 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { PrismicError } from "@prismicio/client"
 
 import { assertFetchedRepoTimes } from "./assert.ts"
-import { it } from "./it.ts"
+import { accessToken, createTestClient, repository } from "./utils.ts"
 
-it("returns ref with matching ID", async ({ client, accessToken, repository }) => {
+test("returns ref with matching ID", async () => {
+	const client = createTestClient()
 	const release = await repository.getRelease(accessToken)
 	client.accessToken = accessToken
 	const res = await client.getRefByID(release.id)
 	assert.partialDeepStrictEqual(res, { ref: release.ref })
 })
 
-it("throws if ref is not found", async ({ client }) => {
+test("throws if ref is not found", async () => {
+	const client = createTestClient()
 	await assert.rejects(async () => client.getRefByID("invalid"), PrismicError)
 })
 
-it("shares concurrent equivalent network requests", async ({ client, accessToken, repository }) => {
+test("shares concurrent equivalent network requests", async () => {
+	const client = createTestClient()
 	const release = await repository.getRelease(accessToken)
 	client.accessToken = accessToken
 	const controller1 = new AbortController()

@@ -1,15 +1,14 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { PrismicError, getRepositoryEndpoint } from "@prismicio/client"
 
-import { it } from "./it.ts"
-
-it("returns Content API CDN URL", async () => {
+test("returns Content API CDN URL", async () => {
 	const endpoint = getRepositoryEndpoint("example")
 	assert.equal(endpoint, "https://example.cdn.prismic.io/api/v2")
 })
 
-it("returns a URL on the given host", async () => {
+test("returns a URL on the given host", async () => {
 	assert.equal(
 		getRepositoryEndpoint("example", { host: "eu.prismic.io" }),
 		"https://example.cdn.eu.prismic.io/api/v2",
@@ -28,7 +27,7 @@ it("returns a URL on the given host", async () => {
 	)
 })
 
-it("throws if an invalid repository name is given", async () => {
+test("throws if an invalid repository name is given", async () => {
 	assert.throws(() => getRepositoryEndpoint("this is invalid"), /invalid Prismic repository name/i)
 	assert.throws(() => getRepositoryEndpoint("this is invalid"), PrismicError)
 })

@@ -1,15 +1,14 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { PrismicError, getGraphQLEndpoint } from "@prismicio/client"
 
-import { it } from "./it.ts"
-
-it("returns GraphQL API CDN URL", async () => {
+test("returns GraphQL API CDN URL", async () => {
 	const endpoint = getGraphQLEndpoint("example")
 	assert.equal(endpoint, "https://example.cdn.prismic.io/graphql")
 })
 
-it("returns a URL on the given host", async () => {
+test("returns a URL on the given host", async () => {
 	assert.equal(
 		getGraphQLEndpoint("example", { host: "eu.prismic.io" }),
 		"https://example.cdn.eu.prismic.io/graphql",
@@ -28,7 +27,7 @@ it("returns a URL on the given host", async () => {
 	)
 })
 
-it("throws if an invalid repository name is given", async () => {
+test("throws if an invalid repository name is given", async () => {
 	assert.throws(() => getGraphQLEndpoint("this is invalid"), /invalid Prismic repository name/i)
 	assert.throws(() => getGraphQLEndpoint("this is invalid"), PrismicError)
 })

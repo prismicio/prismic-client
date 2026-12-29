@@ -1,7 +1,10 @@
-import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { test } from "node:test"
 
-it("fetches the latest content", async ({ client, accessToken, repository }) => {
+import { assertLastFetchedContentAPI } from "./assert.ts"
+import { accessToken, createTestClient, repository } from "./utils.ts"
+
+test("fetches the latest content", async () => {
+	const client = createTestClient()
 	const masterRef = await repository.getMasterRef()
 	const release = await repository.getRelease(accessToken)
 	client.queryContentFromReleaseByID(release.id)

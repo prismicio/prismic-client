@@ -3,8 +3,8 @@ import type { Mock } from "node:test"
 
 import type { Client } from "@prismicio/client"
 
-import type { MockedClient } from "./it.ts"
 import type { CoreDocuments } from "./prismic.ts"
+import type { MockedClient } from "./utils.ts"
 
 type Params = ConstructorParameters<typeof URLSearchParams>[0]
 

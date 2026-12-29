@@ -1,28 +1,33 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import { assertLastFetchedContentAPI } from "./assert.ts"
-import { it } from "./it.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-it("returns multiple documents", async ({ client, docs }) => {
+test("returns multiple documents", async () => {
+	const client = createTestClient()
 	const res = await client.getAllByEveryTag([docs.default.tags[0], docs.default2.tags[0]])
 	assert.equal(res.length, 2)
 })
 
-it("can be limited", async ({ client, docs }) => {
+test("can be limited", async () => {
+	const client = createTestClient()
 	const res = await client.getAllByEveryTag([docs.default.tags[0], docs.default2.tags[0]], {
 		limit: 1,
 	})
 	assert.equal(res.length, 1)
 })
 
-it("includes filter", async ({ client, docs }) => {
+test("includes filter", async () => {
+	const client = createTestClient()
 	await client.getAllByEveryTag([docs.default.tags[0], docs.default2.tags[0]])
 	assertLastFetchedContentAPI(client, {
 		q: `[[at(document.tags, ["${docs.default.tags[0]}", "${docs.default2.tags[0]}"])]]`,
 	})
 })
 
-it("uses a default page size", async ({ client, docs }) => {
+test("uses a default page size", async () => {
+	const client = createTestClient()
 	await client.getAllByEveryTag([docs.default.tags[0], docs.default2.tags[0]])
 	assertLastFetchedContentAPI(client, { pageSize: "100" })
 })

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict"
+import { test } from "node:test"
 
 import type { RichTextField } from "@prismicio/client"
 import type { RichTextFunctionSerializer } from "@prismicio/client/richtext"
 import { serialize } from "@prismicio/client/richtext"
-
-import { it } from "./it.ts"
 
 const field: RichTextField = [
 	{
@@ -31,7 +30,7 @@ const serializer: RichTextFunctionSerializer<string> = (type, _node, text, child
 	}
 }
 
-it("converts rich text to a serialized value", async () => {
+test("converts rich text to a serialized value", async () => {
 	const res = serialize(field, serializer)
 	assert.deepEqual(res, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
@@ -39,7 +38,7 @@ it("converts rich text to a serialized value", async () => {
 	])
 })
 
-it("supports Arabic characters correctly", async () => {
+test("supports Arabic characters correctly", async () => {
 	const field: RichTextField = [
 		{
 			type: "paragraph",
@@ -59,7 +58,7 @@ it("supports Arabic characters correctly", async () => {
 	])
 })
 
-it("supports Chinese characters correctly", async () => {
+test("supports Chinese characters correctly", async () => {
 	const field: RichTextField = [
 		{
 			type: "paragraph",
@@ -79,7 +78,7 @@ it("supports Chinese characters correctly", async () => {
 	])
 })
 
-it("supports Korean characters correctly", async () => {
+test("supports Korean characters correctly", async () => {
 	const field: RichTextField = [
 		{
 			type: "paragraph",
@@ -99,7 +98,7 @@ it("supports Korean characters correctly", async () => {
 	])
 })
 
-it("supports emoji characters correctly", async () => {
+test("supports emoji characters correctly", async () => {
 	const field: RichTextField = [
 		{
 			type: "paragraph",
@@ -116,7 +115,7 @@ it("supports emoji characters correctly", async () => {
 	assert.deepEqual(res, ["<p data-foo>🦊 <strong data-bar>🐻</strong></p>", "<p data-foo>🎯</p>"])
 })
 
-it("handles overlapped styling correctly", async () => {
+test("handles overlapped styling correctly", async () => {
 	const field: RichTextField = [
 		// Start
 		{
@@ -154,7 +153,7 @@ it("handles overlapped styling correctly", async () => {
 	])
 })
 
-it("omits nullish serialized values from the result", async () => {
+test("omits nullish serialized values from the result", async () => {
 	const serializer: RichTextFunctionSerializer<string> = (type, _node, text, children) => {
 		if (type === "paragraph") {
 			return `<p data-foo>${children.join("")}</p>`
