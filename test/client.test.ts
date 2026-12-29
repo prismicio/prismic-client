@@ -199,6 +199,25 @@ describe.for(queryCases)("$name", async ({ fn }) => {
 		expect(console.warn).toHaveBeenCalledTimes(1)
 	})
 
+	it("waits before retrying a rate limited request without a retry-after header", async ({
+		expect,
+		client,
+		docs,
+		response,
+	}) => {
+		vi.mocked(client.fetchFn)
+			.mockResolvedValueOnce(new Response(null, { status: 429 }))
+			.mockResolvedValueOnce(response.repository("ref"))
+			.mockResolvedValueOnce(response.search([{ id: "1" }]))
+		vi.useFakeTimers()
+		const start = performance.now()
+		const promise = fn({ client, docs })
+		await vi.runAllTimersAsync()
+		await promise
+		expect(performance.now() - start).toBe(1500)
+		vi.useRealTimers()
+	})
+
 	it("supports fetch options", async ({ expect, client, docs }) => {
 		await fn({ client, docs }, { fetchOptions: { cache: "no-cache" } })
 		expect(client).toHaveLastFetchedContentAPI({}, { cache: "no-cache" })
