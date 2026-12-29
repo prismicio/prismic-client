@@ -70,6 +70,44 @@ it("optimizes queries by removing whitespace", async ({ expect, client, endpoint
 	expect(url).toHaveSearchParam("query", "{_allDocuments{totalCount}}")
 })
 
+it("preserves strings when optimizing queries", async ({ expect, client, endpoint }) => {
+	const input = new URL("/graphql", endpoint)
+	input.searchParams.set(
+		"query",
+		String.raw`{
+  _allDocuments(tags: ["a  { b }", "\"  # c", """
+    "d"  \"""  { e }
+  """]) {
+    totalCount
+  }
+}`,
+	)
+	await client.graphQLFetch(input.toString())
+	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
+	expect(url).toHaveSearchParam(
+		"query",
+		String.raw`{_allDocuments(tags: ["a  { b }", "\"  # c", """
+    "d"  \"""  { e }
+  """]){totalCount}}`,
+	)
+})
+
+it("removes comments when optimizing queries", async ({ expect, client, endpoint }) => {
+	const input = new URL("/graphql", endpoint)
+	input.searchParams.set(
+		"query",
+		`# It's "the" { count }
+{
+  _allDocuments { # All documents
+    totalCount
+  }
+}`,
+	)
+	await client.graphQLFetch(input.toString())
+	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
+	expect(url).toHaveSearchParam("query", "{_allDocuments{ totalCount}}")
+})
+
 it("supports signal", async ({ expect, client }) => {
 	await expect(() =>
 		client.graphQLFetch("https://foo.cdn.prismic.io/graphql", {
