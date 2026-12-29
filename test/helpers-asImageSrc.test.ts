@@ -26,6 +26,22 @@ it("applies given Imgix URL parameters", async ({ expect }) => {
 	expect(res).toHaveSearchParam("sat", "100")
 })
 
+it("converts Imgix URL parameter names and values", async ({ expect }) => {
+	const res = asImageSrc(field, { fpX: 0.5, crop: ["top", "left"] })
+	expect(res).toHaveSearchParam("fp-x", "0.5")
+	expect(res).toHaveSearchParam("crop", "top,left")
+})
+
+it("removes undefined Imgix URL parameters", async ({ expect }) => {
+	const res = asImageSrc({ ...field, url: "https://example.com/a.png?sat=100" }, { sat: undefined })
+	expect(res).toBe("https://example.com/a.png")
+})
+
+it("keeps the Imgix signature last", async ({ expect }) => {
+	const res = asImageSrc({ ...field, url: "https://example.com/a.png?s=foo" }, { sat: 100 })
+	expect(res).toBe("https://example.com/a.png?sat=100&s=foo")
+})
+
 it("returns null for empty image field", async ({ expect }) => {
 	const res = asImageSrc({})
 	expect(res).toBeNull()

@@ -1,8 +1,7 @@
-import type { ImgixURLParams } from "imgix-url-builder"
-import { buildURL } from "imgix-url-builder"
-
-import type { ImageFieldImage } from "../types/value/image"
-import { imageThumbnail as isImageThumbnailFilled } from "./isFilled"
+import { buildImgixURL } from "../lib/buildImgixURL.js"
+import type { ImgixURLParams } from "../lib/imgixURLParams.js"
+import type { ImageFieldImage } from "../types/value/image.js"
+import { imageThumbnail as isImageThumbnailFilled } from "./isFilled.js"
 
 /** The return type of `asImageSrc()`. */
 type AsImageSrcReturnType<Field extends ImageFieldImage | null | undefined> =
@@ -27,7 +26,7 @@ export const asImageSrc = <Field extends ImageFieldImage | null | undefined>(
 	config: ImgixURLParams = {},
 ): AsImageSrcReturnType<Field> => {
 	if (field && isImageThumbnailFilled(field)) {
-		return buildURL(field.url, config) as AsImageSrcReturnType<Field>
+		return buildImgixURL(field.url, config) as AsImageSrcReturnType<Field>
 	} else {
 		return null as AsImageSrcReturnType<Field>
 	}
