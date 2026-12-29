@@ -1,11 +1,11 @@
-import { isInternalURL } from "../lib/isInternalURL"
-import type { FilledContentRelationshipField } from "../types/value/contentRelationship"
-import type { PrismicDocument } from "../types/value/document"
-import type { FilledLinkToWebField, LinkField } from "../types/value/link"
-import type { FilledLinkToMediaField } from "../types/value/linkToMedia"
-import type { AsLinkReturnType, LinkResolverFunction } from "./asLink"
-import { asLink } from "./asLink"
-import { link as isFilledLink } from "./isFilled"
+import { isInternalURL } from "../lib/isInternalURL.js"
+import type { FilledContentRelationshipField } from "../types/value/contentRelationship.js"
+import type { PrismicDocument } from "../types/value/document.js"
+import type { FilledLinkToWebField, LinkField } from "../types/value/link.js"
+import type { FilledLinkToMediaField } from "../types/value/linkToMedia.js"
+import type { AsLinkReturnType, LinkResolverFunction } from "./asLink.js"
+import { asLink } from "./asLink.js"
+import { link as isFilledLink } from "./isFilled.js"
 
 type AsLinkAttrsConfigRelArgs<
 	LinkResolverFunctionReturnType = ReturnType<LinkResolverFunction>,

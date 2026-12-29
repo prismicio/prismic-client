@@ -1,5 +1,5 @@
-import { PrismicError } from "./errors"
-import { PRISMIC_HOSTS } from "./lib/isPrismicHost"
+import { PrismicError } from "./errors.js"
+import { PRISMIC_HOSTS } from "./lib/isPrismicHost.js"
 
 /**
  * Get a Prismic repository's name from its standard Prismic Document API or GraphQL endpoint.

@@ -1,6 +1,6 @@
-import type { CustomTypeModelNestedGroupField } from "./group"
-import type { CustomTypeModelSliceType } from "./sliceZone"
-import type { CustomTypeModelFieldForNestedGroup } from "./types"
+import type { CustomTypeModelNestedGroupField } from "./group.js"
+import type { CustomTypeModelSliceType } from "./sliceZone.js"
+import type { CustomTypeModelFieldForNestedGroup } from "./types.js"
 
 /**
  * A Slice for a custom type.

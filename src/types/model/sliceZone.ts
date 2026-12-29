@@ -1,5 +1,5 @@
-import type { CustomTypeModelLegacySlice, CustomTypeModelSlice } from "./slice"
-import type { CustomTypeModelFieldType } from "./types"
+import type { CustomTypeModelLegacySlice, CustomTypeModelSlice } from "./slice.js"
+import type { CustomTypeModelFieldType } from "./types.js"
 
 /**
  * A Slice Zone custom type field.

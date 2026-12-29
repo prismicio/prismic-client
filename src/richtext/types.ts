@@ -20,8 +20,8 @@ import type {
 	RTSpanNode,
 	RTStrongNode,
 	RichTextNodeTypes,
-} from "../types/value/richText"
-import { RichTextNodeType } from "../types/value/richText"
+} from "../types/value/richText.js"
+import { RichTextNodeType } from "../types/value/richText.js"
 
 // Serializers
 

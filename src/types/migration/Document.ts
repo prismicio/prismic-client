@@ -1,12 +1,12 @@
-import type { FilledContentRelationshipField } from "../value/contentRelationship"
-import type { PrismicDocument, PrismicDocumentWithUID } from "../value/document"
-import type { AnyOEmbed, EmbedField, OEmbedExtra } from "../value/embed"
-import type { FilledImageFieldImage } from "../value/image"
-import type { FilledLinkToMediaField } from "../value/linkToMedia"
-import type { RTImageNode } from "../value/richText"
-import type { SharedSlice } from "../value/sharedSlice"
-import type { MigrationImage, MigrationLinkToMedia, MigrationRTImageNode } from "./Asset"
-import type { MigrationContentRelationship } from "./ContentRelationship"
+import type { FilledContentRelationshipField } from "../value/contentRelationship.js"
+import type { PrismicDocument, PrismicDocumentWithUID } from "../value/document.js"
+import type { AnyOEmbed, EmbedField, OEmbedExtra } from "../value/embed.js"
+import type { FilledImageFieldImage } from "../value/image.js"
+import type { FilledLinkToMediaField } from "../value/linkToMedia.js"
+import type { RTImageNode } from "../value/richText.js"
+import type { SharedSlice } from "../value/sharedSlice.js"
+import type { MigrationImage, MigrationLinkToMedia, MigrationRTImageNode } from "./Asset.js"
+import type { MigrationContentRelationship } from "./ContentRelationship.js"
 
 /**
  * A utility type that extends any fields in a record with their migration fields equivalent.

@@ -1,4 +1,4 @@
-import type { CustomTypeModelRichTextSingleField } from "./richText"
+import type { CustomTypeModelRichTextSingleField } from "./richText.js"
 
 /**
  * A title custom type field.

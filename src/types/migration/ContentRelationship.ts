@@ -2,9 +2,9 @@ import type {
 	ContentRelationshipField,
 	EmptyContentRelationshipField,
 	FilledContentRelationshipField,
-} from "../value/contentRelationship"
-import type { PrismicDocument } from "../value/document"
-import type { PrismicMigrationDocument } from "./Document"
+} from "../value/contentRelationship.js"
+import type { PrismicDocument } from "../value/document.js"
+import type { PrismicMigrationDocument } from "./Document.js"
 
 type ValueOrThunk<T> = T | (() => Promise<T> | T)
 

@@ -1,5 +1,5 @@
-import { PrismicError } from "../errors"
-import type { CreateAssetParams } from "../WriteClient"
+import { PrismicError } from "../errors.js"
+import type { CreateAssetParams } from "../WriteClient.js"
 
 /** Max length for asset notes accepted by the API. */
 const ASSET_NOTES_MAX_LENGTH = 500

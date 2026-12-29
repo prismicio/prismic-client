@@ -5,15 +5,15 @@ import {
 	serializePreFormatted,
 	serializeSpan,
 	serializeStandardTag,
-} from "../lib/serializerHelpers"
+} from "../lib/serializerHelpers.js"
 import type {
 	RichTextFunctionSerializer,
 	RichTextMapSerializer,
 	RichTextMapSerializerFunction,
-} from "../richtext"
-import { composeSerializers, serialize, wrapMapSerializer } from "../richtext"
-import type { RichTextField } from "../types/value/richText"
-import type { LinkResolverFunction } from "./asLink"
+} from "../richtext/index.js"
+import { composeSerializers, serialize, wrapMapSerializer } from "../richtext/index.js"
+import type { RichTextField } from "../types/value/richText.js"
+import type { LinkResolverFunction } from "./asLink.js"
 
 /**
  * Serializes a node from a rich text field with a function to HTML.

@@ -1,4 +1,4 @@
-import type { Ref } from "./ref"
+import type { Ref } from "./ref.js"
 
 /**
  * Metadata for a Release.

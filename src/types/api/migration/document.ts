@@ -1,4 +1,4 @@
-import type { PrismicDocument, PrismicDocumentWithUID } from "../../value/document"
+import type { PrismicDocument, PrismicDocumentWithUID } from "../../value/document.js"
 
 /**
  * An object representing the parameters required when creating a document through the Migration

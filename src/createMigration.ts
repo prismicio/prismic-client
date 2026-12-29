@@ -1,5 +1,5 @@
-import { Migration } from "./Migration"
-import type { PrismicDocument } from "./types/value/document"
+import { Migration } from "./Migration.js"
+import type { PrismicDocument } from "./types/value/document.js"
 
 /** Type definitions for the `createMigration()` function. May be augmented by third-party libraries. */
 export interface CreateMigration {

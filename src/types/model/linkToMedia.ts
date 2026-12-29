@@ -1,5 +1,5 @@
-import type { CustomTypeModelLinkSelectType } from "./link"
-import type { CustomTypeModelFieldType } from "./types"
+import type { CustomTypeModelLinkSelectType } from "./link.js"
+import type { CustomTypeModelFieldType } from "./types.js"
 
 /**
  * A link to media custom type field.

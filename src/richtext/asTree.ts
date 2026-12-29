@@ -6,9 +6,9 @@ import type {
 	RTNode,
 	RTOListItemNode,
 	RTTextNode,
-} from "../types/value/richText"
-import { RichTextNodeType } from "../types/value/richText"
-import type { Tree, TreeNode } from "./types"
+} from "../types/value/richText.js"
+import { RichTextNodeType } from "../types/value/richText.js"
+import type { Tree, TreeNode } from "./types.js"
 
 const uuid = (): string => {
 	return (++uuid.i).toString()

@@ -1,7 +1,7 @@
 import type {
 	CustomTypeModelFieldForNestedGroup,
 	CustomTypeModelFieldForSlicePrimary,
-} from "./types"
+} from "./types.js"
 
 /**
  * A shared Slice variation.

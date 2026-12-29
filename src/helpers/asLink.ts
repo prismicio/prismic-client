@@ -1,9 +1,9 @@
-import type { FilledContentRelationshipField } from "../types/value/contentRelationship"
-import type { PrismicDocument } from "../types/value/document"
-import type { FilledLinkToWebField, LinkField } from "../types/value/link"
-import { LinkType } from "../types/value/link"
-import type { FilledLinkToMediaField } from "../types/value/linkToMedia"
-import { documentToLinkField } from "./documentToLinkField"
+import type { FilledContentRelationshipField } from "../types/value/contentRelationship.js"
+import type { PrismicDocument } from "../types/value/document.js"
+import type { FilledLinkToWebField, LinkField } from "../types/value/link.js"
+import { LinkType } from "../types/value/link.js"
+import type { FilledLinkToMediaField } from "../types/value/linkToMedia.js"
+import { documentToLinkField } from "./documentToLinkField.js"
 
 /**
  * Resolves a link to a Prismic page to a URL.

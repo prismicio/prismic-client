@@ -1,6 +1,6 @@
-import type { ClientConfig } from "./Client"
-import { Client } from "./Client"
-import type { PrismicDocument } from "./types/value/document"
+import type { ClientConfig } from "./Client.js"
+import { Client } from "./Client.js"
+import type { PrismicDocument } from "./types/value/document.js"
 
 /** Type definitions for the `createClient()` function. May be augmented by third-party libraries. */
 export interface CreateClient {

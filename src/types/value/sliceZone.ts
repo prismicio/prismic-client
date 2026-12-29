@@ -1,6 +1,6 @@
-import type { SharedSlice } from "./sharedSlice"
-import type { Slice } from "./slice"
-import type { FieldState } from "./types"
+import type { SharedSlice } from "./sharedSlice.js"
+import type { Slice } from "./slice.js"
+import type { FieldState } from "./types.js"
 
 /**
  * Prismic Slices are sections of your website. Prismic documents contain a dynamic "Slice Zone"

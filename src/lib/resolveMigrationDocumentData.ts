@@ -1,25 +1,25 @@
-import * as isFilled from "../helpers/isFilled"
-import type { Migration } from "../Migration"
-import type { MigrationLinkToMediaField } from "../types/migration/Asset"
+import * as isFilled from "../helpers/isFilled.js"
+import type { Migration } from "../Migration.js"
+import type { MigrationLinkToMediaField } from "../types/migration/Asset.js"
 import {
 	type MigrationImage,
 	type MigrationLinkToMedia,
 	type MigrationRTImageNode,
 	PrismicMigrationAsset,
-} from "../types/migration/Asset"
+} from "../types/migration/Asset.js"
 import type {
 	MigrationContentRelationship,
 	MigrationContentRelationshipField,
-} from "../types/migration/ContentRelationship"
-import { PrismicMigrationDocument } from "../types/migration/Document"
-import type { MaybeLink } from "../types/migration/Link"
-import type { FilledImageFieldImage } from "../types/value/image"
-import type { LinkField, OptionalLinkProperties } from "../types/value/link"
-import { LinkType } from "../types/value/link"
-import type { RTImageNode } from "../types/value/richText"
-import { RichTextNodeType } from "../types/value/richText"
-import { getOptionalLinkProperties } from "./getOptionalLinkProperties"
-import * as isMigration from "./isMigrationValue"
+} from "../types/migration/ContentRelationship.js"
+import { PrismicMigrationDocument } from "../types/migration/Document.js"
+import type { MaybeLink } from "../types/migration/Link.js"
+import type { FilledImageFieldImage } from "../types/value/image.js"
+import type { LinkField, OptionalLinkProperties } from "../types/value/link.js"
+import { LinkType } from "../types/value/link.js"
+import type { RTImageNode } from "../types/value/richText.js"
+import { RichTextNodeType } from "../types/value/richText.js"
+import { getOptionalLinkProperties } from "./getOptionalLinkProperties.js"
+import * as isMigration from "./isMigrationValue.js"
 
 /**
  * Resolves a migration content relationship to a content relationship field.
