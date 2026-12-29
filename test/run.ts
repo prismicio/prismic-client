@@ -1,8 +1,9 @@
 // Runs the tests with new Prismic repositories. Once Node.js 22 support ends,
 // `--test-global-setup` can replace this file.
-import { spawn } from "node:child_process"
-import { once } from "node:events"
 import process from "node:process"
+import { pipeline } from "node:stream/promises"
+import { run } from "node:test"
+import { spec } from "node:test/reporters"
 
 import { Repository } from "./prismic.ts"
 import { createContext } from "./setup.ts"
@@ -14,18 +15,26 @@ if (!process.env.E2E_PRISMIC_EMAIL || !process.env.E2E_PRISMIC_PASSWORD) {
 }
 
 const names = process.argv.slice(2)
-const files = names.length > 0 ? names.map((name) => `test/*${name}*.test.ts`) : ["test/*.test.ts"]
+const globPatterns =
+	names.length > 0 ? names.map((name) => `test/*${name}*.test.ts`) : ["test/*.test.ts"]
 
-// An interrupted run continues to the deletion.
-process.on("SIGINT", () => {})
+// An interrupted run stops the tests and continues to the deletion.
+const interruption = new AbortController()
+process.on("SIGINT", () => interruption.abort())
 
 const repositories = [new Repository(), new Repository()] as const
 try {
 	process.env.TEST_CONTEXT = JSON.stringify(await createContext(...repositories))
-	const options = ["--test", "--test-reporter=spec", "--test-timeout=600000"]
-	const tests = spawn(process.execPath, [...options, ...files], { stdio: "inherit" })
-	const [code] = await once(tests, "exit")
-	process.exitCode = code ?? 1
+	const tests = run({
+		globPatterns,
+		concurrency: true,
+		timeout: 600_000,
+		signal: interruption.signal,
+	})
+	tests.on("test:fail", () => {
+		process.exitCode = 1
+	})
+	await pipeline(tests, new spec(), process.stdout, { end: false })
 } finally {
 	await Promise.all(
 		repositories.map((repository) =>
