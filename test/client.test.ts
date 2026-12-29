@@ -199,6 +199,24 @@ for (const { name, fn } of queryCases) {
 			assert.equal(warn.mock.calls.length, 1)
 		})
 
+		test("waits before retrying a rate limited request without a retry-after header", async (t) => {
+			const client = createTestClient()
+			const { setTimeout } = globalThis
+			const timeout = t.mock.method(
+				globalThis,
+				"setTimeout",
+				(fn: () => void, ms: number, ...args: []) => setTimeout(fn, ms === 1500 ? 0 : ms, ...args),
+			)
+			queueResponses(
+				client,
+				async () => new Response(null, { status: 429 }),
+				async () => response.repository("ref"),
+				async () => response.search([{ id: "1" }]),
+			)
+			await fn({ client, docs })
+			assert.ok(timeout.mock.calls.some((call) => call.arguments[1] === 1500))
+		})
+
 		test("supports fetch options", async () => {
 			const client = createTestClient()
 			await fn({ client, docs }, { fetchOptions: { cache: "no-cache" } })
