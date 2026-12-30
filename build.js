@@ -11,3 +11,10 @@ execSync(`${tsc} --module commonjs --moduleResolution bundler --outDir dist/cjs`
 	stdio: "inherit",
 })
 writeFileSync("dist/cjs/package.json", `{ "type": "commonjs" }\n`)
+for (const entry of ["dist/cjs/index.js", "dist/cjs/richtext/index.js"]) {
+	const code = readFileSync(entry, "utf8")
+	writeFileSync(
+		entry,
+		code.replace('Object.defineProperty(exports, "__esModule", { value: true });', ""),
+	)
+}

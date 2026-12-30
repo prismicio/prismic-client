@@ -12,11 +12,19 @@ const require = createRequire(import.meta.url)
 test("has the same exports as the ES modules build", () => {
 	const types = (module: object) =>
 		Object.entries(module)
-			.filter(([name]) => name !== "__esModule")
 			.map(([name, value]) => `${name}: ${typeof value}`)
 			.sort()
 	assert.deepEqual(types(require("@prismicio/client")), types(esm))
 	assert.deepEqual(types(require("@prismicio/client/richtext")), types(esmRichtext))
+})
+
+test("loads through the main field", () => {
+	assert.equal(require(".."), require("@prismicio/client"))
+})
+
+test("works with default imports from compiled CommonJS", () => {
+	assert.equal(require("@prismicio/client").__esModule, undefined)
+	assert.equal(require("@prismicio/client/richtext").__esModule, undefined)
 })
 
 test("fetches documents", async () => {

@@ -40,7 +40,8 @@ const predicate = filter
 export { filter, predicate }
 
 // A collection of well-known cookie names shared between Prismic libraries and systems.
-export * as cookie from "./cookie.js"
+import * as cookie from "./cookie.js"
+export { cookie }
 
 // General types used to query content from Prismic. These are made public to allow users to better type their projects.
 export type { CreateClient } from "./createClient.js"
@@ -64,7 +65,8 @@ export { asHTML } from "./helpers/asHTML.js"
 export { asImageSrc } from "./helpers/asImageSrc.js"
 export { asImageWidthSrcSet } from "./helpers/asImageWidthSrcSet.js"
 export { asImagePixelDensitySrcSet } from "./helpers/asImagePixelDensitySrcSet.js"
-export * as isFilled from "./helpers/isFilled.js"
+import * as isFilled from "./helpers/isFilled.js"
+export { isFilled }
 
 /** @deprecated Renamed to `mapSliceZone` */
 const unstable_mapSliceZone = mapSliceZone
