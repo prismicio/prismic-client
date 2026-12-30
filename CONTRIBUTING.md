@@ -23,15 +23,12 @@ The following setup is required to work on this project:
 
 `@prismicio/client` exports public-facing types for Prismic models and REST API V2 responses. They will likely need to be modified when models are changed.
 
-- Model types are written in `src/types/model`. Each field type (e.g. key text) or composite field type (e.g. shared slice) has its own file.
-- REST API V2 types are written in `src/types/value`. Each field type (e.g. key text) or composite field type (e.g. shared slice) has its own file.
-- Repository API values, like `/api/v2` and ref values, are written in `src/types/api`. These files generally do not need to be edited for model changes.
-- Webhook API values are written in `src/types/webhook`. These files generally do not need to be edited for model changes.
+- Content, model, API response, and webhook types are written in `src/types.ts`. Migration types are written in `src/Migration.ts`.
 
 #### Content helpers
 
 - `@prismicio/client` provides helpers for manipulating Prismic content. For example, `asDate` converts a date field to a JavaScript `Date` instance.
-- Helpers are located in `src/helpers` with one file per helper. Find helpers that are affected by your model changes and update them accordingly.
+- Most helpers are written in `src/helpers.ts`. `isFilled`, `asText`, and `asHTML` have their own files. Find helpers that are affected by your model changes and update them accordingly.
 - If your model changes require a new helper, add it to the library. In general, wait for usage patterns to emerge from users before adding helpers. You don’t want to write helpers that no one will use.
 
 #### Tests
