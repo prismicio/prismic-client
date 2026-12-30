@@ -58,7 +58,7 @@ const fieldWithThumbnails: ImageField<"foo" | "bar"> = {
 	},
 }
 
-test("returns a srcset with default widths", async () => {
+test("returns a srcset with default widths", () => {
 	const res = asImageWidthSrcSet(field)
 	assert.deepEqual(res, {
 		src: field.url,
@@ -71,7 +71,7 @@ test("returns a srcset with default widths", async () => {
 	})
 })
 
-test("supports custom widths", async () => {
+test("supports custom widths", () => {
 	const res = asImageWidthSrcSet(field, { widths: [400, 800, 1600] })
 	assert.deepEqual(res, {
 		src: field.url,
@@ -82,7 +82,7 @@ test("supports custom widths", async () => {
 	})
 })
 
-test("supports imgix params", async () => {
+test("supports imgix params", () => {
 	const res = asImageWidthSrcSet(field, { sat: 100 })
 	assert.equal(new URL(res.src).searchParams.get("sat"), "100")
 	res.srcset.split(", ").forEach((src) => {
@@ -90,7 +90,20 @@ test("supports imgix params", async () => {
 	})
 })
 
-test("uses responsive views when widths is thumbnails", async () => {
+test("supports imgix params with thumbnails", () => {
+	const res = asImageWidthSrcSet(fieldWithThumbnails, { widths: "thumbnails", sat: 100 })
+	const srcs = res.srcset.split(", ")
+	assert.equal(srcs.length, 3)
+	for (const src of [res.src, ...srcs]) assert.equal(new URL(src).searchParams.get("sat"), "100")
+})
+
+test("supports a single thumbnail", () => {
+	const { bar: _bar, ...field } = fieldWithThumbnails
+	const res = asImageWidthSrcSet(field, { widths: "thumbnails" })
+	assert.equal(res!.srcset, `${field.url}&width=1000 1000w, ${field.foo.url}&width=500 500w`)
+})
+
+test("uses responsive views when widths is thumbnails", () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, { widths: "thumbnails" })
 	assert.deepEqual(res, {
 		src: fieldWithThumbnails.url,
@@ -101,7 +114,7 @@ test("uses responsive views when widths is thumbnails", async () => {
 	})
 })
 
-test("uses default widths when widths is thumbnails but field has no responsive views", async () => {
+test("uses default widths when widths is thumbnails but field has no responsive views", () => {
 	const res = asImageWidthSrcSet(field, { widths: "thumbnails" })
 	assert.deepEqual(res, {
 		src: field.url,
@@ -114,7 +127,7 @@ test("uses default widths when widths is thumbnails but field has no responsive 
 	})
 })
 
-test("ignores responsive views when custom widths are provided", async () => {
+test("ignores responsive views when custom widths are provided", () => {
 	const res = asImageWidthSrcSet(fieldWithThumbnails, {
 		widths: [400, 800, 1600],
 	})
@@ -127,17 +140,9 @@ test("ignores responsive views when custom widths are provided", async () => {
 	})
 })
 
-test("returns null for empty image field", async () => {
+test("returns null for empty image field", () => {
 	const res = asImageWidthSrcSet({})
 	assert.equal(res, null)
-})
-
-test("returns null for null input", async () => {
-	const res = asImageWidthSrcSet(null)
-	assert.equal(res, null)
-})
-
-test("returns null for undefined input", async () => {
-	const res = asImageWidthSrcSet(undefined)
-	assert.equal(res, null)
+	assert.equal(asImageWidthSrcSet(null), null)
+	assert.equal(asImageWidthSrcSet(undefined), null)
 })

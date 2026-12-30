@@ -1,9 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { NotFoundError } from "@prismicio/client"
-
-import { createTestClient, getSearches, queueResponses, response } from "./utils.ts"
+import { createTestClient, getSearches } from "./utils.ts"
 
 test("returns single document", async () => {
 	const client = createTestClient()
@@ -25,15 +23,17 @@ test("allows overriding default pageSize param", async () => {
 	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "2")
 })
 
-test("throws if no document is returned", async () => {
-	const client = createTestClient()
-	queueResponses(client, fetch, async () => response.search([]))
-	await assert.rejects(async () => client.getFirst(), NotFoundError)
-})
-
 test("does not include filters by default", async () => {
 	const client = createTestClient()
 	await client.getFirst()
 	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
 	assert.equal(new URL(url).searchParams.has("q"), false)
+})
+
+test("does not change the default page size when given a page", async () => {
+	const client = createTestClient()
+	await client.getFirst({ page: 1 })
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assert.equal(new URL(url).searchParams.get("page"), "1")
+	assert.equal(new URL(url).searchParams.has("pageSize"), false)
 })

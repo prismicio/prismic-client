@@ -1,9 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { ForbiddenError, RepositoryNotFoundError } from "@prismicio/client"
+import { ForbiddenError, NotFoundError, RepositoryNotFoundError } from "@prismicio/client"
 
-import { accessToken, createTestClient, getRepositoryRequests, queueResponses } from "./utils.ts"
+import {
+	accessToken,
+	createTestClient,
+	endpoint,
+	getRepositoryRequests,
+	mockResponses,
+} from "./utils.ts"
 
 test("returns repository metadata", async () => {
 	const client = createTestClient()
@@ -19,28 +25,21 @@ test("supports an explicit access token", async () => {
 
 test("throws ForbiddenError on 401", async () => {
 	const client = createTestClient()
-	queueResponses(client, async () => Response.json({}, { status: 401 }))
-	await assert.rejects(async () => client.getRepository(), ForbiddenError)
+	const response = { message: "invalid token" }
+	mockResponses(client, { repository: Response.json(response, { status: 401 }) })
+	const res = await client.getRepository().catch((error) => error)
+	assert.ok(res instanceof ForbiddenError)
+	assert.equal(res.message, "invalid token")
+	assert.equal(res.url, endpoint)
+	assert.deepEqual(res.response, response)
 })
 
 test("throws RepositoryNotFoundError on 404", async () => {
 	const client = createTestClient()
-	queueResponses(client, async () => Response.json({}, { status: 404 }))
-	await assert.rejects(async () => client.getRepository(), RepositoryNotFoundError)
-})
-
-test("shares concurrent equivalent network requests", async () => {
-	const client = createTestClient()
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.getRepository(),
-		client.getRepository(),
-		client.getRepository({ signal: controller1.signal }),
-		client.getRepository({ signal: controller1.signal }),
-		client.getRepository({ signal: controller2.signal }),
-		client.getRepository({ signal: controller2.signal }),
-	])
-	await client.getRepository()
-	assert.equal(getRepositoryRequests(client).length, 3)
+	mockResponses(client, { repository: Response.json({}, { status: 404 }) })
+	const res = await client.getRepository().catch((error) => error)
+	assert.ok(res instanceof RepositoryNotFoundError)
+	assert.ok(res instanceof NotFoundError)
+	assert.ok(res.message.includes(endpoint))
+	assert.equal(res.url, endpoint)
 })

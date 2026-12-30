@@ -30,7 +30,7 @@ const serializer: RichTextFunctionSerializer<string> = (type, _node, text, child
 	}
 }
 
-test("converts rich text to a serialized value", async () => {
+test("converts rich text to a serialized value", () => {
 	const res = serialize(field, serializer)
 	assert.deepEqual(res, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
@@ -38,84 +38,29 @@ test("converts rich text to a serialized value", async () => {
 	])
 })
 
-test("supports Arabic characters correctly", async () => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "لوريم إيبسوم",
-			spans: [{ start: 6, end: 11, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "دولور",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	assert.deepEqual(res, [
-		"<p data-foo>لوريم <strong data-bar>إيبسو</strong>م</p>",
-		"<p data-foo>دولور</p>",
-	])
-})
+for (const { name, start, strong } of [
+	{ name: "emoji", start: "🦊 ", strong: "🐻" },
+	{ name: "Arabic", start: "لوريم ", strong: "إيبسوم" },
+	{ name: "Chinese", start: "测试 ", strong: "文本" },
+	{ name: "Korean", start: "테스트 ", strong: "텍스트" },
+]) {
+	test(`supports ${name} characters`, () => {
+		const text = start + strong
+		const res = serialize(
+			[
+				{
+					type: "paragraph",
+					text,
+					spans: [{ start: start.length, end: text.length, type: "strong" }],
+				},
+			],
+			serializer,
+		)
+		assert.deepEqual(res, [`<p data-foo>${start}<strong data-bar>${strong}</strong></p>`])
+	})
+}
 
-test("supports Chinese characters correctly", async () => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "测试 文本",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "示例",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	assert.deepEqual(res, [
-		"<p data-foo>测试 <strong data-bar>文本</strong></p>",
-		"<p data-foo>示例</p>",
-	])
-})
-
-test("supports Korean characters correctly", async () => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "테스트 텍스트",
-			spans: [{ start: 4, end: 8, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "예시",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	assert.deepEqual(res, [
-		"<p data-foo>테스트 <strong data-bar>텍스트</strong></p>",
-		"<p data-foo>예시</p>",
-	])
-})
-
-test("supports emoji characters correctly", async () => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "🦊 🐻",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "🎯",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	assert.deepEqual(res, ["<p data-foo>🦊 <strong data-bar>🐻</strong></p>", "<p data-foo>🎯</p>"])
-})
-
-test("handles overlapped styling correctly", async () => {
+test("handles overlapped styling correctly", () => {
 	const field: RichTextField = [
 		// Start
 		{
@@ -153,7 +98,47 @@ test("handles overlapped styling correctly", async () => {
 	])
 })
 
-test("omits nullish serialized values from the result", async () => {
+test("handles nested styling", () => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefghij",
+				spans: [
+					{ start: 1, end: 9, type: "strong" },
+					{ start: 2, end: 4, type: "em" },
+					{ start: 6, end: 8, type: "em" },
+				],
+			},
+		],
+		serializer,
+	)
+	assert.deepEqual(res, [
+		"<p data-foo>a<strong data-bar>b<em data-baz>cd</em>ef<em data-baz>gh</em>i</strong>j</p>",
+	])
+})
+
+test("splits partly overlapped styling", () => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefgh",
+				spans: [
+					{ start: 0, end: 4, type: "strong" },
+					{ start: 2, end: 6, type: "em" },
+					{ start: 6, end: 8, type: "strong" },
+				],
+			},
+		],
+		serializer,
+	)
+	assert.deepEqual(res, [
+		"<p data-foo><strong data-bar>ab<em data-baz>cd</em></strong><em data-baz>ef</em><strong data-bar>gh</strong></p>",
+	])
+})
+
+test("omits nullish serialized values from the result", () => {
 	const serializer: RichTextFunctionSerializer<string> = (type, _node, text, children) => {
 		if (type === "paragraph") {
 			return `<p data-foo>${children.join("")}</p>`

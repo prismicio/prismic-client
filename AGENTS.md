@@ -5,6 +5,7 @@
 - Avoid comments. Add one only when the code can't explain a non-obvious why. Never describe what the code does, what changed, or how it used to work.
 - Test against a real Prismic repository with the helpers in `test/utils.ts`, not a mocked backend. These tests need `E2E_PRISMIC_EMAIL` and `E2E_PRISMIC_PASSWORD`.
 - Assert what a user would see, not the calls made to get there. A refactor should pass without editing tests.
+- Keep one test file per public function or method, such as `test/client-getByType.test.ts`. Test behavior that client methods share in `test/client.test.ts`, on every public method that has it, even if they share code. Test caching and request sharing once, because they belong to the client.
 - Write unit tests only for edge cases end-to-end tests can't reach.
 - PRs are squash-merged and Release Please builds the changelog from the PR title. Use a Conventional Commits PR title.
 - In the PR description, explain why the change is needed: the goal or context the code can't show. Don't summarize the diff; reviewers can read it.

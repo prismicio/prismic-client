@@ -101,6 +101,5 @@ type KnownImgixURLParams = {
  * @see imgix URL parameters reference: {@link https://docs.imgix.com/apis/rendering}
  */
 export type ImgixURLParams = KnownImgixURLParams & {
-	// `string & {}` keeps the common parameter names in `keyof`. Plain `string` would absorb them.
 	[Param in string & {}]?: string | number | boolean | (string | number)[]
 }

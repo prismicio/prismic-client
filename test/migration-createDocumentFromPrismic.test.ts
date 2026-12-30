@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
-import { describe, test } from "node:test"
+import { test } from "node:test"
 
 import type { ImageField, LinkToMediaField } from "@prismicio/client"
 import { PrismicMigrationDocument, createMigration } from "@prismicio/client"
 
-import { docs } from "./utils.ts"
+import { docs, mockMigrate } from "./utils.ts"
 
 const image: ImageField = {
 	id: "foo",
@@ -26,13 +26,12 @@ const linkToMedia: LinkToMediaField = {
 	width: undefined,
 }
 
-test("returns a migration document from an existing Prismic document", async () => {
+test("returns a migration document from an existing Prismic document", () => {
 	const migration = createMigration()
 	const { type, uid, lang, tags, data } = docs.default
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
 	assert.ok(res instanceof PrismicMigrationDocument)
-	assert.partialDeepStrictEqual(res.document, { type, uid, lang, data })
-	assert.deepEqual(res.document.tags, tags)
+	assert.partialDeepStrictEqual(res.document, { type, uid, lang, tags, data })
 	assert.equal(res.originalPrismicDocument, docs.default)
 	assert.equal(res.title, "title")
 })
@@ -40,10 +39,10 @@ test("returns a migration document from an existing Prismic document", async () 
 test("adds a Prismic document to the migration", async () => {
 	const migration = createMigration()
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
-	assert.ok(migration._documents.includes(res))
+	assert.deepEqual((await mockMigrate(migration)).documents, [res])
 })
 
-for (const { name, ...testCase } of [
+for (const { name, id, field, expectedConfig } of [
 	{
 		name: "image",
 		field: image,
@@ -139,60 +138,26 @@ for (const { name, ...testCase } of [
 		},
 	},
 ]) {
-	const { id, field, expectedConfig } = testCase
-	describe(name, () => {
-		test("extracts assets from regular fields", async () => {
+	test(`extracts assets from ${name}`, async () => {
+		const locations = [
+			{ field },
+			{ group: [{ field }] },
+			{
+				slices: [
+					{ id: "id", slice_type: "type", slice_label: null, primary: { field }, items: [] },
+				],
+			},
+			{
+				slices: [
+					{ id: "id", slice_type: "type", slice_label: null, primary: {}, items: [{ field }] },
+				],
+			},
+		]
+		for (const data of locations) {
 			const migration = createMigration()
-			const document = { ...docs.default, data: { field } }
-			migration.createDocumentFromPrismic(document, "title")
-			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
-		})
-
-		test("extracts assets from group fields", async () => {
-			const migration = createMigration()
-			const document = { ...docs.default, data: { group: [{ field }] } }
-			migration.createDocumentFromPrismic(document, "title")
-			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
-		})
-
-		test("extracts assets from slice primary fields", async () => {
-			const migration = createMigration()
-			const document = {
-				...docs.default,
-				data: {
-					slices: [
-						{
-							id: "id",
-							slice_type: "slice_type",
-							slice_label: "slice_label",
-							primary: { field },
-							items: [],
-						},
-					],
-				},
-			}
-			migration.createDocumentFromPrismic(document, "title")
-			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
-		})
-
-		test("extracts assets from slice items", async () => {
-			const migration = createMigration()
-			const document = {
-				...docs.default,
-				data: {
-					slices: [
-						{
-							id: "id",
-							slice_type: "slice_type",
-							slice_label: "slice_label",
-							primary: {},
-							items: [{ field }],
-						},
-					],
-				},
-			}
-			migration.createDocumentFromPrismic(document, "title")
-			assert.deepEqual(migration._assets.get(id)?.config, expectedConfig)
-		})
+			migration.createDocumentFromPrismic({ ...docs.default, data }, "title")
+			const { assets } = await mockMigrate(migration)
+			assert.deepEqual(assets.find((asset) => asset.config.id === id)?.config, expectedConfig)
+		}
 	})
 }

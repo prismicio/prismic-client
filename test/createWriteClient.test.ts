@@ -5,26 +5,30 @@ import { WriteClient, createWriteClient } from "@prismicio/client"
 
 import { writeToken } from "./utils.ts"
 
-test("returns a WriteClient", async () => {
+test("returns a WriteClient", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
 	const res = createWriteClient("example", { writeToken })
 	assert.ok(res instanceof WriteClient)
+	assert.equal(warn.mock.callCount(), 0)
 })
 
-test("accepts a repository name", async () => {
+test("accepts a repository name", () => {
 	const res = createWriteClient("example", { writeToken })
 	assert.equal(res.repositoryName, "example")
 	assert.equal(res.documentAPIEndpoint, "https://example.cdn.prismic.io/api/v2")
 })
 
-test("warns if running in a browser-like environment", async (t) => {
+test("warns if running in a browser-like environment", (t) => {
 	const warn = t.mock.method(console, "warn", () => {})
 	Object.assign(globalThis, { window: {} })
 	t.after(() => Reflect.deleteProperty(globalThis, "window"))
 	createWriteClient("example", { writeToken })
-	assert.match(warn.mock.calls[0].arguments[0], /avoid-write-client-in-browser/i)
+	assert.ok(
+		warn.mock.calls.some((call) => /avoid-write-client-in-browser/i.test(call.arguments[0])),
+	)
 })
 
-test("supports custom document api endpoint", async () => {
+test("supports custom document api endpoint", () => {
 	const res = createWriteClient("example", {
 		writeToken,
 		documentAPIEndpoint: "https://example.com",
@@ -32,7 +36,7 @@ test("supports custom document api endpoint", async () => {
 	assert.equal(res.documentAPIEndpoint, "https://example.com")
 })
 
-test("supports custom asset api endpoint", async () => {
+test("supports custom asset api endpoint", () => {
 	const res = createWriteClient("example", {
 		writeToken,
 		assetAPIEndpoint: "https://example.com",
@@ -40,7 +44,7 @@ test("supports custom asset api endpoint", async () => {
 	assert.equal(res.assetAPIEndpoint, "https://example.com/")
 })
 
-test("supports custom migration api endpoint", async () => {
+test("supports custom migration api endpoint", () => {
 	const res = createWriteClient("example", {
 		writeToken,
 		migrationAPIEndpoint: "https://example.com",
@@ -48,7 +52,7 @@ test("supports custom migration api endpoint", async () => {
 	assert.equal(res.migrationAPIEndpoint, "https://example.com/")
 })
 
-test("uses the host for the asset and migration api endpoints", async () => {
+test("uses the host for the asset and migration api endpoints", () => {
 	const res = createWriteClient("example", { writeToken, host: "eu.prismic.io" })
 	assert.equal(res.assetAPIEndpoint, "https://asset-api.eu.prismic.io/")
 	assert.equal(res.migrationAPIEndpoint, "https://migration.eu.prismic.io/")
@@ -59,7 +63,7 @@ test("uses the host for the asset and migration api endpoints", async () => {
 	assert.equal(res.migrationAPIEndpoint, "http://migration.wroom.test/")
 })
 
-test("uses prismic.io for the asset and migration api endpoints by default", async () => {
+test("uses prismic.io for the asset and migration api endpoints by default", () => {
 	const res = createWriteClient("example", { writeToken })
 	assert.equal(res.assetAPIEndpoint, "https://asset-api.prismic.io/")
 	assert.equal(res.migrationAPIEndpoint, "https://migration.prismic.io/")

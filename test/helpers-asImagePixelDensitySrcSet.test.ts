@@ -18,7 +18,7 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-test("returns a srcset with default pixel densities", async () => {
+test("returns a srcset with default pixel densities", () => {
 	const res = asImagePixelDensitySrcSet(field)
 	assert.deepEqual(res, {
 		src: field.url,
@@ -26,7 +26,7 @@ test("returns a srcset with default pixel densities", async () => {
 	})
 })
 
-test("supports custom pixel densities", async () => {
+test("supports custom pixel densities", () => {
 	const res = asImagePixelDensitySrcSet(field, {
 		pixelDensities: [2, 4, 6],
 	})
@@ -36,7 +36,7 @@ test("supports custom pixel densities", async () => {
 	})
 })
 
-test("supports imgix params", async () => {
+test("supports imgix params", () => {
 	const res = asImagePixelDensitySrcSet(field, { sat: 100 })
 	assert.equal(new URL(res.src).searchParams.get("sat"), "100")
 	res.srcset.split(", ").forEach((src) => {
@@ -44,17 +44,9 @@ test("supports imgix params", async () => {
 	})
 })
 
-test("returns null for empty image field", async () => {
+test("returns null for empty image field", () => {
 	const res = asImagePixelDensitySrcSet({})
 	assert.equal(res, null)
-})
-
-test("returns null for null input", async () => {
-	const res = asImagePixelDensitySrcSet(null)
-	assert.equal(res, null)
-})
-
-test("returns null for undefined input", async () => {
-	const res = asImagePixelDensitySrcSet(undefined)
-	assert.equal(res, null)
+	assert.equal(asImagePixelDensitySrcSet(null), null)
+	assert.equal(asImagePixelDensitySrcSet(undefined), null)
 })

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createTestClient, docs, getRepositoryRequests, getSearches, masterRef } from "./utils.ts"
+import { createTestClient, docs, getSearches } from "./utils.ts"
 
 test("resolves a preview URL in the browser", async (t) => {
 	const client = createTestClient()
@@ -59,6 +59,45 @@ test("supports an explicit document ID and token", async () => {
 	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
+test("prefers an explicit document ID and token", async (t) => {
+	const client = createTestClient()
+	const args = { documentID: docs.default.id, previewToken: "abc", defaultURL: "/failed" }
+	const query = { documentId: docs.default2.id, token: "def" }
+	const search = `?${new URLSearchParams(query)}`
+	client.enableAutoPreviewsFromReq({ query })
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
+	client.enableAutoPreviewsFromReq(new Request(`https://example.com/preview${search}`))
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
+	Object.assign(globalThis, { location: { search } })
+	t.after(() => Reflect.deleteProperty(globalThis, "location"))
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
+	assert.equal(
+		getSearches(client).some((params) => params.get("ref") === "def"),
+		false,
+	)
+})
+
+test("resolves a document in any language", async () => {
+	const client = createTestClient()
+	const res = await client.resolvePreviewURL({
+		documentID: docs.french.id,
+		previewToken: "abc",
+		defaultURL: "/failed",
+	})
+	assert.equal(res, `/${docs.french.uid}`)
+})
+
+test("returns the default URL without both a document ID and token", async () => {
+	const client = createTestClient()
+	const documentID = docs.default.id
+	assert.equal(await client.resolvePreviewURL({ documentID, defaultURL: "/default" }), "/default")
+	assert.equal(
+		await client.resolvePreviewURL({ previewToken: "abc", defaultURL: "/default" }),
+		"/default",
+	)
+	assert.equal(client.fetchFn.mock.callCount(), 0)
+})
+
 test("returns the default URL when the browser is not in a preview session", async (t) => {
 	const client = createTestClient()
 	Object.assign(globalThis, { location: { search: "" } })
@@ -107,35 +146,4 @@ test("supports link resolver", async () => {
 		defaultURL: "/default",
 	})
 	assert.equal(res, "/resolved")
-})
-
-test("shares concurrent equivalent network requests", async () => {
-	const client = createTestClient()
-	const url = `https://example.com/preview?documentId=${docs.default.id}&token=${masterRef}`
-	client.enableAutoPreviewsFromReq(new Request(url))
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.resolvePreviewURL({ defaultURL: "/default" }),
-		client.resolvePreviewURL({ defaultURL: "/default" }),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller1.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller1.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller2.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller2.signal,
-		}),
-	])
-	await client.resolvePreviewURL({ defaultURL: "/default" })
-	assert.equal(getRepositoryRequests(client).length, 3)
-	assert.equal(getSearches(client).length, 4)
 })

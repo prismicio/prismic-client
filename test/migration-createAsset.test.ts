@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { FilledImageFieldImage, FilledLinkToMediaField } from "@prismicio/client"
 import { PrismicMigrationAsset, createMigration } from "@prismicio/client"
 
-import type { Asset } from "../dist/types/api/asset/asset.js"
+import { mockMigrate } from "./utils.ts"
 
 test("creates an asset from a url", async () => {
 	const migration = createMigration()
@@ -12,7 +12,7 @@ test("creates an asset from a url", async () => {
 	const res = migration.createAsset(file, "foo.jpg")
 	assert.ok(res instanceof PrismicMigrationAsset)
 	assert.partialDeepStrictEqual(res.config, { id: file, file, filename: "foo.jpg" })
-	assert.equal(migration._assets.get(file), res)
+	assert.deepEqual((await mockMigrate(migration)).assets, [res])
 })
 
 test("creates an asset from a file", async () => {
@@ -21,12 +21,12 @@ test("creates an asset from a file", async () => {
 	const res = migration.createAsset(file, file.name)
 	assert.ok(res instanceof PrismicMigrationAsset)
 	assert.partialDeepStrictEqual(res.config, { id: file, file, filename: "foo.jpg" })
-	assert.equal(migration._assets.get(file), res)
+	assert.deepEqual((await mockMigrate(migration)).assets, [res])
 })
 
 test("creates an asset from an existing asset", async () => {
 	const migration = createMigration()
-	const asset: Asset = {
+	const asset = {
 		id: "foo",
 		url: "https://example.com/foo.jpg",
 		created_at: 0,
@@ -34,7 +34,7 @@ test("creates an asset from an existing asset", async () => {
 		filename: "foo.jpg",
 		extension: "jpg",
 		size: 1,
-		kind: "image",
+		kind: "image" as const,
 		width: 1,
 		height: 1,
 		notes: "notes",
@@ -59,12 +59,9 @@ test("creates an asset from an existing asset", async () => {
 		alt: asset.alt,
 		credits: asset.credits,
 		notes: asset.notes,
+		tags: asset.tags?.map(({ name }) => name),
 	})
-	assert.deepEqual(
-		res.config.tags,
-		asset.tags?.map(({ name }) => name),
-	)
-	assert.equal(migration._assets.get(asset.id), res)
+	assert.deepEqual((await mockMigrate(migration)).assets, [res])
 })
 
 test("creates an asset from an image field", async () => {
@@ -86,7 +83,7 @@ test("creates an asset from an image field", async () => {
 		alt: image.alt,
 		credits: image.copyright,
 	})
-	assert.equal(migration._assets.get(image.id), res)
+	assert.deepEqual((await mockMigrate(migration)).assets, [res])
 })
 
 test("creates an asset from a link to media field", async () => {
@@ -108,42 +105,18 @@ test("creates an asset from a link to media field", async () => {
 		file: link.url,
 		filename: link.name,
 	})
-	assert.equal(migration._assets.get(link.id), res)
+	assert.deepEqual((await mockMigrate(migration)).assets, [res])
 })
 
-test("supports alt text", async () => {
+test("accepts metadata at the maximum length", () => {
 	const migration = createMigration()
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		alt: "alt",
-	})
-	assert.partialDeepStrictEqual(res.config, { alt: "alt" })
+	const text = "0".repeat(500)
+	const metadata = { notes: text, credits: text, alt: text, tags: ["0".repeat(3), "0".repeat(20)] }
+	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", metadata)
+	assert.partialDeepStrictEqual(res.config, metadata)
 })
 
-test("supports tags", async () => {
-	const migration = createMigration()
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		tags: ["tag"],
-	})
-	assert.deepEqual(res.config.tags, ["tag"])
-})
-
-test("supports notes", async () => {
-	const migration = createMigration()
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		notes: "notes",
-	})
-	assert.partialDeepStrictEqual(res.config, { notes: "notes" })
-})
-
-test("supports credits", async () => {
-	const migration = createMigration()
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		credits: "credits",
-	})
-	assert.partialDeepStrictEqual(res.config, { credits: "credits" })
-})
-
-test("throws if notes exceeds 500 characters", async () => {
+test("throws if notes exceeds 500 characters", () => {
 	const migration = createMigration()
 	assert.throws(
 		() =>
@@ -154,7 +127,7 @@ test("throws if notes exceeds 500 characters", async () => {
 	)
 })
 
-test("throws if credits exceeds 500 characters", async () => {
+test("throws if credits exceeds 500 characters", () => {
 	const migration = createMigration()
 	assert.throws(
 		() =>
@@ -165,7 +138,7 @@ test("throws if credits exceeds 500 characters", async () => {
 	)
 })
 
-test("throws if alt exceeds 500 characters", async () => {
+test("throws if alt exceeds 500 characters", () => {
 	const migration = createMigration()
 	assert.throws(
 		() =>
@@ -176,7 +149,7 @@ test("throws if alt exceeds 500 characters", async () => {
 	)
 })
 
-test("throws if tags are too short", async () => {
+test("throws if tags are too short", () => {
 	const migration = createMigration()
 	assert.throws(
 		() =>
@@ -187,7 +160,7 @@ test("throws if tags are too short", async () => {
 	)
 })
 
-test("throws if tags are too long", async () => {
+test("throws if tags are too long", () => {
 	const migration = createMigration()
 	assert.throws(
 		() =>
@@ -198,7 +171,7 @@ test("throws if tags are too long", async () => {
 	)
 })
 
-test("adds metadata to existing asset", async () => {
+test("adds metadata to existing asset", () => {
 	const migration = createMigration()
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"
@@ -220,7 +193,7 @@ test("adds metadata to existing asset", async () => {
 	})
 })
 
-test("preserves original metadata when adding new metadata", async () => {
+test("preserves original metadata when adding new metadata", () => {
 	const migration = createMigration()
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"
@@ -247,7 +220,7 @@ test("preserves original metadata when adding new metadata", async () => {
 	})
 })
 
-test("preserves metadata when asset created again without metadata", async () => {
+test("preserves metadata when asset created again without metadata", () => {
 	const migration = createMigration()
 	const file = "https://example.com/foo.jpg"
 	const filename = "foo.jpg"

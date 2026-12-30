@@ -19,7 +19,7 @@ const docLinkWithURL: LinkField = {
 	url: "/url",
 }
 
-test("resolves web link", async () => {
+test("resolves web link", () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
@@ -31,7 +31,7 @@ test("resolves web link", async () => {
 	})
 })
 
-test("includes target on web link with target", async () => {
+test("includes target on web link with target", () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Web,
 		url: "https://example.org",
@@ -44,7 +44,7 @@ test("includes target on web link with target", async () => {
 	})
 })
 
-test("resolves media link", async () => {
+test("resolves media link", () => {
 	const res = asLinkAttrs({
 		link_type: LinkType.Media,
 		id: "foo",
@@ -62,7 +62,7 @@ test("resolves media link", async () => {
 	})
 })
 
-test("resolves document link with route resolver", async () => {
+test("resolves document link with route resolver", () => {
 	const res = asLinkAttrs(docLinkWithURL)
 	assert.deepEqual(res, {
 		href: docLinkWithURL.url,
@@ -71,7 +71,7 @@ test("resolves document link with route resolver", async () => {
 	})
 })
 
-test("resolves document", async () => {
+test("resolves document", () => {
 	const res = asLinkAttrs({ ...docs.default, url: "/url" })
 	assert.deepEqual(res, {
 		href: "/url",
@@ -80,7 +80,7 @@ test("resolves document", async () => {
 	})
 })
 
-test("resolves document link with link resolver", async () => {
+test("resolves document link with link resolver", () => {
 	const res = asLinkAttrs(docLinkWithURL, { linkResolver: () => "/resolver" })
 	assert.deepEqual(res, {
 		href: "/resolver",
@@ -89,12 +89,13 @@ test("resolves document link with link resolver", async () => {
 	})
 })
 
-test("customizes rel value with config", async () => {
+test("customizes rel value with config", () => {
 	const relFn = mock.fn(() => "custom")
 	const res = asLinkAttrs(
 		{
 			link_type: LinkType.Web,
 			url: "https://example.org",
+			target: "_blank",
 		},
 		{ rel: relFn },
 	)
@@ -102,13 +103,13 @@ test("customizes rel value with config", async () => {
 	assert.deepEqual(relFn.mock.calls[0].arguments, [
 		{
 			href: "https://example.org",
-			target: undefined,
+			target: "_blank",
 			isExternal: true,
 		},
 	])
 })
 
-test("returns undefined href for document link without resolver", async () => {
+test("returns undefined href for document link without resolver", () => {
 	const res = asLinkAttrs(docLink)
 	assert.deepEqual(res, {
 		href: undefined,
@@ -117,17 +118,9 @@ test("returns undefined href for document link without resolver", async () => {
 	})
 })
 
-test("returns empty object for null input", async () => {
-	const res = asLinkAttrs(null)
-	assert.deepEqual(res, {})
-})
-
-test("returns empty object for undefined input", async () => {
-	const res = asLinkAttrs(undefined)
-	assert.deepEqual(res, {})
-})
-
-test("returns empty object for empty link field", async () => {
+test("returns empty object for empty link field", () => {
 	const res = asLinkAttrs({ link_type: LinkType.Any })
 	assert.deepEqual(res, {})
+	assert.deepEqual(asLinkAttrs(null), {})
+	assert.deepEqual(asLinkAttrs(undefined), {})
 })

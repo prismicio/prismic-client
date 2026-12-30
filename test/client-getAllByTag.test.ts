@@ -1,34 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createTestClient, docs, getSearches } from "./utils.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-test("returns multiple documents", async () => {
+test("returns matching documents", async () => {
 	const client = createTestClient()
-	const res = await client.getAllByTag(docs.default.tags[0])
-	assert.equal(res.length, 3)
-	assert.ok(res.some((item) => item.id === docs.default.id))
-	assert.ok(res.some((item) => item.id === docs.default3.id))
-	assert.ok(res.some((item) => item.id === docs.default4.id))
-})
-
-test("can be limited", async () => {
-	const client = createTestClient()
-	const res = await client.getAllByTag(docs.default.tags[0], { limit: 1 })
-	assert.equal(res.length, 1)
-})
-
-test("includes filter", async () => {
-	const client = createTestClient()
-	await client.getAllByTag(docs.default.tags[0])
-	assert.equal(
-		getSearches(client).at(-1)?.get("q"),
-		`[[any(document.tags, ["${docs.default.tags[0]}"])]]`,
+	const [tag] = docs.default.tags
+	const res = await client.getAllByTag(tag)
+	assert.deepEqual(
+		res.map((doc) => doc.id).sort(),
+		[docs.default.id, docs.default3.id, docs.default4.id].sort(),
 	)
-})
-
-test("uses a default page size", async () => {
-	const client = createTestClient()
-	await client.getAllByTag(docs.default.tags[0])
-	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "100")
 })

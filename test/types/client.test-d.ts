@@ -1,5 +1,13 @@
-import { createClient } from "@prismicio/client"
-import type { Client, PrismicDocument, Query } from "@prismicio/client"
+import { createClient, createWriteClient } from "@prismicio/client"
+import type {
+	Client,
+	PrismicDocument,
+	PublishMigrationReleaseResult,
+	Query,
+	Ref,
+	Repository,
+	WriteClient,
+} from "@prismicio/client"
 
 import { expectTypeOf, it } from "./assert.ts"
 
@@ -312,4 +320,39 @@ it("supports getAllBySomeTags method", async () => {
 it("creates client with an endpoint", () => {
 	const client = createClient<Documents>("https://example.cdn.prismic.io/api/v2")
 	expectTypeOf<typeof client>().toExtend<Client<Documents>>()
+})
+
+it("supports repository methods", () => {
+	const client = createClient("example")
+	expectTypeOf(client.getRepository).returns.resolves.toEqualTypeOf<Repository>()
+	expectTypeOf(client.getRefs).returns.resolves.toEqualTypeOf<Ref[]>()
+	expectTypeOf(client.getMasterRef).returns.resolves.toEqualTypeOf<Ref>()
+	expectTypeOf(client.getRefByID).returns.resolves.toEqualTypeOf<Ref>()
+	expectTypeOf(client.getRefByLabel).returns.resolves.toEqualTypeOf<Ref>()
+	expectTypeOf(client.getReleases).returns.resolves.toEqualTypeOf<Ref[]>()
+	expectTypeOf(client.getReleaseByID).returns.resolves.toEqualTypeOf<Ref>()
+	expectTypeOf(client.getReleaseByLabel).returns.resolves.toEqualTypeOf<Ref>()
+	expectTypeOf(client.getTags).returns.resolves.toEqualTypeOf<string[]>()
+})
+
+it("supports preview, ref, and URL methods", () => {
+	const client = createClient("example")
+	expectTypeOf(client.buildQueryURL).returns.resolves.toEqualTypeOf<string>()
+	expectTypeOf(client.resolvePreviewURL).returns.resolves.toEqualTypeOf<string>()
+	expectTypeOf(client.graphQLFetch).returns.resolves.toEqualTypeOf<Response>()
+	expectTypeOf(client.enableAutoPreviewsFromReq).toBeCallableWith(new Request("https://foo.com"))
+	expectTypeOf(client.queryContentFromRef).toBeCallableWith("ref")
+	expectTypeOf(client.queryContentFromRef).toBeCallableWith(async () => undefined)
+})
+
+it("creates a write client", () => {
+	const client = createWriteClient<Documents>("example", { writeToken: "token" })
+	expectTypeOf(client).toEqualTypeOf<WriteClient<Documents>>()
+	expectTypeOf(client).toExtend<Client<Documents>>()
+	expectTypeOf(client.migrate).returns.resolves.toEqualTypeOf<void>()
+	expectTypeOf(
+		client.publishMigrationRelease,
+	).returns.resolves.toEqualTypeOf<PublishMigrationReleaseResult>()
+	// @ts-expect-error - A write token is required.
+	createWriteClient("example", {})
 })

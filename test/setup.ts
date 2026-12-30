@@ -1,22 +1,27 @@
-// Creates the test repositories, runs the tests, and deletes the repositories.
 import process from "node:process"
 import { pipeline } from "node:stream/promises"
 import { run } from "node:test"
 import { spec } from "node:test/reporters"
 
 import type { PrismicDocument, Ref } from "@prismicio/client"
-import type { CustomType } from "@prismicio/types-internal/lib/customtypes"
 
-import { fetchJSON, fetchPrismic, getEndpoint, getPrismicURL, parseBody, waitFor } from "./utils.ts"
+import {
+	createRepository,
+	createRepositoryName,
+	deleteRepository,
+	fetchJSON,
+	fetchPrismic,
+	getEndpoint,
+	getPrismicURL,
+	postWroom,
+	waitFor,
+} from "./utils.ts"
 
 type PageDocument = PrismicDocument & { uid: string }
 
-/** The content that `utils.ts` reads. */
 export type Context = {
 	endpoint: string
 	repositoryName: string
-	/** For tests that publish the migration release, which other tests also change. */
-	publishRepositoryName: string
 	writeToken: string
 	accessToken: string
 	masterRef: string
@@ -31,32 +36,6 @@ export type Context = {
 	}
 }
 
-const page: CustomType = {
-	id: "page",
-	status: true,
-	label: "Page",
-	format: "page",
-	repeatable: true,
-	json: {
-		Main: {
-			uid: { type: "UID" },
-			link: { type: "Link", config: { allowText: true } },
-			var_link: { type: "Link", config: { variants: ["foo"] } },
-			image: { type: "Image", config: { thumbnails: [{ name: "square" }] } },
-			richtext: { type: "StructuredText", config: { multi: "paragraph,image,hyperlink" } },
-		},
-	},
-}
-
-const single: CustomType = {
-	id: "single",
-	status: true,
-	label: "Single",
-	format: "custom",
-	repeatable: false,
-	json: { Main: {} },
-}
-
 const email = process.env.E2E_PRISMIC_EMAIL
 const password = process.env.E2E_PRISMIC_PASSWORD
 if (!email || !password) {
@@ -64,18 +43,15 @@ if (!email || !password) {
 }
 
 const repositoryName = createRepositoryName()
-const publishRepositoryName = createRepositoryName()
 const endpoint = getEndpoint(repositoryName)
 let writeToken: string
 
 export async function globalSetup(): Promise<void> {
 	try {
-		// The response has a JSON content type, but its body is the bare token.
 		const login = getPrismicURL("login", "auth")
 		const res = await fetchPrismic(login, { method: "POST", body: { email, password } })
 		writeToken = await res.text()
-		await createRepository(publishRepositoryName, [page])
-		await createRepository(repositoryName, [page, single])
+		await createRepository(repositoryName, writeToken)
 		process.env.TEST_CONTEXT = JSON.stringify(await createContext())
 	} catch (error) {
 		await globalTeardown().catch(console.error)
@@ -84,11 +60,7 @@ export async function globalSetup(): Promise<void> {
 }
 
 export async function globalTeardown(): Promise<void> {
-	const deletions = await Promise.allSettled([
-		deleteRepository(repositoryName),
-		deleteRepository(publishRepositoryName),
-	])
-	for (const deletion of deletions) if (deletion.status === "rejected") throw deletion.reason
+	await deleteRepository(repositoryName)
 }
 
 async function createContext(): Promise<Context> {
@@ -117,44 +89,11 @@ async function createContext(): Promise<Context> {
 	return {
 		endpoint,
 		repositoryName,
-		publishRepositoryName,
 		writeToken,
 		accessToken,
 		masterRef,
 		release: refs.find((ref) => ref.id === releaseID)!,
 		docs: { default: doc, default2, default3, default4, french, defaultSingle } as Context["docs"],
-	}
-}
-
-function createRepositoryName() {
-	return `e2e-tests-prismicio-client-${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`
-}
-
-async function createRepository(name: string, models: CustomType[]) {
-	await postWroom("authentication/newrepository", {
-		domain: name,
-		framework: "next",
-		plan: "personal",
-		isAnnual: "false",
-		role: "developer",
-	})
-	await postWroom("app/settings/multilanguages/en-us/createMasterLang", undefined, name)
-	await postWroom("app/settings/multilanguages", { languages: ["fr-fr"] }, name)
-	for (const body of models) {
-		const url = getPrismicURL("customtypes/insert", "customtypes")
-		await fetchJSON(url, { method: "POST", body, headers: getHeaders(name) })
-	}
-}
-
-async function deleteRepository(name: string) {
-	const data = { confirm: name, password }
-	try {
-		await postWroom("app/settings/delete", data, name)
-	} catch {
-		// The deletion can return a 500 but succeed. A second attempt then returns a 404.
-		await postWroom("app/settings/delete", data, name).catch((error) => {
-			if (!/returned 404/.test(error.message)) throw error
-		})
 	}
 }
 
@@ -174,13 +113,10 @@ async function createDocument(
 	return id
 }
 
-/** Publishes a release and returns the new master ref. */
 async function publishRelease(id: string): Promise<string> {
 	const previous = await getMasterRef()
 	await postCore(`releases/${id}/publish`)
 
-	// For a few seconds, some requests can still return the previous ref. Parallel requests use
-	// separate connections, which can reach different servers.
 	let lastStale = Date.now()
 	return await waitFor(async () => {
 		const refs = await Promise.all(Array.from({ length: 5 }, getMasterRef))
@@ -199,7 +135,6 @@ async function getRefs(accessToken?: string): Promise<Ref[]> {
 	return (await fetchJSON(url)).refs
 }
 
-/** Returns documents in the order of their IDs. */
 async function getDocuments(ids: string[], ref: string): Promise<PrismicDocument[]> {
 	const url = new URL("documents/search", endpoint)
 	url.searchParams.set("ref", ref)
@@ -213,39 +148,14 @@ async function getDocuments(ids: string[], ref: string): Promise<PrismicDocument
 	})
 }
 
-function getHeaders(repositoryName: string) {
-	return { authorization: `Bearer ${writeToken}`, repository: repositoryName }
-}
-
 async function postCore(path: string, body?: unknown) {
 	const url = getPrismicURL(`core/${path}`, repositoryName)
-	return await fetchJSON(url, { method: "POST", body, headers: getHeaders(repositoryName) })
+	const headers = { authorization: `Bearer ${writeToken}`, repository: repositoryName }
+	return await fetchJSON(url, { method: "POST", body, headers })
 }
 
-const cookies = new Map<string, string>()
-
-/** Posts to the API behind Prismic's dashboard, which uses a cookie session. */
-// oxlint-disable-next-line no-explicit-any
-async function postWroom(path: string, body?: unknown, subdomain?: string): Promise<any> {
-	const signIn = "authentication/signin"
-	if (cookies.size === 0 && path !== signIn) await postWroom(signIn, { email, password })
-	const url = getPrismicURL(path, subdomain)
-	const xsrf = cookies.get("X_XSRF")
-	if (xsrf) url.searchParams.set("_", xsrf)
-	const cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ")
-	const res = await fetchPrismic(url, { method: "POST", body, headers: { cookie } })
-	for (const cookie of res.headers.getSetCookie()) {
-		const [, name, value] = cookie.match(/^([^=]+)=([^;]*)/)!
-		cookies.set(name, value)
-	}
-	return await parseBody(res)
-}
-
-// Once Node.js 22 support ends, delete everything below and run the tests with
-// `node --test --test-global-setup=test/setup.ts`.
 const files = process.argv.slice(2)
 
-// An interrupted run stops the tests and continues to the teardown.
 const interruption = new AbortController()
 process.on("SIGINT", () => interruption.abort())
 

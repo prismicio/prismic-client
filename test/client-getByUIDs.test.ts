@@ -1,19 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { createTestClient, docs, getSearches } from "./utils.ts"
+import { createTestClient, docs } from "./utils.ts"
 
-test("returns paginated response", async () => {
+test("returns matching documents", async () => {
 	const client = createTestClient()
-	const res = await client.getByUIDs(docs.default.type, [docs.default.uid, docs.default2.uid])
-	assert.ok(Array.isArray(res.results))
-})
-
-test("includes filter", async () => {
-	const client = createTestClient()
-	await client.getByUIDs(docs.default.type, [docs.default.uid, docs.default2.uid])
-	assert.deepEqual(getSearches(client).at(-1)?.getAll("q"), [
-		`[[at(document.type, "${docs.default.type}")]]`,
-		`[[in(my.${docs.default.type}.uid, ["${docs.default.uid}", "${docs.default2.uid}"])]]`,
-	])
+	const { type, uid } = docs.default
+	const res = await client.getByUIDs(type, [uid, docs.default2.uid])
+	assert.deepEqual(
+		res.results.map((doc) => doc.id).sort(),
+		[docs.default.id, docs.default2.id].sort(),
+	)
 })

@@ -25,7 +25,7 @@ const serializer: RichTextMapSerializer<string> = {
 	span: ({ text }) => text,
 }
 
-test("converts a map serializer to a function serializer", async () => {
+test("converts a map serializer to a function serializer", () => {
 	const res = wrapMapSerializer(serializer)
 	const serialized = serialize(field, res)
 	assert.deepEqual(serialized, [
@@ -34,7 +34,26 @@ test("converts a map serializer to a function serializer", async () => {
 	])
 })
 
-test("supports undefined block types", async () => {
+test("provides the same data as a function serializer", () => {
+	const mapCalls: { key: string }[] = []
+	const functionCalls: object[] = []
+	const strong: RichTextMapSerializer<string>["strong"] = (args) => {
+		mapCalls.push(args)
+
+		return ""
+	}
+	serialize(field, wrapMapSerializer({ ...serializer, strong }))
+	serialize(field, (type, node, text, children, key) => {
+		if (type === "strong") functionCalls.push({ type, node, text, children, key })
+
+		return type === "span" ? text : ""
+	})
+	assert.equal(functionCalls.length, 1)
+	assert.equal(typeof mapCalls[0].key, "string")
+	assert.deepEqual(mapCalls, [{ ...functionCalls[0], key: mapCalls[0].key }])
+})
+
+test("supports undefined block types", () => {
 	const res = wrapMapSerializer({ ...serializer, strong: undefined })
 	const serialized = serialize(field, res)
 	assert.deepEqual(serialized, ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])

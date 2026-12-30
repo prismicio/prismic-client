@@ -7,6 +7,7 @@ import {
 	endpoint,
 	getRepositoryRequests,
 	masterRef,
+	mockResponses,
 } from "./utils.ts"
 
 test("performs a graphql query", async () => {
@@ -132,4 +133,52 @@ test("does not share concurrent equivalent network requests", async () => {
 		(call) => new URL(call.arguments[0]).pathname === "/graphql",
 	)
 	assert.equal(graphqlCalls.length, 2)
+})
+
+test("works when detached from the client and given a Request", async () => {
+	const client = createTestClient()
+	mockResponses(client)
+	const { graphQLFetch } = client
+	await graphQLFetch(new Request("https://example.com/graphql?query=foo"))
+	const [url, init] = client.fetchFn.mock.calls.at(-1)!.arguments
+	assert.equal(new URL(url).searchParams.get("query"), "foo")
+	assert.deepEqual(init!.headers, { "prismic-ref": "ref" })
+})
+
+test("prefers given headers", async () => {
+	const client = createTestClient()
+	mockResponses(client)
+	client.accessToken = "token"
+	const headers = { "Prismic-Ref": "foo", Authorization: "bar" }
+	await client.graphQLFetch("https://example.com/graphql", { headers })
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.deepEqual(init.headers, { "prismic-ref": "foo", authorization: "bar" })
+})
+
+test("uses the preview ref", async () => {
+	const client = createTestClient()
+	mockResponses(client)
+	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
+	await client.graphQLFetch("https://example.com/graphql")
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.partialDeepStrictEqual(init.headers, { "prismic-ref": "foo" })
+})
+
+test("includes the integration fields ref", async () => {
+	const client = createTestClient()
+	const refs = [{ ref: "ref", isMasterRef: true }]
+	mockResponses(client, { repository: Response.json({ refs, integrationFieldsRef: "foo" }) })
+	await client.graphQLFetch("https://example.com/graphql")
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]!
+	assert.partialDeepStrictEqual(init.headers, { "prismic-integration-field-ref": "foo" })
+})
+
+test("fetches the repository with the client's access token and fetch options", async () => {
+	const client = createTestClient()
+	mockResponses(client)
+	client.accessToken = "token"
+	client.fetchOptions = { cache: "no-cache" }
+	await client.graphQLFetch("https://example.com/graphql")
+	assert.equal(getRepositoryRequests(client)[0].get("access_token"), "token")
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls[0].arguments[1], { cache: "no-cache" })
 })

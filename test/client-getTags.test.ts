@@ -1,14 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import {
-	accessToken,
-	createTestClient,
-	docs,
-	endpoint,
-	getRepositoryRequests,
-	queueResponses,
-} from "./utils.ts"
+import { accessToken, createTestClient, docs, endpoint, mockResponses } from "./utils.ts"
 
 test("returns list of tags", async () => {
 	const client = createTestClient()
@@ -35,33 +28,26 @@ test("sends access token to the form endpoint", async () => {
 
 test("uses repo meta if tags form is undefined", async () => {
 	const client = createTestClient()
-	queueResponses(client, async () => Response.json({ tags: ["foo"], forms: {} }))
+	client.fetchFn.mock.mockImplementation(async () => Response.json({ tags: ["foo"], forms: {} }))
 	const res = await client.getTags()
 	assert.deepEqual(res, ["foo"])
 })
 
-test("uses cached repository within the client's repository cache TTL", async (t) => {
+test("uses repo meta if the form endpoint fails", async () => {
 	const client = createTestClient()
-	await client.getTags()
-	await client.getTags()
-	const now = performance.now()
-	t.mock.method(performance, "now", () => now + 5000)
-	await client.getTags()
-	assert.equal(getRepositoryRequests(client).length, 2)
+	const forms = { tags: { action: "https://example.com/tags" } }
+	client.fetchFn.mock.mockImplementation(async (url) =>
+		url === forms.tags.action
+			? Response.json([], { status: 500 })
+			: Response.json({ tags: ["foo"], forms }),
+	)
+	assert.deepEqual(await client.getTags(), ["foo"])
 })
 
-test("shares concurrent equivalent network requests", async () => {
+test("sends fetch options with the repository request", async () => {
 	const client = createTestClient()
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.getTags(),
-		client.getTags(),
-		client.getTags({ signal: controller1.signal }),
-		client.getTags({ signal: controller1.signal }),
-		client.getTags({ signal: controller2.signal }),
-		client.getTags({ signal: controller2.signal }),
-	])
-	await client.getTags()
-	assert.equal(getRepositoryRequests(client).length, 3)
+	mockResponses(client, { repository: Response.json({ tags: ["foo"], forms: {} }) })
+	const fetchOptions = { headers: { foo: "bar" } }
+	assert.deepEqual(await client.getTags({ fetchOptions }), ["foo"])
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls[0].arguments[1], fetchOptions)
 })

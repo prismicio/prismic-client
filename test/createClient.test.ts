@@ -1,11 +1,16 @@
 import assert from "node:assert/strict"
-import process from "node:process"
-import type { Mock } from "node:test"
-import { mock, test } from "node:test"
+import { test } from "node:test"
 
 import { Client, PrismicError, createClient } from "@prismicio/client"
 
-import { docs, endpoint, getSearches, mockFetch } from "./utils.ts"
+import {
+	docs,
+	endpoint,
+	getRepositoryRequests,
+	getSearches,
+	mockFetch,
+	mockResponses,
+} from "./utils.ts"
 
 test("returns a Client", () => {
 	const client = createClient("example")
@@ -91,7 +96,11 @@ test("warns in development when given an endpoint", (t) => {
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
-	assert.match(getWarnings(warn), /deprecated.*createClient\("example"\)/i)
+	assert.ok(
+		warn.mock.calls.some((call) =>
+			/deprecated.*createClient\("example"\)/i.test(call.arguments[0]),
+		),
+	)
 })
 
 test("throws when given an invalid repository name", () => {
@@ -105,6 +114,12 @@ test("throws when given an invalid endpoint", () => {
 	const fn = () => createClient("https://invalid url.cdn.prismic.io/api/v2")
 	assert.throws(fn, PrismicError)
 	assert.throws(fn, /invalid prismic repository name/i)
+})
+
+test("throws when given an invalid documentAPIEndpoint", () => {
+	const fn = () => createClient("example", { documentAPIEndpoint: "invalid" })
+	assert.throws(fn, PrismicError)
+	assert.throws(fn, /documentAPIEndpoint is not a valid URL/i)
 })
 
 test("throws in development when given an incompatible endpoint", (t) => {
@@ -121,35 +136,57 @@ test("warns in development when given a non-CDN endpoint", (t) => {
 	process.env.NODE_ENV = "development"
 	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.prismic.io/api/v2")
-	assert.match(getWarnings(warn), /endpoint-must-use-cdn/i)
+	assert.ok(warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])))
 	warn.mock.resetCalls()
 	createClient("https://example.com/custom")
-	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.cdn.prismic.io/api/v2")
-	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
 	createClient("https://example.cdn.wroom.io/api/v2")
-	assert.doesNotMatch(getWarnings(warn), /endpoint-must-use-cdn/i)
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.wroom.io/api/v2")
-	assert.match(getWarnings(warn), /endpoint-must-use-cdn/i)
+	assert.ok(warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])))
 })
 
-test("warns in development when endpoint and documentAPIEndpoint option don't match", (t) => {
+test("prefers documentAPIEndpoint and warns when it doesn't match the endpoint", (t) => {
 	const warn = t.mock.method(console, "warn", () => {})
-	process.env.NODE_ENV = "development"
-	t.after(() => delete process.env.NODE_ENV)
-	createClient("https://foo.cdn.prismic.io/api/v2", {
-		documentAPIEndpoint: "https://bar.prismic.io/api/v2",
-	})
-	assert.match(getWarnings(warn), /prefer-repository-name/i)
+	const endpoint = "https://foo.cdn.prismic.io/api/v2"
+	const documentAPIEndpoint = "https://bar.cdn.prismic.io/api/v2"
+	createClient(endpoint, { documentAPIEndpoint: endpoint })
+	createClient("foo", { documentAPIEndpoint })
+	assert.equal(warn.mock.callCount(), 0)
+	const client = createClient(endpoint, { documentAPIEndpoint })
+	assert.equal(client.documentAPIEndpoint, documentAPIEndpoint)
+	assert.ok(
+		warn.mock.calls.some((call) => /multiple incompatible endpoints/i.test(call.arguments[0])),
+	)
 })
 
-test("warns in development when a repository name cannot be inferred from an endpoint", (t) => {
+test("warns when a repository name cannot be inferred from an endpoint", (t) => {
 	const warn = t.mock.method(console, "warn", () => {})
-	process.env.NODE_ENV = "development"
-	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.com/custom")
-	assert.match(getWarnings(warn), /prefer-repository-name/i)
+	assert.ok(warn.mock.calls.some((call) => /name could not be inferred/i.test(call.arguments[0])))
+})
+
+test("only checks endpoints in development", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
+	assert.doesNotThrow(() => createClient("https://example.cdn.prismic.io/api/v1"))
+	createClient("https://example.prismic.io/api/v2")
+	assert.equal(warn.mock.callCount(), 0)
+	process.env.NODE_ENV = "development"
+	t.after(() => delete process.env.NODE_ENV)
+	createClient("example")
+	assert.equal(warn.mock.callCount(), 0)
 })
 
 test("uses global fetch by default", async (t) => {
@@ -166,8 +203,8 @@ test("throws if fetch is unavailable", (t) => {
 	assert.throws(invalid, /fetch implementation was not provided/i)
 })
 
-test("accepts a custom fetch", async () => {
-	const fetch = mock.fn(async () => new Response())
+test("accepts a custom fetch", () => {
+	const fetch = async () => new Response()
 	const client = createClient("example", { fetch })
 	assert.equal(client.fetchFn, fetch)
 })
@@ -194,6 +231,60 @@ test("supports routes", async () => {
 	)
 })
 
-function getWarnings(warn: Mock<typeof console.warn>) {
-	return warn.mock.calls.map((call) => call.arguments[0]).join("\n")
-}
+test("supports ref", async () => {
+	const client = mockFetch(createClient("example", { ref: "foo" }))
+	mockResponses(client)
+	await client.get()
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
+})
+
+test("supports accessToken", async () => {
+	const client = mockFetch(createClient("example", { accessToken: "foo" }))
+	mockResponses(client)
+	await client.get()
+	assert.equal(getRepositoryRequests(client)[0].get("access_token"), "foo")
+	assert.equal(getSearches(client).at(-1)?.get("access_token"), "foo")
+	await client.get({ accessToken: "bar" })
+	assert.equal(getSearches(client).at(-1)?.get("access_token"), "bar")
+})
+
+test("supports brokenRoute", async () => {
+	const client = mockFetch(createClient("example", { brokenRoute: "/foo" }))
+	mockResponses(client)
+	await client.get()
+	assert.equal(getSearches(client).at(-1)?.get("brokenRoute"), "/foo")
+	await client.get({ brokenRoute: "/bar" })
+	assert.equal(getSearches(client).at(-1)?.get("brokenRoute"), "/bar")
+})
+
+test("supports defaultParams", async () => {
+	const client = mockFetch(
+		createClient("example", { defaultParams: { lang: "foo", pageSize: 10 } }),
+	)
+	mockResponses(client)
+	await client.get()
+	assert.equal(getSearches(client).at(-1)?.get("lang"), "foo")
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "10")
+	await client.get({ lang: "bar" })
+	assert.equal(getSearches(client).at(-1)?.get("lang"), "bar")
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "10")
+})
+
+test("supports fetchOptions", async () => {
+	const client = mockFetch(
+		createClient("example", {
+			fetchOptions: { cache: "no-cache", headers: { foo: "client", bar: "client" } },
+		}),
+	)
+	mockResponses(client)
+	await client.get()
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "no-cache",
+		headers: { foo: "client", bar: "client" },
+	})
+	await client.get({ fetchOptions: { cache: "reload", headers: { bar: "request" } } })
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "reload",
+		headers: { foo: "client", bar: "request" },
+	})
+})

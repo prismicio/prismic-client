@@ -22,7 +22,7 @@ const docLinkWithURL: LinkField = {
 	url: "url",
 }
 
-test("resolves web link", async () => {
+test("resolves web link", () => {
 	const res = asLink({
 		link_type: LinkType.Web,
 		url: "https://prismic.io",
@@ -30,7 +30,7 @@ test("resolves web link", async () => {
 	assert.equal(res, "https://prismic.io")
 })
 
-test("resolves media link", async () => {
+test("resolves media link", () => {
 	const res = asLink({
 		link_type: LinkType.Media,
 		id: "foo",
@@ -44,54 +44,46 @@ test("resolves media link", async () => {
 	assert.equal(res, "https://prismic.io/foo.jpg")
 })
 
-test("resolves document link with route resolver", async () => {
+test("resolves document link with route resolver", () => {
 	const res = asLink(docLinkWithURL)
 	assert.equal(res, docLinkWithURL.url)
 })
 
-test("resolves document with route resolver", async () => {
+test("resolves document with route resolver", () => {
 	const res = asLink(docs.default)
 	assert.ok(res)
 })
 
-test("supports link resolver", async () => {
+test("supports link resolver", () => {
 	const res = asLink(docLink, { linkResolver: ({ uid }) => `/${uid}` })
 	assert.equal(res, "/foo")
 })
 
-test("prioritizes link resolver over route resolver", async () => {
+test("prioritizes link resolver over route resolver", () => {
 	const res = asLink(docLinkWithURL, {
 		linkResolver: () => "/link-resolver",
 	})
 	assert.equal(res, "/link-resolver")
 })
 
-test("falls back to route resolver when link resolver returns undefined", async () => {
+test("falls back to route resolver when link resolver returns undefined", () => {
 	const res = asLink(docLinkWithURL, { linkResolver: () => {} })
 	assert.equal(res, docLinkWithURL.url)
 })
 
-test("falls back to route resolver when link resolver returns null", async () => {
+test("falls back to route resolver when link resolver returns null", () => {
 	const res = asLink(docLinkWithURL, { linkResolver: () => null })
 	assert.equal(res, docLinkWithURL.url)
 })
 
-test("returns null for document link without resolver", async () => {
+test("returns null for document link without resolver", () => {
 	const res = asLink(docLink)
 	assert.equal(res, null)
 })
 
-test("returns null for empty link field", async () => {
+test("returns null for empty link field", () => {
 	const res = asLink({ link_type: LinkType.Any })
 	assert.equal(res, null)
-})
-
-test("returns null for null input", async () => {
-	const res = asLink(null)
-	assert.equal(res, null)
-})
-
-test("returns null for undefined input", async () => {
-	const res = asLink(undefined)
-	assert.equal(res, null)
+	assert.equal(asLink(null), null)
+	assert.equal(asLink(undefined), null)
 })

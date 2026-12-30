@@ -22,7 +22,6 @@ export const buildImgixURL = (url: string, params: ImgixURLParams): string => {
 		}
 	}
 
-	// imgix requires the signature to be the last parameter.
 	const signature = instance.searchParams.get("s")
 	if (signature) {
 		instance.searchParams.delete("s")

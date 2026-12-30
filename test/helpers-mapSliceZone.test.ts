@@ -75,8 +75,8 @@ test("supports overriding id and slice_type", async () => {
 })
 
 test("provides slice data to mapping functions", async () => {
-	const mapper1 = mock.fn(() => {})
-	const mapper2 = mock.fn(() => {})
+	const mapper1 = mock.fn()
+	const mapper2 = mock.fn()
 
 	await mapSliceZone(slices, {
 		type1: mapper1,
@@ -102,8 +102,8 @@ test("provides slice data to mapping functions", async () => {
 
 test("supports context", async () => {
 	const context = { foo: "bar" }
-	const mapper1 = mock.fn(() => {})
-	const mapper2 = mock.fn(() => {})
+	const mapper1 = mock.fn()
+	const mapper2 = mock.fn()
 	await mapSliceZone(
 		slices,
 		{
@@ -149,6 +149,12 @@ test("supports lazy-loaded mapping functions", async () => {
 			baz: "qux",
 		},
 	])
+})
+
+test("does not treat a mapped default property as a lazy-loaded function", async () => {
+	const res = await mapSliceZone([slice1], { type1: ({ slice }) => ({ default: slice.id }) })
+	assert.equal(res.length, 1)
+	assert.partialDeepStrictEqual(res, [{ __mapped: true, default: slice1.id }])
 })
 
 test("skips slices without mapping function", async () => {

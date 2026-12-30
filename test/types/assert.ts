@@ -1,13 +1,17 @@
 type Equal<A, B> =
 	(<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 
-/** Requires an argument, which no test passes, when the assertion fails. */
 type Check<Actual extends boolean, Expected extends boolean> = [Actual] extends [Expected]
 	? []
 	: [error: "The type assertion failed."]
 
 type Assertions<A, Expected extends boolean = true> = {
 	not: Assertions<A, false>
+	// oxlint-disable-next-line no-explicit-any
+	returns: Assertions<A extends (...args: any) => infer R ? R : never, Expected>
+	resolves: Assertions<Awaited<A>, Expected>
+	// oxlint-disable-next-line no-explicit-any
+	toBeCallableWith: (...args: A extends (...args: infer P) => any ? P : never) => void
 	toExtend: <B>(...error: Check<[A] extends [B] ? true : false, Expected>) => void
 	toEqualTypeOf: <B>(...error: Check<Equal<A, B>, Expected>) => void
 	toBeNullable: (
@@ -15,7 +19,6 @@ type Assertions<A, Expected extends boolean = true> = {
 	) => void
 }
 
-/** Type tests are only checked by `tsc`. They never run. */
 export declare function it(name: string, fn: () => void): void
 export declare function assertType<T>(value: T): void
 export declare function expectTypeOf<A>(value?: A): Assertions<A>
