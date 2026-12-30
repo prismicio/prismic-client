@@ -107,7 +107,9 @@ describe.for([...singleCases, ...paginatedCases, ...allCases])("$name", async ({
 	})
 
 	it("supports signal", async ({ expect, client, docs }) => {
-		await expect(() => fn(client, docs, { signal: AbortSignal.abort() })).rejects.toThrow("aborted")
+		const signal = AbortSignal.abort()
+		await expect(() => fn(client, docs, { signal })).rejects.toThrow("aborted")
+		await expect(() => fn(client, docs, { fetchOptions: { signal } })).rejects.toThrow("aborted")
 	})
 
 	it("retries with the master ref when an invalid ref is used", async ({
@@ -167,6 +169,11 @@ describe.for(allCases)("$name", async ({ fn }) => {
 		const res = await fn(client, docs, { filters: [filter.in("document.id", ids)], pageSize: 1 })
 		expect(res.map((doc) => doc.id).sort()).toEqual(ids.sort())
 		expect(client).toHaveLastFetchedContentAPI({ pageSize: "1" })
+	})
+
+	it("uses a default page size", async ({ expect, client, docs }) => {
+		await fn(client, docs)
+		expect(client).toHaveLastFetchedContentAPI({ pageSize: "100" })
 	})
 
 	it("supports limit", async ({ expect, client, docs }) => {
@@ -316,9 +323,11 @@ describe.for(metadataCases)("$name", async ({ fn }) => {
 	})
 
 	it("supports signal", async ({ expect, client, accessToken, docs, release }) => {
-		const params = { signal: AbortSignal.abort() }
-		await expect(async () => fn({ client, accessToken, docs, release }, params)).rejects.toThrow(
-			"aborted",
-		)
+		const signal = AbortSignal.abort()
+		for (const params of [{ signal }, { fetchOptions: { signal } }]) {
+			await expect(async () => fn({ client, accessToken, docs, release }, params)).rejects.toThrow(
+				"aborted",
+			)
+		}
 	})
 })
