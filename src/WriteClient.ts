@@ -1,6 +1,6 @@
 import { Client, type ClientConfig } from "./Client.js"
 import { ForbiddenError, InvalidDataError, NotFoundError, PrismicError } from "./errors.js"
-import { getServiceURL, pickText, toURL, warn } from "./internal.js"
+import { getServiceURL, hasAll, pickText, toURL, warn } from "./internal.js"
 import { link as isFilledLink } from "./isFilled.js"
 import { type Migration, PrismicMigrationAsset, PrismicMigrationDocument } from "./Migration.js"
 import { type FetchParams, type Reply, enqueue, send } from "./send.js"
@@ -249,7 +249,11 @@ async function resolveData(value: Value, migration: Migration<Value>): Promise<V
 	const { id, link_type } = value
 	const isAsset = (value: unknown) => value instanceof PrismicMigrationAsset
 	const isDocument = (value: Value) =>
-		value instanceof PrismicMigrationDocument || (toURL(value?.href) && Array.isArray(value.tags))
+		value instanceof PrismicMigrationDocument ||
+		(typeof value.href === "string" &&
+			toURL(value.href) &&
+			Array.isArray(value.tags) &&
+			hasAll(value, "id type lang"))
 	if (isDocument(value)) return resolveLink(value)
 	if (link_type === "Document" && (typeof id === "function" || typeof id === "object")) {
 		return resolveLink(value)

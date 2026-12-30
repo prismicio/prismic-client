@@ -45,6 +45,8 @@ export const getNodeName = (type: string): string =>
 	(nodeNames[type] ??=
 		Object.entries(RichTextNodeType).find((entry) => entry[1] === type)?.[0] ?? type)
 
+export const hasAll = (value: object, keys: string): boolean =>
+	keys.split(" ").every((key) => key in value)
 export const pickText = (link: object): { text?: unknown; variant?: unknown } => ({
 	...("text" in link && { text: link.text }),
 	...("variant" in link && { variant: link.variant }),

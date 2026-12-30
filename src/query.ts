@@ -140,13 +140,13 @@ export const filter = {
 	 *
 	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#has}
 	 */
-	has: at<[]>("has"),
+	has: (path: string): string => at("has")(path),
 	/**
 	 * Matches documents where a field is empty.
 	 *
 	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#missing}
 	 */
-	missing: at<[]>("missing"),
+	missing: (path: string): string => at("missing")(path),
 	/**
 	 * Matches documents like another one, such as for related posts.
 	 *

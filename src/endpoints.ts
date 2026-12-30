@@ -7,7 +7,6 @@ type Endpoint<Path extends string> = {
 }
 
 const assertName = (name: string) =>
-	/** Checks if a string could be a repository name. */
 	isRepositoryName(name) || fail(`An invalid Prismic repository name was given: ${name}`)
 const endpointAt = (path: string) => (name: string, config?: HostConfig) =>
 	assertName(name) && `${getServiceURL(`${name}.cdn`, config?.host || undefined)}/${path}`

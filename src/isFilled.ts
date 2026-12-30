@@ -135,7 +135,6 @@ export const integrationFields = integration
  * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#isfilled}
  */
 export const repeatable = nonEmpty as <T extends t.LinkField>(
-	/** Checks if a repeatable field has any items. */
 	repeatable: t.Repeatable<T> | null | undefined,
 ) => repeatable is t.Repeatable<T, "filled">
 /**
@@ -146,7 +145,6 @@ export const repeatable = nonEmpty as <T extends t.LinkField>(
 export const group = nonEmpty as <
 	Fields extends Record<string, t.AnyRegularField | t.NestedGroupField>,
 >(
-	/** Checks if a group has any items. */
 	group: t.GroupField<Fields> | null | undefined,
 ) => group is t.GroupField<Fields, "filled">
 /**

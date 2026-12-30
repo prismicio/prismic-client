@@ -316,7 +316,7 @@ type Unlazy<TMapper> =
 type Mapped<TSlice extends SliceLike<Any>, TMappers> = TSlice extends SliceLike
 	? SliceTypeOf<TSlice> extends keyof TMappers
 		? Unlazy<TMappers[SliceTypeOf<TSlice>]> extends (...args: Any[]) => infer TResult
-			? (TSlice extends Slice
+			? (TSlice extends RestSlice
 					? RestSlice<SliceTypeOf<TSlice>>
 					: GraphQLSlice<SliceTypeOf<TSlice>>) & {
 					__mapped: true

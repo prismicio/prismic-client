@@ -1,5 +1,5 @@
 import { PrismicError } from "./errors.js"
-import { pickText } from "./internal.js"
+import { hasAll, pickText } from "./internal.js"
 import type { FilledContentRelationshipField, FilledLinkToMediaField } from "./types.js"
 import type { AnyOEmbed, EmbedField, FilledImageFieldImage, LinkToMediaField } from "./types.js"
 import type { OEmbedExtra, PrismicDocument, PrismicDocumentWithUID } from "./types.js"
@@ -142,7 +142,6 @@ export class PrismicMigrationDocument<TDocument extends PrismicDocument = Prismi
 }
 // oxlint-disable-next-line no-explicit-any
 type Value = any
-const hasAll = (value: Value, keys: string) => keys.split(" ").every((key) => key in value)
 const isRelationship = (value: Value) =>
 	value.link_type === "Document" && !("version" in value) && hasAll(value, "id type tags lang")
 const isMedia = (value: Value) =>
