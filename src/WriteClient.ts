@@ -1,8 +1,6 @@
-import type { Asset, AssetTag } from "./asset.js"
-import { pickText } from "./asset.js"
 import { Client, type ClientConfig } from "./Client.js"
 import { ForbiddenError, InvalidDataError, NotFoundError, PrismicError } from "./errors.js"
-import { getServiceURL, toURL, warn } from "./internal.js"
+import { getServiceURL, pickText, toURL, warn } from "./internal.js"
 import { link as isFilledLink } from "./isFilled.js"
 import { type Migration, PrismicMigrationAsset, PrismicMigrationDocument } from "./Migration.js"
 import { type FetchParams, type Reply, enqueue, send } from "./send.js"
@@ -142,7 +140,10 @@ export class WriteClient<
 		return { totalItems }
 	}
 
-	async #createAsset({ config }: PrismicMigrationAsset, params: FetchParams): Promise<Asset> {
+	async #createAsset(
+		{ config }: PrismicMigrationAsset,
+		params: FetchParams,
+	): Promise<PrismicMigrationAsset["asset"]> {
 		const { file, filename, notes, credits, alt, tags } = config
 		const isRemote = file instanceof URL || (typeof file === "string" && toURL(file))
 		const content = isRemote ? await this.#download(String(file), params) : (file as BlobPart)
@@ -168,7 +169,9 @@ export class WriteClient<
 
 	async #getTagIDs(names: string[]): Promise<string[]> {
 		const { items } = (await this.#write("asset", "GET", "tags", 200)).json()
-		const ids = new Map<string, string>(items.map((tag: AssetTag) => [tag.name, tag.id]))
+		const ids = new Map<string, string>(
+			items.map((tag: { id: string; name: string }) => [tag.name, tag.id]),
+		)
 		for (const name of names) {
 			if (!ids.has(name)) {
 				ids.set(name, (await this.#write("asset", "POST", "tags", 201, {}, { name })).json().id)

@@ -1,5 +1,4 @@
 import { warn } from "./internal.js"
-import * as messages from "./messages.js"
 import { version } from "./version.js"
 
 export interface Ordering {
@@ -46,7 +45,10 @@ function formatOrdering(ordering: Ordering | string): string {
 	if (process.env.NODE_ENV === "development") {
 		const [field, direction] = ordering.split(" ")
 		const suffix = direction === "desc" ? ', direction: "desc"' : ""
-		warn("orderings-must-be-an-array-of-objects", messages.orderingIsString(field, suffix))
+		warn(
+			"orderings-must-be-an-array-of-objects",
+			`A string value was provided to the \`orderings\` query parameter. Strings are deprecated. Please convert it to the object form: { field: "${field}"${suffix} }.`,
+		)
 	}
 	return ordering
 }
@@ -57,10 +59,16 @@ export function buildQueryURL(endpoint: string, args: BuildQueryURLArgs): string
 	const url = new URL("documents/search", endpoint.replace(/\/?$/, "/"))
 	if (process.env.NODE_ENV === "development") {
 		if (typeof filters === "string" && filters) {
-			warn("filters-must-be-an-array", messages.filtersNotArray(filters))
+			warn(
+				"filters-must-be-an-array",
+				`A non-array value was provided to the \`filters\` query parameter (\`${filters}\`). Non-array values are deprecated. Please convert it to an array.`,
+			)
 		}
 		if (typeof orderings === "string") {
-			warn("orderings-must-be-an-array-of-objects", messages.orderingsNotArray)
+			warn(
+				"orderings-must-be-an-array-of-objects",
+				"A string value was provided to the `orderings` query parameter. Strings are deprecated. Please convert it to an array of objects.",
+			)
 		}
 	}
 	for (const filter of [filters || [], predicates || []].flat()) {

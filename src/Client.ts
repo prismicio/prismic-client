@@ -1,14 +1,17 @@
-import { preview } from "./cookie.js"
 import { getRepositoryEndpoint, isRepositoryEndpoint } from "./endpoints.js"
 import * as errors from "./errors.js"
 import { type LinkResolverFunction, asLink } from "./helpers.js"
 import { PRISMIC_HOSTS, fail, getServiceURL } from "./internal.js"
 import { inferRepositoryName, seeDocs, warn } from "./internal.js"
-import * as messages from "./messages.js"
 import { type BuildQueryURLArgs, buildQueryURL, filter } from "./query.js"
 import { type FetchLike, type FetchParams, type Reply, type RequestInitLike } from "./send.js"
 import { type AbortSignalLike, send, wait } from "./send.js"
 import type { PrismicDocument, Query, Ref, Repository } from "./types.js"
+
+export const cookie = {
+	preview: "io.prismic.preview",
+	previewSession: "io.prismic.previewSession",
+} as const
 
 const REPOSITORY_CACHE_TTL = 5000
 const MAX_ATTEMPTS = 3
@@ -87,22 +90,46 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		if (config.ref) this.queryContentFromRef(config.ref)
 
 		const nameSlug = "prefer-repository-name"
-		if (isEndpoint && !this.#repositoryName) warn(nameSlug, messages.cannotInferName(input))
+		if (isEndpoint && !this.#repositoryName) {
+			warn(
+				nameSlug,
+				`A repository name could not be inferred from the provided endpoint (\`${input}\`). Some methods will be disabled. Create the client using a repository name to prevent this warning.`,
+			)
+		}
 		getServiceURL("cdn", this.host)
-		if (!fetch) fail(messages.fetchMissing)
+		if (!fetch) {
+			fail(
+				"A valid fetch implementation was not provided. In environments where fetch is not available, a fetch implementation must be provided via a polyfill or the `fetch` option.",
+			)
+		}
 		if (typeof fetch !== "function") fail(`fetch must be a function, but received: ${typeof fetch}`)
 		const endpoint = this.documentAPIEndpoint
 		if (!isRepositoryEndpoint(endpoint)) fail(`documentAPIEndpoint is not a valid URL: ${endpoint}`)
 		if (isDevelopment && isEndpoint) {
-			warn(nameSlug, messages.endpointDeprecated(input, this.#repositoryName))
+			warn(
+				nameSlug,
+				`Creating a client with an endpoint (\`${input}\`) is deprecated. Use the repository name instead, such as \`createClient("${this.#repositoryName ?? "my-repo"}")\`, and set the \`host\` option if the repository is not on prismic.io. To send requests through a proxy, also set \`documentAPIEndpoint\`.`,
+			)
 		}
-		if (isEndpoint && endpoint !== input) warn(nameSlug, messages.endpointsDiffer)
+		if (isEndpoint && endpoint !== input) {
+			warn(
+				nameSlug,
+				"Multiple incompatible endpoints were provided. Create the client using a repository name to prevent this error.",
+			)
+		}
 		if (!isDevelopment) return
-		if (/\.prismic\.io\/(?!api\/v2\/?)/i.test(endpoint)) fail(messages.endpointNotV2)
+		if (/\.prismic\.io\/(?!api\/v2\/?)/i.test(endpoint)) {
+			fail(
+				"@prismicio/client only supports Prismic Rest API V2. Please provide only the repository name to the first createClient() parameter or use the getRepositoryEndpoint() helper to generate a valid Rest API V2 endpoint URL.",
+			)
+		}
 		const { hostname } = new URL(endpoint)
 		const isPrismic = PRISMIC_HOSTS.some((host) => `.${hostname}`.endsWith(`.${host}`))
 		if (isPrismic && !/^[^.]+\.cdn\./.test(hostname)) {
-			warn("endpoint-must-use-cdn", messages.endpointNotCDN)
+			warn(
+				"endpoint-must-use-cdn",
+				"The client was created with a non-CDN endpoint. Convert it to the CDN endpoint for better performance.",
+			)
 		}
 	}
 
@@ -111,7 +138,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 	}
 	get repositoryName(): string {
 		if (this.#repositoryName) return this.#repositoryName
-		const message = messages.nameRequired(this.documentAPIEndpoint)
+		const message = `A repository name is required for this method but one could not be inferred from the provided API endpoint (\`${this.documentAPIEndpoint}\`). To fix this error, provide a repository name when creating the client.`
 		return fail(`${message} ${seeDocs("prefer-repository-name")}`)
 	}
 	set documentAPIEndpoint(value: string) {
@@ -387,7 +414,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		if (accessToken) url.searchParams.set("access_token", accessToken)
 		const reply = await send(this, url, params)
 		if (reply.status === 404) {
-			const message = messages.repositoryNotFound(this.documentAPIEndpoint)
+			const message = `Prismic repository not found. Check that "${this.documentAPIEndpoint}" is pointing to the correct repository.`
 			throw new errors.RepositoryNotFoundError(message, url.toString(), undefined)
 		}
 		if (!reply.ok) throw toError(reply, url.toString())
@@ -535,8 +562,9 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 			const source: { get?(name: string): string | null; cookie?: string } | undefined =
 				this.#request?.headers ?? globalThis.document
 			const cookies = source?.get ? source.get("cookie") : source?.cookie
-			const cookie = cookies?.split("; ").find((cookie) => cookie.startsWith(`${preview}=`))
-			const previewRef = cookie?.slice(preview.length + 1).replace(/%3B/g, ";")
+			const prefix = `${cookie.preview}=`
+			const previewCookie = cookies?.split("; ").find((pair) => pair.startsWith(prefix))
+			const previewRef = previewCookie?.slice(prefix.length).replace(/%3B/g, ";")
 			if (previewRef) return previewRef
 		}
 		return (await this.#getRef?.(params)) || (await this.getMasterRef(params)).ref
@@ -554,7 +582,7 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 		const ref = error.message.match(/master ref is: (.*)$/i)?.[1]
 		if (!ref) throw error
 		const oldRef = new URL(url).searchParams.get("ref")
-		const text = messages.refReplaced(oldRef, isExpired, ref)
+		const text = `[@prismicio/client] The ref (${oldRef}) was ${isExpired ? "expired" : "invalid"}. Now retrying with the latest master ref (${ref}). If you were previewing content, the response will not include draft content.`
 		const at = performance.now()
 		if (text !== lastWarning.text || at - lastWarning.at >= 5000) console.warn(text)
 		lastWarning = { text, at }

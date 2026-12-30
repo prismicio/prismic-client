@@ -1,9 +1,8 @@
-import { nodeNames } from "./nodeName.js"
+import { getNodeName } from "./internal.js"
 import { RichTextNodeType } from "./types.js"
 import type * as t from "./types.js"
 
 export { RichTextNodeType as Element }
-export { asText } from "./asText.js"
 
 export type RichTextFunctionSerializer<ReturnType> = (
 	type: t.RichTextNodeTypes,
@@ -123,7 +122,7 @@ export const wrapMapSerializer =
 		mapSerializer: RichTextMapSerializer<SerializerReturnType>,
 	): RichTextFunctionSerializer<SerializerReturnType> =>
 	(type, node, text, children, key) => {
-		const name = (nodeNames[type] ?? type) as "span"
+		const name = getNodeName(type) as "span"
 		return mapSerializer[name]?.({ type, node, text, children, key } as never)
 	}
 
@@ -138,3 +137,35 @@ export const composeSerializers =
 			if (result != null) return result
 		}
 	}
+
+type AsText<Field> = Field extends t.RichTextField ? string : null
+
+/**
+ * Converts rich text to plain text, such as for a meta description.
+ *
+ * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
+ */
+export function asText<Field extends t.RichTextField | null | undefined>(
+	richTextField: Field,
+	config?: { separator?: string },
+): AsText<Field>
+/**
+ * Converts rich text to plain text, such as for a meta description.
+ *
+ * @deprecated Use object-style configuration instead.
+ * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
+ */
+export function asText<Field extends t.RichTextField | null | undefined>(
+	richTextField: Field,
+	...config: [separator?: string]
+): AsText<Field>
+export function asText(
+	field?: t.RichTextField | null,
+	config?: { separator?: string } | string,
+): string | null {
+	const separator = (typeof config === "string" ? config : config?.separator) ?? " "
+	if (!field) return null
+	let text = ""
+	for (const node of field) if ("text" in node) text += (text && separator) + node.text
+	return text
+}

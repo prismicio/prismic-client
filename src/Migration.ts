@@ -1,5 +1,5 @@
-import { type Asset, pickText } from "./asset.js"
 import { PrismicError } from "./errors.js"
+import { pickText } from "./internal.js"
 import type { FilledContentRelationshipField, FilledLinkToMediaField } from "./types.js"
 import type { AnyOEmbed, EmbedField, FilledImageFieldImage, LinkToMediaField } from "./types.js"
 import type { OEmbedExtra, PrismicDocument, PrismicDocumentWithUID } from "./types.js"
@@ -10,6 +10,39 @@ type Of<TDocuments extends { type: string }, TType extends TDocuments["type"]> =
 		? TDocuments
 		: Extract<TDocuments, { type: TType }>
 type FileLike = string | URL | File | NonNullable<ConstructorParameters<typeof File>[0]>[0]
+type AssetTag = {
+	id: string
+	name: string
+	created_at: number
+	last_modified: number
+	uploader_id?: string
+	count?: number
+}
+type Asset = {
+	id: string
+	url: string
+	created_at: number
+	last_modified: number
+	filename: string
+	extension: string
+	size: number
+	kind: "audio" | "document" | "image" | "video"
+	width?: number
+	height?: number
+	notes?: string
+	credits?: string
+	alt?: string
+	tags?: AssetTag[]
+	origin_url?: string
+	uploader_id?: string
+	search_highlight?: {
+		filename?: string[]
+		notes?: string[]
+		credits?: string[]
+		alt?: string[]
+	}
+}
+
 type AssetMetadata = { notes?: string; credits?: string; alt?: string; tags?: string[] }
 type AssetConfig = { id: FileLike; file: FileLike; filename: string } & AssetMetadata
 type AssetField = FilledImageFieldImage | FilledLinkToMediaField
