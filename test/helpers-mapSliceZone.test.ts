@@ -143,6 +143,11 @@ it("supports lazy-loaded mapping functions", async ({ expect }) => {
 	])
 })
 
+it("does not treat a mapped default property as a lazy-loaded function", async ({ expect }) => {
+	const res = await mapSliceZone([slice1], { type1: ({ slice }) => ({ default: slice.id }) })
+	expect(res).toMatchObject([{ __mapped: true, default: slice1.id }])
+})
+
 it("skips slices without mapping function", async ({ expect }) => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ foo: "bar" }),

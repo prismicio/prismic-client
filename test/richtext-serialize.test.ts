@@ -94,6 +94,46 @@ it("handles overlapped styling correctly", async ({ expect }) => {
 	])
 })
 
+it("handles nested styling", async ({ expect }) => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefghij",
+				spans: [
+					{ start: 1, end: 9, type: "strong" },
+					{ start: 2, end: 4, type: "em" },
+					{ start: 6, end: 8, type: "em" },
+				],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([
+		"<p data-foo>a<strong data-bar>b<em data-baz>cd</em>ef<em data-baz>gh</em>i</strong>j</p>",
+	])
+})
+
+it("splits partly overlapped styling", async ({ expect }) => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefgh",
+				spans: [
+					{ start: 0, end: 4, type: "strong" },
+					{ start: 2, end: 6, type: "em" },
+					{ start: 6, end: 8, type: "strong" },
+				],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([
+		"<p data-foo><strong data-bar>ab<em data-baz>cd</em></strong><em data-baz>ef</em><strong data-bar>gh</strong></p>",
+	])
+})
+
 it("omits nullish serialized values from the result", async ({ expect }) => {
 	const serializer: RichTextFunctionSerializer<string> = (type, _node, text, children) => {
 		if (type === "paragraph") {

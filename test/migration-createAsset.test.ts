@@ -1,6 +1,5 @@
 import type { FilledImageFieldImage, FilledLinkToMediaField } from "../src"
 import { PrismicMigrationAsset } from "../src"
-import type { Asset } from "../src/types/api/asset/asset"
 import { it, mockMigrate } from "./it"
 
 it("creates an asset from a url", async ({ expect, migration }) => {
@@ -20,7 +19,7 @@ it("creates an asset from a file", async ({ expect, migration }) => {
 })
 
 it("creates an asset from an existing asset", async ({ expect, migration }) => {
-	const asset: Asset = {
+	const asset = {
 		id: "foo",
 		url: "https://example.com/foo.jpg",
 		created_at: 0,
@@ -28,7 +27,7 @@ it("creates an asset from an existing asset", async ({ expect, migration }) => {
 		filename: "foo.jpg",
 		extension: "jpg",
 		size: 1,
-		kind: "image",
+		kind: "image" as const,
 		width: 1,
 		height: 1,
 		notes: "notes",
@@ -98,6 +97,13 @@ it("creates an asset from a link to media field", async ({ expect, migration }) 
 		filename: link.name,
 	})
 	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
+})
+
+it("accepts metadata at the maximum length", async ({ expect, migration }) => {
+	const text = "0".repeat(500)
+	const metadata = { notes: text, credits: text, alt: text, tags: ["0".repeat(3), "0".repeat(20)] }
+	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", metadata)
+	expect(res.config).toMatchObject(metadata)
 })
 
 it("throws if notes exceeds 500 characters", async ({ expect, migration }) => {

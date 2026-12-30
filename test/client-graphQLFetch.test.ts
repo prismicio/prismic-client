@@ -1,6 +1,6 @@
 import { vi } from "vitest"
 
-import { it } from "./it"
+import { it, mockResponses } from "./it"
 
 it("performs a graphql query", async ({ expect, client, endpoint }) => {
 	const input = new URL("/graphql", endpoint)
@@ -129,4 +129,61 @@ it("does not share concurrent equivalent network requests", async ({
 		.mocked(client.fetchFn)
 		.mock.calls.filter(([url]) => new URL(url).pathname === "/graphql")
 	expect(graphqlCalls).toHaveLength(2)
+})
+
+it("works when detached from the client and given a Request", async ({ expect, client }) => {
+	mockResponses(client, {})
+	const { graphQLFetch } = client
+	await graphQLFetch(new Request("https://example.com/graphql?query=foo"))
+	const [url, init] = vi.mocked(client.fetchFn).mock.lastCall!
+	expect(url).toHaveSearchParam("query", "foo")
+	expect(init!.headers).toStrictEqual({ "prismic-ref": "ref" })
+})
+
+it("prefers given headers", async ({ expect, client }) => {
+	mockResponses(client, {})
+	client.accessToken = "token"
+	const headers = { "Prismic-Ref": "foo", Authorization: "bar" }
+	await client.graphQLFetch("https://example.com/graphql", { headers })
+	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
+	expect(init.headers).toStrictEqual({ "prismic-ref": "foo", authorization: "bar" })
+})
+
+it("uses the preview ref", async ({ expect, client }) => {
+	mockResponses(client, {})
+	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
+	await client.graphQLFetch("https://example.com/graphql")
+	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
+	expect(init.headers).toHaveProperty("prismic-ref", "foo")
+})
+
+it("includes the integration fields ref", async ({ expect, client }) => {
+	const refs = [{ ref: "ref", isMasterRef: true }]
+	mockResponses(client, { repository: Response.json({ refs, integrationFieldsRef: "foo" }) })
+	await client.graphQLFetch("https://example.com/graphql")
+	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
+	expect(init.headers).toHaveProperty("prismic-integration-field-ref", "foo")
+})
+
+it("fetches the repository with the client's access token and fetch options", async ({
+	expect,
+	client,
+}) => {
+	mockResponses(client, {})
+	client.accessToken = "token"
+	client.fetchOptions = { cache: "no-cache" }
+	await client.graphQLFetch("https://example.com/graphql")
+	expect(client).toHaveFetchedRepo({ access_token: "token" }, { cache: "no-cache" })
+})
+
+it("sends the access token and fetch options with the repository request", async ({
+	expect,
+	client,
+	endpoint,
+}) => {
+	mockResponses(client, {})
+	client.accessToken = "token"
+	client.fetchOptions = { headers: { foo: "bar" } }
+	await client.graphQLFetch(new URL("/graphql", endpoint).toString())
+	expect(client).toHaveFetchedRepo({ access_token: "token" }, client.fetchOptions)
 })

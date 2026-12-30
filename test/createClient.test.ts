@@ -1,7 +1,7 @@
 import { vi } from "vitest"
 
 import { Client, PrismicError, createClient } from "../src"
-import { it } from "./it"
+import { it, mockResponses } from "./it"
 
 it("returns a Client", ({ expect }) => {
 	const client = createClient("example")
@@ -100,6 +100,12 @@ it("throws when given an invalid endpoint", ({ expect }) => {
 	expect(fn).toThrow(/invalid prismic repository name/i)
 })
 
+it("throws when given an invalid documentAPIEndpoint", ({ expect }) => {
+	const fn = () => createClient("example", { documentAPIEndpoint: "invalid" })
+	expect(fn).toThrow(PrismicError)
+	expect(fn).toThrow(/documentAPIEndpoint is not a valid URL/i)
+})
+
 it("throws in development when given an incompatible endpoint", ({ expect }) => {
 	vi.stubEnv("NODE_ENV", "development")
 	const invalid = () => createClient("https://example.cdn.prismic.io/api/v1")
@@ -126,23 +132,29 @@ it("warns in development when given a non-CDN endpoint", ({ expect }) => {
 	vi.unstubAllEnvs()
 })
 
-it("warns in development when endpoint and documentAPIEndpoint option don't match", ({
-	expect,
-}) => {
-	vi.stubEnv("NODE_ENV", "development")
-	createClient("https://foo.cdn.prismic.io/api/v2", {
-		documentAPIEndpoint: "https://bar.prismic.io/api/v2",
-	})
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/prefer-repository-name/i))
-	vi.unstubAllEnvs()
+it("prefers documentAPIEndpoint and warns when it doesn't match the endpoint", ({ expect }) => {
+	const endpoint = "https://foo.cdn.prismic.io/api/v2"
+	const documentAPIEndpoint = "https://bar.cdn.prismic.io/api/v2"
+	createClient(endpoint, { documentAPIEndpoint: endpoint })
+	createClient("foo", { documentAPIEndpoint })
+	expect(console.warn).not.toHaveBeenCalled()
+	const client = createClient(endpoint, { documentAPIEndpoint })
+	expect(client.documentAPIEndpoint).toBe(documentAPIEndpoint)
+	expect(console.warn).toBeCalledWith(expect.stringMatching(/multiple incompatible endpoints/i))
 })
 
-it("warns in development when a repository name cannot be inferred from an endpoint", ({
-	expect,
-}) => {
-	vi.stubEnv("NODE_ENV", "development")
+it("warns when a repository name cannot be inferred from an endpoint", ({ expect }) => {
 	createClient("https://example.com/custom")
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/prefer-repository-name/i))
+	expect(console.warn).toBeCalledWith(expect.stringMatching(/name could not be inferred/i))
+})
+
+it("only checks endpoints in development", ({ expect }) => {
+	expect(() => createClient("https://example.cdn.prismic.io/api/v1")).not.toThrow()
+	createClient("https://example.prismic.io/api/v2")
+	expect(console.warn).not.toHaveBeenCalled()
+	vi.stubEnv("NODE_ENV", "development")
+	createClient("example")
+	expect(console.warn).not.toHaveBeenCalled()
 	vi.unstubAllEnvs()
 })
 
@@ -187,4 +199,56 @@ it("supports routes", async ({ expect, endpoint, docs }) => {
 	expect(client).toHaveLastFetchedContentAPI({
 		routes: `[{"type":"${docs.default.type}","path":"/:uid"}]`,
 	})
+})
+
+it("supports ref", async ({ expect }) => {
+	const client = createClient("example", { ref: "foo" })
+	mockResponses(client, {})
+	await client.get()
+	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+})
+
+it("supports accessToken", async ({ expect }) => {
+	const client = createClient("example", { accessToken: "foo" })
+	mockResponses(client, {})
+	await client.get()
+	expect(client).toHaveFetchedRepo({ access_token: "foo" })
+	expect(client).toHaveLastFetchedContentAPI({ access_token: "foo" })
+	await client.get({ accessToken: "bar" })
+	expect(client).toHaveLastFetchedContentAPI({ access_token: "bar" })
+})
+
+it("supports brokenRoute", async ({ expect }) => {
+	const client = createClient("example", { brokenRoute: "/foo" })
+	mockResponses(client, {})
+	await client.get()
+	expect(client).toHaveLastFetchedContentAPI({ brokenRoute: "/foo" })
+	await client.get({ brokenRoute: "/bar" })
+	expect(client).toHaveLastFetchedContentAPI({ brokenRoute: "/bar" })
+})
+
+it("supports defaultParams", async ({ expect }) => {
+	const client = createClient("example", { defaultParams: { lang: "foo", pageSize: 10 } })
+	mockResponses(client, {})
+	await client.get()
+	expect(client).toHaveLastFetchedContentAPI({ lang: "foo", pageSize: "10" })
+	await client.get({ lang: "bar" })
+	expect(client).toHaveLastFetchedContentAPI({ lang: "bar", pageSize: "10" })
+})
+
+it("supports fetchOptions", async ({ expect }) => {
+	const client = createClient("example", {
+		fetchOptions: { cache: "no-cache", headers: { foo: "client", bar: "client" } },
+	})
+	mockResponses(client, {})
+	await client.get()
+	expect(client).toHaveLastFetchedContentAPI(
+		{},
+		{ cache: "no-cache", headers: { foo: "client", bar: "client" } },
+	)
+	await client.get({ fetchOptions: { cache: "reload", headers: { bar: "request" } } })
+	expect(client).toHaveLastFetchedContentAPI(
+		{},
+		{ cache: "reload", headers: { foo: "client", bar: "request" } },
+	)
 })

@@ -1,6 +1,6 @@
 import { vi } from "vitest"
 
-import { it } from "./it"
+import { it, mockResponses } from "./it"
 
 it("returns list of tags", async ({ expect, client, docs }) => {
 	const res = await client.getTags()
@@ -39,4 +39,21 @@ it("uses cached repository within the client's repository cache TTL", async ({
 	await client.getTags()
 	expect(client).toHaveFetchedRepoTimes(2)
 	vi.useRealTimers()
+})
+
+it("uses repo meta if the form endpoint fails", async ({ expect, client }) => {
+	const forms = { tags: { action: "https://example.com/tags" } }
+	vi.mocked(client.fetchFn).mockImplementation(async (url) =>
+		url === forms.tags.action
+			? Response.json([], { status: 500 })
+			: Response.json({ tags: ["foo"], forms }),
+	)
+	expect(await client.getTags()).toStrictEqual(["foo"])
+})
+
+it("sends fetch options with the repository request", async ({ expect, client }) => {
+	mockResponses(client, { repository: Response.json({ tags: ["foo"], forms: {} }) })
+	const fetchOptions = { headers: { foo: "bar" } }
+	expect(await client.getTags({ fetchOptions })).toStrictEqual(["foo"])
+	expect(client).toHaveFetchedRepo({}, fetchOptions)
 })

@@ -24,3 +24,10 @@ it("does not include filters by default", async ({ expect, client }) => {
 	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
 	expect(url).not.toHaveSearchParam("q")
 })
+
+it("does not change the default page size when given a page", async ({ expect, client }) => {
+	await client.getFirst({ page: 1 })
+	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
+	expect(url).toHaveSearchParam("page", "1")
+	expect(url).not.toHaveSearchParam("pageSize")
+})

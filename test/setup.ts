@@ -236,7 +236,8 @@ function getContentAPIURL(
 	client: Client,
 	params?: ConstructorParameters<typeof URLSearchParams>[0],
 ): URL {
-	const url = new URL("documents/search", getRepoURL(client))
+	const url = getRepoURL(client)
+	url.pathname = `${url.pathname.replace(/\/$/, "")}/documents/search`
 	url.search = new URLSearchParams(params).toString()
 
 	return url
@@ -248,9 +249,6 @@ function getRepoURL(
 ): URL {
 	const url = new URL(client.documentAPIEndpoint)
 	url.search = new URLSearchParams(params).toString()
-	if (!url.pathname.endsWith("/")) {
-		url.pathname += "/"
-	}
 
 	return url
 }

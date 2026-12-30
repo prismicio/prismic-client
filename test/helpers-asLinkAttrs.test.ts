@@ -93,13 +93,14 @@ it("customizes rel value with config", async ({ expect }) => {
 		{
 			link_type: LinkType.Web,
 			url: "https://example.org",
+			target: "_blank",
 		},
 		{ rel: relFn },
 	)
 	expect(res.rel).toBe("custom")
 	expect(relFn).toHaveBeenCalledWith({
 		href: "https://example.org",
-		target: undefined,
+		target: "_blank",
 		isExternal: true,
 	})
 })

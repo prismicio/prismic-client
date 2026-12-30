@@ -177,6 +177,24 @@ export const it = test.extend<Fixtures>({
 	},
 })
 
+// Answers a client's requests by URL. Searches use the given responses in order, and the last one
+// repeats.
+export function mockResponses(
+	client: Client,
+	responses: { repository?: Response; search?: Response[] },
+): void {
+	const {
+		repository = Response.json({ refs: [{ ref: "ref", isMasterRef: true }] }),
+		search = [Response.json({ results: [] })],
+	} = responses
+	const searches = [...search]
+	vi.spyOn(client, "fetchFn").mockImplementation(async (url) => {
+		if (!url.includes("/documents/search")) return repository.clone()
+
+		return (searches.length > 1 ? searches.shift()! : searches[0]).clone()
+	})
+}
+
 // Reads the clock as soon as `fn` settles. Unrelated timers, such as keep-alive timers from earlier
 // requests, can run after it.
 export async function getWaitTime(fn: () => unknown): Promise<number> {
@@ -187,31 +205,80 @@ export async function getWaitTime(fn: () => unknown): Promise<number> {
 	return await waitTime
 }
 
-// Runs a migration against a fake API and returns what the client reports it migrated. Use it to
-// check the contents of a migration without waiting for real writes.
+type MockMigrateRequest = {
+	/** The method and path, such as `POST /documents`. */
+	name: string
+	headers: Record<string, string>
+	// oxlint-disable-next-line no-explicit-any
+	body: any
+	signal: unknown
+}
+
+// Runs a migration against a fake API and returns what the client reported and sent. Use it to check
+// the contents of a migration without waiting for real writes. Documents and assets get readable IDs,
+// such as `title-id` and `image.png-id`. To replace a response, give it with its request's name.
 export async function mockMigrate(
 	migration: Migration,
-): Promise<{ assets: PrismicMigrationAsset[]; documents: PrismicMigrationDocument[] }> {
+	params: Parameters<WriteClient["migrate"]>[1] & { responses?: Record<string, Response> } = {},
+): Promise<{
+	assets: PrismicMigrationAsset[]
+	documents: PrismicMigrationDocument[]
+	requests: MockMigrateRequest[]
+}> {
 	vi.useFakeTimers().setTimerTickMode("nextTimerAsync")
+	const { responses = {}, ...migrateParams } = params
+	const requests: MockMigrateRequest[] = []
+	const createdAssets: Record<string, object> = {}
 	const client = createWriteClient("example", {
 		writeToken: "token",
-		fetch: async (url, init) => {
-			const isCreated = init?.method === "POST" && !url.endsWith("/assets")
+		fetch: async (input, { method = "GET", headers = {}, body, signal } = {}) => {
+			const url = new URL(input)
+			const [, resource, id] = url.pathname.split("/")
+			const name = `${method} ${url.pathname}`
+			const data = typeof body === "string" ? JSON.parse(body) : Object.fromEntries(body ?? [])
+			requests.push({ name, headers, body: data, signal })
+			if (responses[name]) return responses[name].clone()
 
-			return Response.json(
-				{ id: crypto.randomUUID(), url, languages: [{ id: "en-us" }], items: [] },
-				{ status: isCreated ? 201 : 200 },
-			)
+			switch (`${method} ${resource}`) {
+				case "GET api":
+					return Response.json({ languages: [{ id: "en-us" }, { id: "fr-fr" }] })
+				case "GET tags":
+					return Response.json({ items: [{ id: "existing-id", name: "existing" }] })
+				case "POST tags":
+					return Response.json({ id: `${data.name}-id`, name: data.name }, { status: 201 })
+				case "POST assets": {
+					const { file, ...metadata } = data
+					const asset = {
+						id: `${file.name}-id`,
+						url: `https://images.prismic.io/example/${file.name}?auto=format`,
+						width: 1,
+						height: 2,
+						...metadata,
+					}
+					createdAssets[asset.id] = asset
+
+					return Response.json(asset)
+				}
+				case "PATCH assets":
+					return Response.json(createdAssets[id])
+				case "POST documents":
+					return Response.json({ id: `${data.title}-id` }, { status: 201 })
+				case "PUT documents":
+					return Response.json({})
+				default:
+					return new Response("file", { headers: { "content-type": "image/png" } })
+			}
 		},
 	})
 	const assets: PrismicMigrationAsset[] = []
 	const documents: PrismicMigrationDocument[] = []
 	await client.migrate(migration, {
+		...migrateParams,
 		reporter: (event) => {
 			if (event.type === "assets:creating") assets.push(event.data.asset)
 			if (event.type === "documents:updating") documents.push(event.data.document)
 		},
 	})
 
-	return { assets, documents }
+	return { assets, documents, requests }
 }

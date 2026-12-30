@@ -55,6 +55,42 @@ it("supports an explicit document ID and token", async ({ expect, client, docs }
 	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
 })
 
+it("prefers an explicit document ID and token", async ({ expect, client, docs }) => {
+	const args = { documentID: docs.default.id, previewToken: "abc", defaultURL: "/failed" }
+	const query = { documentId: docs.default2.id, token: "def" }
+	const search = `?${new URLSearchParams(query)}`
+	client.enableAutoPreviewsFromReq({ query })
+	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
+	client.enableAutoPreviewsFromReq(new Request(`https://example.com/preview${search}`))
+	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
+	vi.stubGlobal("location", { search })
+	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
+	expect(client).not.toHaveFetchedContentAPI({ ref: "def" })
+	vi.unstubAllGlobals()
+})
+
+it("resolves a document in any language", async ({ expect, client, docs }) => {
+	const res = await client.resolvePreviewURL({
+		documentID: docs.french.id,
+		previewToken: "abc",
+		defaultURL: "/failed",
+	})
+	expect(res).toBe(`/${docs.french.uid}`)
+})
+
+it("returns the default URL without both a document ID and token", async ({
+	expect,
+	client,
+	docs,
+}) => {
+	const documentID = docs.default.id
+	expect(await client.resolvePreviewURL({ documentID, defaultURL: "/default" })).toBe("/default")
+	expect(await client.resolvePreviewURL({ previewToken: "abc", defaultURL: "/default" })).toBe(
+		"/default",
+	)
+	expect(client.fetchFn).not.toHaveBeenCalled()
+})
+
 it("returns the default URL when the browser is not in a preview session", async ({
 	expect,
 	client,

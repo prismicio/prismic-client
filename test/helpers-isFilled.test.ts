@@ -135,9 +135,44 @@ it("supports number", async ({ expect }) => {
 it("supports richText", async ({ expect }) => {
 	expect(isFilled.richText([{ type: "paragraph", text: "text", spans: [] }])).toBe(true)
 	expect(isFilled.richText([{ type: "paragraph", text: "", spans: [] }])).toBe(false)
+	expect(
+		isFilled.richText([
+			{ type: "paragraph", text: "", spans: [] },
+			{ type: "paragraph", text: "text", spans: [] },
+		]),
+	).toBe(true)
+	expect(
+		isFilled.richText([
+			{
+				type: "image",
+				id: "id",
+				url: "https://example.org/image.png",
+				alt: null,
+				copyright: null,
+				dimensions: { width: 1, height: 1 },
+				edit: { x: 0, y: 0, zoom: 1, background: "transparent" },
+			},
+		]),
+	).toBe(true)
 	expect(isFilled.richText([])).toBe(false)
 	expect(isFilled.richText(null)).toBe(false)
 	expect(isFilled.richText(undefined)).toBe(false)
+})
+
+it("supports repeatable", async ({ expect }) => {
+	const link = { link_type: LinkType.Web, url: "https://example.org", key: "key" }
+	expect(isFilled.repeatable([link])).toBe(true)
+	expect(isFilled.repeatable([])).toBe(false)
+	expect(isFilled.repeatable(null)).toBe(false)
+	expect(isFilled.repeatable(undefined)).toBe(false)
+})
+
+it("supports contentRelationship", async ({ expect }) => {
+	const link = { link_type: LinkType.Document, id: "id", type: "page", tags: [], lang: "en-us" }
+	expect(isFilled.contentRelationship(link)).toBe(true)
+	expect(isFilled.contentRelationship({ link_type: LinkType.Any })).toBe(false)
+	expect(isFilled.contentRelationship(null)).toBe(false)
+	expect(isFilled.contentRelationship(undefined)).toBe(false)
 })
 
 it("supports select", async ({ expect }) => {
