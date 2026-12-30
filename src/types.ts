@@ -414,70 +414,70 @@ export interface PrismicDocumentWithUID<
 	uid: string
 }
 
-interface Labeled {
+type Labeled = {
 	label?: string | null
 }
-interface Placeheld extends Labeled {
+type Placeheld = Labeled & {
 	placeholder?: string
 }
 interface Model<Type, Config = Placeheld> {
 	type: Type
 	config?: Config
 }
-interface BooleanConfig extends Labeled {
+type BooleanConfig = Labeled & {
 	default_value?: boolean
 	placeholder_true?: string
 	placeholder_false?: string
 }
-interface DateConfig extends Placeheld {
+type DateConfig = Placeheld & {
 	default?: string
 }
-interface NumberConfig extends Placeheld {
+type NumberConfig = Placeheld & {
 	min?: number
 	max?: number
 }
-interface RangeConfig extends NumberConfig {
+type RangeConfig = NumberConfig & {
 	step?: number
 }
-interface IntegrationConfig extends Placeheld {
+type IntegrationConfig = Placeheld & {
 	catalog?: string
 }
-interface RichTextConfig extends Placeheld {
+type RichTextConfig = Placeheld & {
 	allowTargetBlank?: boolean
 	labels?: readonly string[]
 }
-interface MultiConfig extends RichTextConfig {
+type MultiConfig = RichTextConfig & {
 	multi?: string
 }
-interface SingleConfig extends RichTextConfig {
+type SingleConfig = RichTextConfig & {
 	single?: string
 }
-interface SelectConfig<Option, DefaultValue> extends Placeheld {
+type SelectConfig<Option, DefaultValue> = Placeheld & {
 	options?: readonly Option[]
 	default_value?: DefaultValue
 }
-interface ImageConfig<Name extends string> extends Labeled {
+type ImageConfig<Name extends string> = Labeled & {
 	constraint?: CustomTypeModelImageConstraint
 	thumbnails?: readonly CustomTypeModelImageThumbnail<Name>[]
 }
-interface MediaConfig extends Placeheld {
+type MediaConfig = Placeheld & {
 	select: "media"
 	allowText?: boolean
 	variants?: string[]
 }
-interface LinkConfig extends Placeheld {
+type LinkConfig = Placeheld & {
 	select?: null | "document" | "media" | "web"
 	allowText?: boolean
 	allowTargetBlank?: boolean
 	repeat?: boolean
 	variants?: string[]
 }
-interface RelationshipConfig<CustomTypes, Tags> extends Placeheld {
+type RelationshipConfig<CustomTypes, Tags> = Placeheld & {
 	select: "document"
 	customtypes?: readonly CustomTypes[]
 	tags?: readonly Tags[]
 }
-interface GroupConfig<Fields> extends Labeled {
+type GroupConfig<Fields> = Labeled & {
 	fields?: Fields
 }
 

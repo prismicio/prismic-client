@@ -58,3 +58,8 @@ test("supports undefined block types", () => {
 	const serialized = serialize(field, res)
 	assert.deepEqual(serialized, ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
 })
+
+test("ignores empty serializer entries", () => {
+	const res = wrapMapSerializer({ ...serializer, strong: false as never })
+	assert.deepEqual(serialize(field, res), ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
+})

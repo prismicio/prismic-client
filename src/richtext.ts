@@ -125,8 +125,8 @@ export const wrapMapSerializer =
 		mapSerializer: RichTextMapSerializer<SerializerReturnType>,
 	): RichTextFunctionSerializer<SerializerReturnType> =>
 	(type, node, text, children, key) => {
-		const name = getNodeName(type) as "span"
-		return mapSerializer[name]?.({ type, node, text, children, key } as never)
+		const own = mapSerializer[getNodeName(type) as "span"]
+		return own ? own({ type, node, text, children, key } as never) : undefined
 	}
 
 /** Combines serializers, using the first that returns a result. */
@@ -136,7 +136,7 @@ export const composeSerializers =
 	): RichTextFunctionSerializer<SerializerReturnType> =>
 	(...args) => {
 		for (const serializer of serializers) {
-			const result = serializer?.(...args)
+			const result = serializer ? serializer(...args) : null
 			if (result != null) return result
 		}
 	}

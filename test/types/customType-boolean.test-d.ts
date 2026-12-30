@@ -18,6 +18,12 @@ it("supports config", () => {
 	})
 })
 
+it("has a config that extends a record", () => {
+	expectTypeOf<NonNullable<CustomTypeModelBooleanField["config"]>>().toExtend<
+		Record<string, unknown>
+	>()
+})
+
 it("does not support a placeholder", () => {
 	assertType<CustomTypeModelBooleanField>({
 		type: "Boolean",

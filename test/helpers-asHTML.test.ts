@@ -404,3 +404,10 @@ test("leaves embeds without HTML empty", () => {
 		'<div data-oembed="https://example.org" data-oembed-type="link" data-oembed-provider="Example"></div>',
 	)
 })
+
+test("ignores empty serializer entries", () => {
+	for (const paragraph of [null, false, undefined]) {
+		const serializer = { paragraph: paragraph as never }
+		assert.equal(asHTML(field, { serializer }), "<p>foo <strong>bar</strong> baz</p>")
+	}
+})

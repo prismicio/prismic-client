@@ -28,7 +28,8 @@ export function asDate<Field extends DateField | TimestampField | null | undefin
 	dateOrTimestampField: Field,
 ): Field extends DateField<"filled"> ? Date : null
 export function asDate(field?: string | null): Date | null {
-	return field ? new Date(field.replace(/(T.{8})(\+|-)(\d{2})(\d{2})$/, "$1.000$2$3:$4")) : null
+	if (!field) return null
+	return new Date(field.replace?.(/(T.{8})(\+|-)(\d{2})(\d{2})$/, "$1.000$2$3:$4") ?? field)
 }
 
 type Linkable = LinkField | PrismicDocument | null | undefined
@@ -102,7 +103,7 @@ export function asLink(
 	if (link.link_type === "Web" || link.link_type === "Media") return url
 	if (link.link_type !== "Document") return null
 	const linkResolver = typeof config === "function" ? config : config?.linkResolver
-	const resolved = "id" in link ? linkResolver?.(link) : null
+	const resolved = "id" in link && linkResolver ? linkResolver(link) : null
 	return resolved ?? (url || null)
 }
 
@@ -193,7 +194,7 @@ type ImgixURLParams = KnownParams & {
 function buildImgixURL(url: string, params: ImgixURLParams): string {
 	const result = new URL(url)
 	const { searchParams } = result
-	for (const [name, value] of Object.entries(params)) {
+	for (const [name, value] of Object.entries(params ?? {})) {
 		const param = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 		if (value === undefined) searchParams.delete(param)
 		else searchParams.set(param, String(value))
@@ -354,10 +355,9 @@ export function mapSliceZone(
 			if (!mapper) return slice
 			const args = { slice, slices, index, context }
 			let result = await mapper(args)
-			if (mapper.length < 1) {
-				const lazy =
-					result && typeof result === "object" && "default" in result ? result.default : result
-				if (typeof lazy === "function") result = await lazy(args)
+			const isModule = "default" in Object(result)
+			if (mapper.length < 1 && (isModule || typeof result === "function")) {
+				result = await (isModule ? result.default : result)(args)
 			}
 			return { __mapped: true, ...identity, ...result }
 		}),
@@ -540,7 +540,7 @@ export function asHTML(
 			return serializer(type, node, text, html, key) ?? render(node, html, linkResolver)
 		}
 		const own = serializer?.[getNodeName(type) as "span"]
-		if (typeof own !== "function") return render(node, html, linkResolver, own)
+		if (typeof own !== "function") return render(node, html, linkResolver, own || undefined)
 		const payload = { type, node, text, children: html, key } as Parameters<typeof own>[0]
 		return own(payload) || render(node, html, linkResolver)
 	}).join("")
