@@ -178,8 +178,10 @@ it("does not send credentials to the host of a url", async ({ expect, writeClien
 	vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(new Response(svg))
 	migration.createAsset(url, crypto.randomUUID())
 	await writeClient.migrate(migration, { fetchOptions: { headers: { foo: "bar" } } })
-	const [, init] = vi.mocked(writeClient.fetchFn).mock.calls.find(([input]) => input === url)!
-	expect(init?.headers).toStrictEqual({ foo: "bar" })
+	expect(writeClient.fetchFn).toHaveBeenCalledWith(
+		url,
+		expect.objectContaining({ headers: { foo: "bar" } }),
+	)
 })
 
 it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {

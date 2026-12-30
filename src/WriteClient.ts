@@ -612,7 +612,6 @@ export class WriteClient<
 	 * @returns A file representing the fetched asset.
 	 */
 	private async fetchForeignAsset(url: string, params: FetchParams = {}): Promise<Blob> {
-		// The URL can point to any host, so the request must not use the authenticated `#request()`.
 		const res = await request(
 			new URL(url),
 			{
