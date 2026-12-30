@@ -180,3 +180,13 @@ export const it = test.extend<Fixtures>({
 		})
 	},
 })
+
+// Reads the clock as soon as `fn` settles. Unrelated timers, such as keep-alive timers from earlier
+// requests, can run after it.
+export async function getWaitTime(fn: () => unknown): Promise<number> {
+	vi.useFakeTimers()
+	const start = performance.now()
+	const waitTime = Promise.resolve(fn()).then(() => performance.now() - start)
+	await vi.runAllTimersAsync()
+	return await waitTime
+}

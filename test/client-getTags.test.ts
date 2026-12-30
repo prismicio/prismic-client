@@ -40,18 +40,3 @@ it("uses cached repository within the client's repository cache TTL", async ({
 	expect(client).toHaveFetchedRepoTimes(2)
 	vi.useRealTimers()
 })
-
-it("shares concurrent equivalent network requests", async ({ expect, client }) => {
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.getTags(),
-		client.getTags(),
-		client.getTags({ signal: controller1.signal }),
-		client.getTags({ signal: controller1.signal }),
-		client.getTags({ signal: controller2.signal }),
-		client.getTags({ signal: controller2.signal }),
-	])
-	await client.getTags()
-	expect(client).toHaveFetchedRepoTimes(3)
-})

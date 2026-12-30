@@ -98,6 +98,47 @@ describe("documents", () => {
 		expect(localizedDocs).toContainDocument(doc.document.id!)
 	})
 
+	it("links translations of documents from another repository", async ({
+		expect,
+		writeClient,
+		migration,
+		docs,
+		repository,
+	}) => {
+		const original = {
+			...docs.default,
+			id: "original",
+			uid: crypto.randomUUID(),
+			data: {},
+			alternate_languages: [],
+		}
+		const translation = migration.createDocumentFromPrismic(
+			{
+				...docs.french,
+				id: "translation",
+				uid: crypto.randomUUID(),
+				data: {},
+				alternate_languages: [
+					{ id: original.id, uid: original.uid, type: original.type, lang: original.lang },
+				],
+			},
+			"title",
+		)
+		const doc = migration.createDocumentFromPrismic(original, "title")
+		await writeClient.migrate(migration)
+		const release = await repository.getMigrationRelease()
+		const releaseDocs = await repository.getDocuments({
+			language: docs.french.lang,
+			statuses: [`release:${release.id}`],
+		})
+		const releaseDoc = releaseDocs.results.find((result) => result.id === translation.document.id)!
+		const localizedDocs = await repository.getDocuments({
+			groupLangIds: [releaseDoc.group_lang_id],
+		})
+		expect(localizedDocs).toContainDocument(doc.document.id!)
+		expect(localizedDocs).toContainDocument(translation.document.id!)
+	})
+
 	it("throws when an updated document does not exist", async ({
 		expect,
 		writeClient,
@@ -163,7 +204,7 @@ describe.concurrent("assets", () => {
 	it("throws when a url cannot be fetched", async ({ expect, writeClient, migration }) => {
 		vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(new Response(null, { status: 404 }))
 		migration.createAsset(
-			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100",
+			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=101",
 			"filename",
 		)
 		await expect(() => writeClient.migrate(migration)).rejects.toThrow(

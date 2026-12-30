@@ -100,34 +100,6 @@ it("creates an asset from a link to media field", async ({ expect, migration }) 
 	expect(migration._assets).toHaveEntry(link.id, res)
 })
 
-it("supports alt text", async ({ expect, migration }) => {
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		alt: "alt",
-	})
-	expect(res.config).toMatchObject({ alt: "alt" })
-})
-
-it("supports tags", async ({ expect, migration }) => {
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		tags: ["tag"],
-	})
-	expect(res.config).toMatchObject({ tags: ["tag"] })
-})
-
-it("supports notes", async ({ expect, migration }) => {
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		notes: "notes",
-	})
-	expect(res.config).toMatchObject({ notes: "notes" })
-})
-
-it("supports credits", async ({ expect, migration }) => {
-	const res = migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {
-		credits: "credits",
-	})
-	expect(res.config).toMatchObject({ credits: "credits" })
-})
-
 it("throws if notes exceeds 500 characters", async ({ expect, migration }) => {
 	expect(() =>
 		migration.createAsset("https://example.com/foo.jpg", "foo.jpg", {

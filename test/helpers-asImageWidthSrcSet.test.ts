@@ -130,14 +130,6 @@ it("ignores responsive views when custom widths are provided", async ({ expect }
 it("returns null for empty image field", async ({ expect }) => {
 	const res = asImageWidthSrcSet({})
 	expect(res).toBeNull()
-})
-
-it("returns null for null input", async ({ expect }) => {
-	const res = asImageWidthSrcSet(null)
-	expect(res).toBeNull()
-})
-
-it("returns null for undefined input", async ({ expect }) => {
-	const res = asImageWidthSrcSet(undefined)
-	expect(res).toBeNull()
+	expect(asImageWidthSrcSet(null)).toBeNull()
+	expect(asImageWidthSrcSet(undefined)).toBeNull()
 })

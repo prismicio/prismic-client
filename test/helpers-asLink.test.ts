@@ -80,14 +80,6 @@ it("returns null for document link without resolver", async ({ expect }) => {
 it("returns null for empty link field", async ({ expect }) => {
 	const res = asLink({ link_type: LinkType.Any })
 	expect(res).toBeNull()
-})
-
-it("returns null for null input", async ({ expect }) => {
-	const res = asLink(null)
-	expect(res).toBeNull()
-})
-
-it("returns null for undefined input", async ({ expect }) => {
-	const res = asLink(undefined)
-	expect(res).toBeNull()
+	expect(asLink(null)).toBeNull()
+	expect(asLink(undefined)).toBeNull()
 })

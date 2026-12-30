@@ -1,7 +1,5 @@
-import { describe } from "vitest"
-
 import type { ImageField, LinkToMediaField } from "../src"
-import { PrismicMigrationDocument } from "../src"
+import { PrismicMigrationDocument, createMigration } from "../src"
 import { it } from "./it"
 
 const image: ImageField = {
@@ -42,7 +40,7 @@ it("adds a Prismic document to the migration", async ({ expect, docs, migration 
 	expect(migration._documents).toContain(res)
 })
 
-describe.each([
+it.for([
 	{
 		name: "image",
 		field: image,
@@ -137,54 +135,22 @@ describe.each([
 			tags: undefined,
 		},
 	},
-])("$name", ({ id, field, expectedConfig }) => {
-	it("extracts assets from regular fields", async ({ expect, docs, migration }) => {
-		const document = { ...docs.default, data: { field } }
-		migration.createDocumentFromPrismic(document, "title")
+])("extracts assets from $name", ({ id, field, expectedConfig }, { expect, docs }) => {
+	const locations = [
+		{ field },
+		{ group: [{ field }] },
+		{
+			slices: [{ id: "id", slice_type: "type", slice_label: null, primary: { field }, items: [] }],
+		},
+		{
+			slices: [
+				{ id: "id", slice_type: "type", slice_label: null, primary: {}, items: [{ field }] },
+			],
+		},
+	]
+	for (const data of locations) {
+		const migration = createMigration()
+		migration.createDocumentFromPrismic({ ...docs.default, data }, "title")
 		expect(migration._assets.get(id)?.config).toStrictEqual(expectedConfig)
-	})
-
-	it("extracts assets from group fields", async ({ expect, docs, migration }) => {
-		const document = { ...docs.default, data: { group: [{ field }] } }
-		migration.createDocumentFromPrismic(document, "title")
-		expect(migration._assets.get(id)?.config).toStrictEqual(expectedConfig)
-	})
-
-	it("extracts assets from slice primary fields", async ({ expect, docs, migration }) => {
-		const document = {
-			...docs.default,
-			data: {
-				slices: [
-					{
-						id: "id",
-						slice_type: "slice_type",
-						slice_label: "slice_label",
-						primary: { field },
-						items: [],
-					},
-				],
-			},
-		}
-		migration.createDocumentFromPrismic(document, "title")
-		expect(migration._assets.get(id)?.config).toStrictEqual(expectedConfig)
-	})
-
-	it("extracts assets from slice items", async ({ expect, docs, migration }) => {
-		const document = {
-			...docs.default,
-			data: {
-				slices: [
-					{
-						id: "id",
-						slice_type: "slice_type",
-						slice_label: "slice_label",
-						primary: {},
-						items: [{ field }],
-					},
-				],
-			},
-		}
-		migration.createDocumentFromPrismic(document, "title")
-		expect(migration._assets.get(id)?.config).toStrictEqual(expectedConfig)
-	})
+	}
 })

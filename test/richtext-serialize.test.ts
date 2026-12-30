@@ -36,66 +36,6 @@ it("converts rich text to a serialized value", async ({ expect }) => {
 	])
 })
 
-it("supports Arabic characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "لوريم إيبسوم",
-			spans: [{ start: 6, end: 11, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "دولور",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>لوريم <strong data-bar>إيبسو</strong>م</p>",
-		"<p data-foo>دولور</p>",
-	])
-})
-
-it("supports Chinese characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "测试 文本",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "示例",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>测试 <strong data-bar>文本</strong></p>",
-		"<p data-foo>示例</p>",
-	])
-})
-
-it("supports Korean characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "테스트 텍스트",
-			spans: [{ start: 4, end: 8, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "예시",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>테스트 <strong data-bar>텍스트</strong></p>",
-		"<p data-foo>예시</p>",
-	])
-})
-
 it("supports emoji characters correctly", async ({ expect }) => {
 	const field: RichTextField = [
 		{

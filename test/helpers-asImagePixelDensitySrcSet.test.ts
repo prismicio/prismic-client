@@ -45,14 +45,6 @@ it("supports imgix params", async ({ expect }) => {
 it("returns null for empty image field", async ({ expect }) => {
 	const res = asImagePixelDensitySrcSet({})
 	expect(res).toBeNull()
-})
-
-it("returns null for null input", async ({ expect }) => {
-	const res = asImagePixelDensitySrcSet(null)
-	expect(res).toBeNull()
-})
-
-it("returns null for undefined input", async ({ expect }) => {
-	const res = asImagePixelDensitySrcSet(undefined)
-	expect(res).toBeNull()
+	expect(asImagePixelDensitySrcSet(null)).toBeNull()
+	expect(asImagePixelDensitySrcSet(undefined)).toBeNull()
 })

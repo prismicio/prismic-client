@@ -15,6 +15,72 @@ it("converts rich text to html", async ({ expect }) => {
 	expect(res).toBe("<p>foo <strong>bar</strong> baz</p>")
 })
 
+it("supports every node type", async ({ expect }) => {
+	const text = { text: "foo", spans: [] }
+	const link = { link_type: "Web", url: "https://example.org" } as const
+	const image = {
+		type: "image",
+		id: "id",
+		url: "https://example.org/a.png",
+		alt: "alt",
+		copyright: "copyright",
+		dimensions: { width: 1, height: 1 },
+		edit: { x: 0, y: 0, zoom: 1, background: "transparent" },
+	} as const
+	const img = '<img src="https://example.org/a.png" alt="alt" copyright="copyright" />'
+	const res = asHTML([
+		{ type: "heading1", ...text },
+		{ type: "heading2", ...text },
+		{ type: "heading3", ...text },
+		{ type: "heading4", ...text },
+		{ type: "heading5", ...text },
+		{ type: "heading6", ...text },
+		{ type: "preformatted", ...text },
+		{ type: "list-item", ...text },
+		{ type: "list-item", ...text },
+		{ type: "o-list-item", ...text },
+		{ type: "o-list-item", ...text },
+		{ type: "paragraph", text: "foo", spans: [{ type: "em", start: 0, end: 3 }] },
+		{
+			type: "paragraph",
+			text: "foo",
+			spans: [{ type: "label", start: 0, end: 3, data: { label: "bar" } }],
+		},
+		image,
+		{ ...image, linkTo: link },
+		{
+			type: "embed",
+			oembed: {
+				type: "video",
+				embed_url: "https://example.org/video",
+				provider_name: "Example",
+				version: "1.0",
+				html: "<iframe></iframe>",
+				width: 1,
+				height: 1,
+			},
+		},
+	])
+	expect(res).toBe(
+		[
+			"<h1>foo</h1>",
+			"<h2>foo</h2>",
+			"<h3>foo</h3>",
+			"<h4>foo</h4>",
+			"<h5>foo</h5>",
+			"<h6>foo</h6>",
+			"<pre>foo</pre>",
+			"<ul><li>foo</li><li>foo</li></ul>",
+			"<ol><li>foo</li><li>foo</li></ol>",
+			"<p><em>foo</em></p>",
+			'<p><span class="bar">foo</span></p>',
+			`<p class="block-img">${img}</p>`,
+			`<p class="block-img"><a href="https://example.org" rel="noopener noreferrer">${img}</a></p>`,
+			'<div data-oembed="https://example.org/video" data-oembed-type="video" data-oembed-provider="Example"><iframe></iframe></div>',
+		].join(""),
+	)
+})
+
 it("supports serializer", async ({ expect }) => {
 	const res = asHTML(field, {
 		serializer: {
@@ -156,10 +222,7 @@ it("returns empty string for empty field", async ({ expect }) => {
 	expect(asHTML([])).toBe("")
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null and undefined input", async ({ expect }) => {
 	expect(asHTML(null)).toBeNull()
-})
-
-it("returns null for undefined input", async ({ expect }) => {
 	expect(asHTML(undefined)).toBeNull()
 })

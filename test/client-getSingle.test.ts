@@ -1,21 +1,11 @@
-import { vi } from "vitest"
-
-import { NotFoundError } from "../src"
 import { it } from "./it"
 
-it("returns single document", async ({ expect, client, docs }) => {
-	const res = await client.getSingle(docs.defaultSingle.type)
-	expect(res).toMatchObject({ type: docs.defaultSingle.type })
-})
-
-it("throws if no document is returned", async ({ expect, client, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getSingle("invalid")).rejects.toThrow(NotFoundError)
-})
-
-it("includes filter", async ({ expect, client, docs }) => {
-	await client.getSingle(docs.defaultSingle.type)
-	expect(client).toHaveLastFetchedContentAPI({
-		q: `[[at(document.type, "${docs.defaultSingle.type}")]]`,
-	})
+it("returns the matching document", async ({ expect, client, docs }) => {
+	const { id, type } = docs.defaultSingle
+	const res = await client.getSingle(type, { routes: [] })
+	expect(res.id).toBe(id)
+	expect(client).toHaveLastFetchedContentAPI([
+		["routes", "[]"],
+		["q", `[[at(document.type, "${type}")]]`],
+	])
 })

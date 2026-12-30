@@ -7,9 +7,5 @@ it("returns a migration document", async ({ expect, migration, docs }) => {
 	expect(res.document).toBe(docs.default)
 	expect(res.originalPrismicDocument).toBe(undefined)
 	expect(res.title).toBe("title")
-})
-
-it("updates a document", async ({ expect, docs, migration }) => {
-	const res = migration.updateDocument(docs.default, "title")
 	expect(migration._documents).toContain(res)
 })

@@ -7,7 +7,6 @@ export default defineConfig({
 		typecheck: {
 			enabled: true,
 		},
-		retry: 1,
 		coverage: {
 			provider: "v8",
 			reporter: ["lcovonly", "text"],
