@@ -38,7 +38,6 @@ it("uses cached repository within the client's repository cache TTL", async ({
 	vi.advanceTimersByTime(5000)
 	await client.getTags()
 	expect(client).toHaveFetchedRepoTimes(2)
-	vi.useRealTimers()
 })
 
 it("uses repo meta if the form endpoint fails", async ({ expect, client }) => {

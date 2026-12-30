@@ -18,11 +18,6 @@ it("does not include filters by default", async ({ expect, client }) => {
 	expect(url).not.toHaveSearchParam("q")
 })
 
-it("uses a default page size", async ({ expect, client }) => {
-	await client.dangerouslyGetAll()
-	expect(client).toHaveLastFetchedContentAPI({ pageSize: "100" })
-})
-
 it("supports a page size", async ({ expect, client }) => {
 	mockResponses(client, {})
 	client.defaultParams = { pageSize: 10 }

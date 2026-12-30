@@ -236,7 +236,6 @@ it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 			},
 		},
 	})
-	vi.useRealTimers()
 })
 
 it("throws if using an invalid token", async ({ expect, writeClient, migration, docs }) => {
