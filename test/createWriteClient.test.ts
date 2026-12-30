@@ -6,6 +6,7 @@ import { it } from "./it"
 it("returns a WriteClient", async ({ expect, writeToken }) => {
 	const res = createWriteClient("example", { writeToken })
 	expect(res).toBeInstanceOf(WriteClient)
+	expect(console.warn).not.toHaveBeenCalled()
 })
 
 it("accepts a repository name", async ({ expect, writeToken }) => {

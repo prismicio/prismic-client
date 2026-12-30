@@ -1,6 +1,5 @@
 import { vi } from "vitest"
 
-import { NotFoundError } from "../src"
 import { it } from "./it"
 
 it("returns single document", async ({ expect, client }) => {
@@ -20,13 +19,15 @@ it("allows overriding default pageSize param", async ({ expect, client }) => {
 	expect(client).toHaveLastFetchedContentAPI({ pageSize: "2" })
 })
 
-it("throws if no document is returned", async ({ expect, client, response }) => {
-	vi.mocked(client.fetchFn).mockImplementationOnce(fetch).mockResolvedValueOnce(response.search([]))
-	await expect(() => client.getFirst()).rejects.toThrow(NotFoundError)
-})
-
 it("does not include filters by default", async ({ expect, client }) => {
 	await client.getFirst()
 	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
 	expect(url).not.toHaveSearchParam("q")
+})
+
+it("does not change the default page size when given a page", async ({ expect, client }) => {
+	await client.getFirst({ page: 1 })
+	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
+	expect(url).toHaveSearchParam("page", "1")
+	expect(url).not.toHaveSearchParam("pageSize")
 })

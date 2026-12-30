@@ -29,14 +29,6 @@ it("applies given Imgix URL parameters", async ({ expect }) => {
 it("returns null for empty image field", async ({ expect }) => {
 	const res = asImageSrc({})
 	expect(res).toBeNull()
-})
-
-it("returns null for null input", async ({ expect }) => {
-	const res = asImageSrc(null)
-	expect(res).toBeNull()
-})
-
-it("returns null for undefined input", async ({ expect }) => {
-	const res = asImageSrc(undefined)
-	expect(res).toBeNull()
+	expect(asImageSrc(null)).toBeNull()
+	expect(asImageSrc(undefined)).toBeNull()
 })

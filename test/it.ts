@@ -3,14 +3,19 @@ import type {
 	ContentApiDocument,
 	ContentApiRef,
 	ContentApiSearchResponse,
-	CoreApiDocumentCreationPayload,
 	RepositoryManager,
 } from "@prismicio/e2e-tests-utils"
 import { inject, test, expect, vi } from "vitest"
 
-import type { Client, Migration, WriteClient } from "../src"
+import type {
+	Client,
+	Migration,
+	PrismicMigrationAsset,
+	PrismicMigrationDocument,
+	WriteClient,
+} from "../src"
 import { createClient, createMigration, createWriteClient } from "../src"
-import { createDocument, createRepository, repositories } from "./setup.global"
+import { createRepository, repositories } from "./setup.global"
 
 export type Fixtures = {
 	repository: RepositoryManager
@@ -43,10 +48,6 @@ export type Fixtures = {
 		french2: ContentApiDocument & { uid: string }
 		frenchSingle: ContentApiDocument & { uid: null }
 	}
-	createDocument: (
-		type: string,
-		params?: Partial<CoreApiDocumentCreationPayload>,
-	) => Promise<ContentApiDocument>
 	getAsset: (
 		params: { id: string; filename?: never } | { filename: string; id?: never },
 	) => Promise<AssetApiCreateResponse>
@@ -159,11 +160,6 @@ export const it = test.extend<Fixtures>({
 		const docs = JSON.parse(inject("docs"))
 		await use(docs)
 	},
-	createDocument: async ({ repository }, use) => {
-		await use(async (type, params) => {
-			return createDocument(repository, type, params)
-		})
-	},
 	getAsset: async ({ repository }, use) => {
 		const assetAPIClient = repository.getAssetApiClient()
 		await use(async (params) => {
@@ -180,3 +176,101 @@ export const it = test.extend<Fixtures>({
 		})
 	},
 })
+
+export function mockResponses(
+	client: Client,
+	responses: { repository?: Response; search?: Response[] } = {},
+): void {
+	const {
+		repository = Response.json({ refs: [{ ref: "ref", isMasterRef: true }] }),
+		search = [Response.json({ results: [] })],
+	} = responses
+	const searches = [...search]
+	vi.spyOn(client, "fetchFn").mockImplementation(async (url) => {
+		if (!url.includes("/documents/search")) return repository.clone()
+
+		return (searches.length > 1 ? searches.shift()! : searches[0]).clone()
+	})
+}
+
+export async function getWaitTime(fn: () => unknown): Promise<number> {
+	vi.useFakeTimers()
+	const start = performance.now()
+	const waitTime = Promise.resolve(fn()).then(() => performance.now() - start)
+	await vi.runAllTimersAsync()
+	return await waitTime
+}
+
+type MockMigrateRequest = {
+	name: string
+	headers: Record<string, string>
+	// oxlint-disable-next-line no-explicit-any
+	body: any
+	signal: unknown
+}
+
+export async function mockMigrate(
+	migration: Migration,
+	params: Parameters<WriteClient["migrate"]>[1] & { responses?: Record<string, Response> } = {},
+): Promise<{
+	assets: PrismicMigrationAsset[]
+	documents: PrismicMigrationDocument[]
+	requests: MockMigrateRequest[]
+}> {
+	vi.useFakeTimers().setTimerTickMode("nextTimerAsync")
+	const { responses = {}, ...migrateParams } = params
+	const requests: MockMigrateRequest[] = []
+	const createdAssets: Record<string, object> = {}
+	const client = createWriteClient("example", {
+		writeToken: "token",
+		fetch: async (input, { method = "GET", headers = {}, body, signal } = {}) => {
+			const url = new URL(input)
+			const [, resource, id] = url.pathname.split("/")
+			const name = `${method} ${url.pathname}`
+			const data = typeof body === "string" ? JSON.parse(body) : Object.fromEntries(body ?? [])
+			requests.push({ name, headers, body: data, signal })
+			if (responses[name]) return responses[name].clone()
+
+			switch (`${method} ${resource}`) {
+				case "GET api":
+					return Response.json({ languages: [{ id: "en-us" }, { id: "fr-fr" }] })
+				case "GET tags":
+					return Response.json({ items: [{ id: "existing-id", name: "existing" }] })
+				case "POST tags":
+					return Response.json({ id: `${data.name}-id`, name: data.name }, { status: 201 })
+				case "POST assets": {
+					const { file, ...metadata } = data
+					const asset = {
+						id: `${file.name}-id`,
+						url: `https://images.prismic.io/example/${file.name}?auto=format`,
+						width: 1,
+						height: 2,
+						...metadata,
+					}
+					createdAssets[asset.id] = asset
+
+					return Response.json(asset)
+				}
+				case "PATCH assets":
+					return Response.json(createdAssets[id])
+				case "POST documents":
+					return Response.json({ id: `${data.title}-id` }, { status: 201 })
+				case "PUT documents":
+					return Response.json({})
+				default:
+					return new Response("file", { headers: { "content-type": "image/png" } })
+			}
+		},
+	})
+	const assets: PrismicMigrationAsset[] = []
+	const documents: PrismicMigrationDocument[] = []
+	await client.migrate(migration, {
+		...migrateParams,
+		reporter: (event) => {
+			if (event.type === "assets:creating") assets.push(event.data.asset)
+			if (event.type === "documents:updating") documents.push(event.data.document)
+		},
+	})
+
+	return { assets, documents, requests }
+}

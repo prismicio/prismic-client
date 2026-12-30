@@ -10,6 +10,11 @@ it("returns a content api url", async ({ expect, endpoint }) => {
 	expect(res.pathname).toBe(new URL("documents/search", endpoint).pathname)
 })
 
+it("supports an endpoint without a trailing slash", async ({ expect, endpoint }) => {
+	const res = buildQueryURL(endpoint.replace(/\/$/, ""), { ref: "foo" })
+	expect(res).toBe(buildQueryURL(endpoint, { ref: "foo" }))
+})
+
 it("includes ref", async ({ expect, endpoint }) => {
 	const res = buildQueryURL(endpoint, { ref: "foo" })
 	expect(res).toHaveSearchParam("ref", "foo")
@@ -62,6 +67,14 @@ it("supports multiple filters", async ({ expect, endpoint }) => {
 	})
 	expect(res).toHaveSearchParam("q", "[[has(my.document.title)]]")
 	expect(res).toHaveSearchParam("q", "[[has(my.document.subtitle)]]")
+})
+
+it("supports predicates", async ({ expect, endpoint }) => {
+	const single = buildQueryURL(endpoint, { ref: "foo", predicates: "[foo]" })
+	expect(single).toHaveSearchParam("q", "[[foo]]")
+	const multiple = buildQueryURL(endpoint, { ref: "foo", predicates: ["[foo]", "[bar]"] })
+	expect(multiple).toHaveSearchParam("q", "[[foo]]")
+	expect(multiple).toHaveSearchParam("q", "[[bar]]")
 })
 
 describe("fetch", () => {
@@ -188,4 +201,28 @@ it("includes x-d parameter in development", async ({ expect, endpoint }) => {
 	vi.unstubAllEnvs()
 	const prod = buildQueryURL(endpoint, { ref: "foo" })
 	expect(prod).not.toHaveSearchParam("x-d")
+})
+
+it.for([
+	{ args: { filters: "[foo]" }, warning: /filters-must-be-an-array/ },
+	{ args: { orderings: "foo" }, warning: /convert it to an array of objects/ },
+	{ args: { orderings: ["foo"] }, warning: /object form: { field: "foo" }/ },
+	{ args: { orderings: ["foo desc"] }, warning: /{ field: "foo", direction: "desc" }/ },
+])(
+	"warns about deprecated $args in development",
+	async ({ args, warning }, { expect, endpoint }) => {
+		buildQueryURL(endpoint, { ref: "foo", ...args })
+		expect(console.warn).not.toHaveBeenCalled()
+		vi.stubEnv("NODE_ENV", "development")
+		buildQueryURL(endpoint, { ref: "foo", ...args })
+		expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(warning))
+		vi.unstubAllEnvs()
+	},
+)
+
+it("does not warn about supported params in development", async ({ expect, endpoint }) => {
+	vi.stubEnv("NODE_ENV", "development")
+	buildQueryURL(endpoint, { ref: "foo", filters: ["[foo]"], orderings: [{ field: "foo" }] })
+	expect(console.warn).not.toHaveBeenCalled()
+	vi.unstubAllEnvs()
 })

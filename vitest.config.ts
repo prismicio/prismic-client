@@ -4,10 +4,10 @@ export default defineConfig({
 	test: {
 		globalSetup: ["./test/setup.global.ts"],
 		setupFiles: ["./test/setup.ts"],
+		maxWorkers: 6,
 		typecheck: {
 			enabled: true,
 		},
-		retry: 1,
 		coverage: {
 			provider: "v8",
 			reporter: ["lcovonly", "text"],

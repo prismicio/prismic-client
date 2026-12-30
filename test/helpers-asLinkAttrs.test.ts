@@ -93,13 +93,14 @@ it("customizes rel value with config", async ({ expect }) => {
 		{
 			link_type: LinkType.Web,
 			url: "https://example.org",
+			target: "_blank",
 		},
 		{ rel: relFn },
 	)
 	expect(res.rel).toBe("custom")
 	expect(relFn).toHaveBeenCalledWith({
 		href: "https://example.org",
-		target: undefined,
+		target: "_blank",
 		isExternal: true,
 	})
 })
@@ -113,17 +114,9 @@ it("returns undefined href for document link without resolver", async ({ expect 
 	})
 })
 
-it("returns empty object for null input", async ({ expect }) => {
-	const res = asLinkAttrs(null)
-	expect(res).toEqual({})
-})
-
-it("returns empty object for undefined input", async ({ expect }) => {
-	const res = asLinkAttrs(undefined)
-	expect(res).toEqual({})
-})
-
 it("returns empty object for empty link field", async ({ expect }) => {
 	const res = asLinkAttrs({ link_type: LinkType.Any })
 	expect(res).toEqual({})
+	expect(asLinkAttrs(null)).toEqual({})
+	expect(asLinkAttrs(undefined)).toEqual({})
 })

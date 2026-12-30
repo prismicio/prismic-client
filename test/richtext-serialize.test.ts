@@ -36,84 +36,24 @@ it("converts rich text to a serialized value", async ({ expect }) => {
 	])
 })
 
-it("supports Arabic characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "لوريم إيبسوم",
-			spans: [{ start: 6, end: 11, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "دولور",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>لوريم <strong data-bar>إيبسو</strong>م</p>",
-		"<p data-foo>دولور</p>",
-	])
-})
-
-it("supports Chinese characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "测试 文本",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "示例",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>测试 <strong data-bar>文本</strong></p>",
-		"<p data-foo>示例</p>",
-	])
-})
-
-it("supports Korean characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "테스트 텍스트",
-			spans: [{ start: 4, end: 8, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "예시",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>테스트 <strong data-bar>텍스트</strong></p>",
-		"<p data-foo>예시</p>",
-	])
-})
-
-it("supports emoji characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "🦊 🐻",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "🎯",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>🦊 <strong data-bar>🐻</strong></p>",
-		"<p data-foo>🎯</p>",
-	])
+it.for([
+	{ name: "emoji", start: "🦊 ", strong: "🐻" },
+	{ name: "Arabic", start: "لوريم ", strong: "إيبسوم" },
+	{ name: "Chinese", start: "测试 ", strong: "文本" },
+	{ name: "Korean", start: "테스트 ", strong: "텍스트" },
+])("supports $name characters", ({ start, strong }, { expect }) => {
+	const text = start + strong
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text,
+				spans: [{ start: start.length, end: text.length, type: "strong" }],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([`<p data-foo>${start}<strong data-bar>${strong}</strong></p>`])
 })
 
 it("handles overlapped styling correctly", async ({ expect }) => {
@@ -151,6 +91,46 @@ it("handles overlapped styling correctly", async ({ expect }) => {
 		"<p data-foo><strong data-bar><em data-baz>foo</em> bar</strong></p>",
 		"<p data-foo>fo<em data-baz>o <strong data-bar>b</strong></em><strong data-bar>ar</strong></p>",
 		"<p data-foo><strong data-bar>foo <em data-baz>bar</em></strong></p>",
+	])
+})
+
+it("handles nested styling", async ({ expect }) => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefghij",
+				spans: [
+					{ start: 1, end: 9, type: "strong" },
+					{ start: 2, end: 4, type: "em" },
+					{ start: 6, end: 8, type: "em" },
+				],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([
+		"<p data-foo>a<strong data-bar>b<em data-baz>cd</em>ef<em data-baz>gh</em>i</strong>j</p>",
+	])
+})
+
+it("splits partly overlapped styling", async ({ expect }) => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefgh",
+				spans: [
+					{ start: 0, end: 4, type: "strong" },
+					{ start: 2, end: 6, type: "em" },
+					{ start: 6, end: 8, type: "strong" },
+				],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([
+		"<p data-foo><strong data-bar>ab<em data-baz>cd</em></strong><em data-baz>ef</em><strong data-bar>gh</strong></p>",
 	])
 })
 

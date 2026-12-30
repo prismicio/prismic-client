@@ -25,10 +25,11 @@ it("supports separator configuration", async ({ expect }) => {
 	expect(res).toBe("foo bar__separator__baz")
 })
 
-it("returns null for null input", async ({ expect }) => {
+it("returns null for null and undefined input", async ({ expect }) => {
 	expect(asText(null)).toBeNull()
+	expect(asText(undefined)).toBeNull()
 })
 
-it("returns null for undefined input", async ({ expect }) => {
-	expect(asText(undefined)).toBeNull()
+it("supports a positional separator", async ({ expect }) => {
+	expect(asText(field, "__separator__")).toBe("foo bar__separator__baz")
 })

@@ -28,6 +28,24 @@ export const repositories = createRepositoriesManager({
 	},
 })
 
+const fields = {
+	link: {
+		type: "Link",
+		config: { allowText: true },
+	},
+	var_link: {
+		type: "Link",
+		config: { variants: ["foo"] },
+	},
+	image: {
+		type: "Image",
+		config: { thumbnails: [{ name: "square" }] },
+	},
+	richtext: {
+		type: "StructuredText",
+		config: { multi: "paragraph,image,hyperlink" },
+	},
+} as const satisfies CustomType["json"][string]
 export const model: CustomType = {
 	id: "page",
 	status: true,
@@ -39,21 +57,10 @@ export const model: CustomType = {
 			uid: {
 				type: "UID",
 			},
-			link: {
-				type: "Link",
-				config: { allowText: true },
-			},
-			var_link: {
-				type: "Link",
-				config: { variants: ["foo"] },
-			},
-			image: {
-				type: "Image",
-				config: { thumbnails: [{ name: "square" }] },
-			},
-			richtext: {
-				type: "StructuredText",
-				config: { multi: "paragraph,image,hyperlink" },
+			...fields,
+			group: {
+				type: "Group",
+				config: { fields },
 			},
 		},
 	},
@@ -146,7 +153,7 @@ export async function createRepository(): Promise<RepositoryManager> {
 	})
 }
 
-export async function createDocument(
+async function createDocument(
 	repository: RepositoryManager,
 	type: string,
 	params: Partial<CoreApiDocumentCreationPayload> & {
