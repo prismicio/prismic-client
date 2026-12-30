@@ -166,6 +166,7 @@ describe.for(allCases)("$name", async ({ fn }) => {
 		const ids = [docs.default3.id, docs.default4.id]
 		const res = await fn(client, docs, { filters: [filter.in("document.id", ids)], pageSize: 1 })
 		expect(res.map((doc) => doc.id).sort()).toEqual(ids.sort())
+		expect(client).toHaveLastFetchedContentAPI({ pageSize: "1" })
 	})
 
 	it("supports limit", async ({ expect, client, docs }) => {
