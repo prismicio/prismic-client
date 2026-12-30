@@ -1,6 +1,6 @@
 import { getNodeName } from "./internal.js"
 import * as isFilled from "./isFilled.js"
-import { type RichTextMapSerializer, serialize } from "./richtext.js"
+import { type RichTextMapSerializer, serialize, asText as richTextToText } from "./richtext.js"
 import type {
 	AnyOEmbed,
 	DateField,
@@ -313,7 +313,7 @@ type Unlazy<TMapper> =
 			? TDefault
 			: Awaited<ReturnType<TMapper>>
 		: TMapper
-type Mapped<TSlice extends SliceLike<Any>, TMappers> = TSlice extends SliceLike
+type Mapped<TSlice extends SliceLike<Any>, TMappers> = TSlice extends Slice | GraphQLSlice
 	? SliceTypeOf<TSlice> extends keyof TMappers
 		? Unlazy<TMappers[SliceTypeOf<TSlice>]> extends (...args: Any[]) => infer TResult
 			? (TSlice extends RestSlice
@@ -465,6 +465,35 @@ function render(
 	}
 	const tag = TAGS[node.type]
 	return tag && element(tag, node, extra, html)
+}
+
+type AsText<Field> = Field extends RichTextField ? string : null
+
+/**
+ * Converts rich text to plain text, such as for a meta description.
+ *
+ * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
+ */
+export function asText<Field extends RichTextField | null | undefined>(
+	richTextField: Field,
+	config?: { separator?: string },
+): AsText<Field>
+/**
+ * Converts rich text to plain text, such as for a meta description.
+ *
+ * @deprecated Use object-style configuration instead.
+ * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
+ */
+export function asText<Field extends RichTextField | null | undefined>(
+	richTextField: Field,
+	...config: [separator?: string]
+): AsText<Field>
+export function asText(
+	field?: RichTextField | null,
+	config?: { separator?: string } | string,
+): string | null {
+	const separator = typeof config === "string" ? config : config?.separator
+	return field ? richTextToText(field, separator) : null
 }
 
 type AsHTML<Field> = Field extends RichTextField ? string : null

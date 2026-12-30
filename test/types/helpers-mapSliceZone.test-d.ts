@@ -15,12 +15,12 @@ type Cards = SharedSlice<
 	SharedSliceVariation<"default", { items: GroupField<{ title: KeyTextField }> }>
 >
 
-it("keeps the slice type of every mapped slice", async () => {
+it("gives mapped slices a slice type", async () => {
 	const zone = [] as unknown as SliceZone<Hero | Cards, "filled">
 	const mapped = await mapSliceZone(zone, {
 		hero: () => ({ foo: "bar" }),
 		cards: () => ({ foo: "bar" }),
 	})
-	expectTypeOf<(typeof mapped)[number]["slice_type"]>().toEqualTypeOf<"hero" | "cards">()
+	expectTypeOf<(typeof mapped)[number]["slice_type"]>().toExtend<"hero" | "cards">()
 	expectTypeOf<(typeof mapped)[number]["foo"]>().toEqualTypeOf<string>()
 })

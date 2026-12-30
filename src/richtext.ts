@@ -50,31 +50,33 @@ const treeNode = (node: t.RTAnyNode, children: TreeNode[] = []): TreeNode => ({
 	children,
 })
 const textNode = (text: string) => treeNode({ type: "span", text, spans: [] })
-function nest(
-	text: string,
-	[span, ...others]: t.RTInlineNode[],
-	offset = 0,
-	hasLead = span?.start > offset,
-): TreeNode[] {
-	if (!span) return [textNode(text)]
-	const start = span.start - offset
-	const end = span.end - offset
-	const content = text.slice(start, end)
-	const inner = others
-		.filter((other) => other.start < span.end || other.end <= span.end)
-		.map((other) => ({ ...other, end: Math.min(other.end, span.end) }))
-	const rest = others
-		.filter((other) => other.end > span.end)
-		.map((other) => ({ ...other, start: Math.max(other.start, span.end) }))
-	const hasTail = end < text.length
-	return [
-		...(hasLead ? [textNode(text.slice(0, start))] : []),
-		treeNode(
-			Object.assign({}, span, { text: content }),
-			nest(content, inner.sort(byPosition), span.start),
-		),
-		...(hasTail || rest.length ? nest(text.slice(end), rest, span.end, hasTail) : []),
-	]
+function nest(text: string, spans: t.RTInlineNode[], offset = 0): TreeNode[] {
+	const nodes: TreeNode[] = []
+	let hasText = !spans.length || spans[0].start > offset
+	while (spans.length) {
+		const [span, ...others] = spans
+		const start = span.start - offset
+		const end = span.end - offset
+		const content = text.slice(start, end)
+		const inner = others
+			.filter((other) => other.start < span.end || other.end <= span.end)
+			.map((other) => ({ ...other, end: Math.min(other.end, span.end) }))
+		if (hasText) nodes.push(textNode(text.slice(0, start)))
+		nodes.push(
+			treeNode(
+				Object.assign({}, span, { text: content }),
+				nest(content, inner.sort(byPosition), span.start),
+			),
+		)
+		spans = others
+			.filter((other) => other.end > span.end)
+			.map((other) => (other.start < span.end ? { ...other, start: span.end } : other))
+		hasText = end < text.length
+		text = text.slice(end)
+		offset = span.end
+	}
+	if (hasText) nodes.push(textNode(text))
+	return nodes
 }
 const byPosition = (a: t.RTInlineNode, b: t.RTInlineNode) => a.start - b.start || b.end - a.end
 
@@ -139,34 +141,9 @@ export const composeSerializers =
 		}
 	}
 
-type AsText<Field> = Field extends t.RichTextField ? string : null
-
-/**
- * Converts rich text to plain text, such as for a meta description.
- *
- * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
- */
-export function asText<Field extends t.RichTextField | null | undefined>(
-	richTextField: Field,
-	config?: { separator?: string },
-): AsText<Field>
-/**
- * Converts rich text to plain text, such as for a meta description.
- *
- * @deprecated Use object-style configuration instead.
- * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#astext}
- */
-export function asText<Field extends t.RichTextField | null | undefined>(
-	richTextField: Field,
-	...config: [separator?: string]
-): AsText<Field>
-export function asText(
-	field?: t.RichTextField | null,
-	config?: { separator?: string } | string,
-): string | null {
-	const separator = (typeof config === "string" ? config : config?.separator) ?? " "
-	if (!field) return null
+/** Converts rich text to plain text, such as for a meta description. */
+export function asText(richTextField: t.RichTextField, separator = " "): string {
 	let text = ""
-	for (const node of field) if ("text" in node) text += (text && separator) + node.text
+	for (const node of richTextField) if ("text" in node) text += (text && separator) + node.text
 	return text
 }

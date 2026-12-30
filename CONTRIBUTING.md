@@ -28,7 +28,7 @@ The following setup is required to work on this project:
 #### Content helpers
 
 - `@prismicio/client` provides helpers for manipulating Prismic content. For example, `asDate` converts a date field to a JavaScript `Date` instance.
-- Most helpers are written in `src/helpers.ts`. `isFilled` is in `src/isFilled.ts` and `asText` is in `src/richtext.ts`. Find helpers that are affected by your model changes and update them accordingly.
+- Most helpers are written in `src/helpers.ts`. `isFilled` is in `src/isFilled.ts`. Find helpers that are affected by your model changes and update them accordingly.
 - If your model changes require a new helper, add it to the library. In general, wait for usage patterns to emerge from users before adding helpers. You don’t want to write helpers that no one will use.
 
 #### Tests

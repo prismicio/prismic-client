@@ -255,7 +255,7 @@ async function resolveData(value: Value, migration: Migration<Value>): Promise<V
 			Array.isArray(value.tags) &&
 			hasAll(value, "id type lang"))
 	if (isDocument(value)) return resolveLink(value)
-	if (link_type === "Document" && (typeof id === "function" || typeof id === "object")) {
+	if (link_type === "Document" && id && ["function", "object"].includes(typeof id)) {
 		return resolveLink(value)
 	}
 	if (isAsset(value) || (isAsset(id) && Object.values(value).every(isAsset))) {

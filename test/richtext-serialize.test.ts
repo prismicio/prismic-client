@@ -227,3 +227,11 @@ test("splits styling that overlaps more than one other style", () => {
 		"<p data-foo><strong data-bar>a<label>b<strong data-bar>c<em data-baz>d</em></strong></label></strong><label><em data-baz><strong data-bar>e</strong>fg</em>h</label>ij</p>",
 	])
 })
+
+test("supports text with thousands of spans", () => {
+	const spans = Array.from({ length: 10_000 }, (_, i) => {
+		return { start: i * 2, end: i * 2 + 1, type: "strong" } as const
+	})
+	const res = serialize([{ type: "paragraph", text: "ab".repeat(10_000), spans }], serializer)
+	assert.equal(res[0], `<p data-foo>${"<strong data-bar>a</strong>b".repeat(10_000)}</p>`)
+})
