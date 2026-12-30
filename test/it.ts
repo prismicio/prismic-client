@@ -8,7 +8,13 @@ import type {
 } from "@prismicio/e2e-tests-utils"
 import { inject, test, expect, vi } from "vitest"
 
-import type { Client, Migration, WriteClient } from "../src"
+import type {
+	Client,
+	Migration,
+	PrismicMigrationAsset,
+	PrismicMigrationDocument,
+	WriteClient,
+} from "../src"
 import { createClient, createMigration, createWriteClient } from "../src"
 import { createDocument, createRepository, repositories } from "./setup.global"
 
@@ -189,4 +195,33 @@ export async function getWaitTime(fn: () => unknown): Promise<number> {
 	const waitTime = Promise.resolve(fn()).then(() => performance.now() - start)
 	await vi.runAllTimersAsync()
 	return await waitTime
+}
+
+// Runs a migration against a fake API and returns what the client reports it migrated. Use it to
+// check the contents of a migration without waiting for real writes.
+export async function mockMigrate(
+	migration: Migration,
+): Promise<{ assets: PrismicMigrationAsset[]; documents: PrismicMigrationDocument[] }> {
+	vi.useFakeTimers().setTimerTickMode("nextTimerAsync")
+	const client = createWriteClient("example", {
+		writeToken: "token",
+		fetch: async (url, init) => {
+			const isCreated = init?.method === "POST" && !url.endsWith("/assets")
+
+			return Response.json(
+				{ id: crypto.randomUUID(), url, languages: [{ id: "en-us" }], items: [] },
+				{ status: isCreated ? 201 : 200 },
+			)
+		},
+	})
+	const assets: PrismicMigrationAsset[] = []
+	const documents: PrismicMigrationDocument[] = []
+	await client.migrate(migration, {
+		reporter: (event) => {
+			if (event.type === "assets:creating") assets.push(event.data.asset)
+			if (event.type === "documents:updating") documents.push(event.data.document)
+		},
+	})
+
+	return { assets, documents }
 }

@@ -12,7 +12,6 @@ declare module "vitest" {
 }
 
 interface CustomMatchers<R = unknown> {
-	toHaveEntry: (key: unknown, value?: unknown) => R
 	toHaveFetchedContentAPI: (
 		expectedParams?: ConstructorParameters<typeof URLSearchParams>[0],
 		expectedInit?: RequestInit,

@@ -1,14 +1,14 @@
 import type { FilledImageFieldImage, FilledLinkToMediaField } from "../src"
 import { PrismicMigrationAsset } from "../src"
 import type { Asset } from "../src/types/api/asset/asset"
-import { it } from "./it"
+import { it, mockMigrate } from "./it"
 
 it("creates an asset from a url", async ({ expect, migration }) => {
 	const file = "https://example.com/foo.jpg"
 	const res = migration.createAsset(file, "foo.jpg")
 	expect(res).toBeInstanceOf(PrismicMigrationAsset)
 	expect(res.config).toMatchObject({ id: file, file, filename: "foo.jpg" })
-	expect(migration._assets).toHaveEntry(file, res)
+	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
 })
 
 it("creates an asset from a file", async ({ expect, migration }) => {
@@ -16,7 +16,7 @@ it("creates an asset from a file", async ({ expect, migration }) => {
 	const res = migration.createAsset(file, file.name)
 	expect(res).toBeInstanceOf(PrismicMigrationAsset)
 	expect(res.config).toMatchObject({ id: file, file, filename: "foo.jpg" })
-	expect(migration._assets).toHaveEntry(file, res)
+	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
 })
 
 it("creates an asset from an existing asset", async ({ expect, migration }) => {
@@ -55,7 +55,7 @@ it("creates an asset from an existing asset", async ({ expect, migration }) => {
 		notes: asset.notes,
 		tags: asset.tags?.map(({ name }) => name),
 	})
-	expect(migration._assets).toHaveEntry(asset.id, res)
+	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
 })
 
 it("creates an asset from an image field", async ({ expect, migration }) => {
@@ -76,7 +76,7 @@ it("creates an asset from an image field", async ({ expect, migration }) => {
 		alt: image.alt,
 		credits: image.copyright,
 	})
-	expect(migration._assets).toHaveEntry(image.id, res)
+	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
 })
 
 it("creates an asset from a link to media field", async ({ expect, migration }) => {
@@ -97,7 +97,7 @@ it("creates an asset from a link to media field", async ({ expect, migration }) 
 		file: link.url,
 		filename: link.name,
 	})
-	expect(migration._assets).toHaveEntry(link.id, res)
+	expect((await mockMigrate(migration)).assets).toStrictEqual([res])
 })
 
 it("throws if notes exceeds 500 characters", async ({ expect, migration }) => {

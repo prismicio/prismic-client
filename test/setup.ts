@@ -17,18 +17,6 @@ afterEach(() => {
 })
 
 expect.extend({
-	toHaveEntry(map: unknown, key, value) {
-		if (!(map instanceof Map)) {
-			throw new Error("Not a map")
-		}
-
-		const pass = value === undefined ? map.has(key) : map.has(key) && map.get(key) === value
-
-		return {
-			pass,
-			message: () => `The Map ${!pass || this.isNot ? "does not have" : "has"} the entry.`,
-		}
-	},
 	toHaveFetchedContentAPI(client: unknown, expectedParams, expectedInit = {}) {
 		assertMockedClient(client)
 

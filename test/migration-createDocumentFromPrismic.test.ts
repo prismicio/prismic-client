@@ -1,6 +1,6 @@
 import type { ImageField, LinkToMediaField } from "../src"
 import { PrismicMigrationDocument, createMigration } from "../src"
-import { it } from "./it"
+import { it, mockMigrate } from "./it"
 
 const image: ImageField = {
 	id: "foo",
@@ -37,7 +37,7 @@ it("returns a migration document from an existing Prismic document", async ({
 
 it("adds a Prismic document to the migration", async ({ expect, docs, migration }) => {
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
-	expect(migration._documents).toContain(res)
+	expect((await mockMigrate(migration)).documents).toStrictEqual([res])
 })
 
 it.for([
@@ -135,7 +135,7 @@ it.for([
 			tags: undefined,
 		},
 	},
-])("extracts assets from $name", ({ id, field, expectedConfig }, { expect, docs }) => {
+])("extracts assets from $name", async ({ id, field, expectedConfig }, { expect, docs }) => {
 	const locations = [
 		{ field },
 		{ group: [{ field }] },
@@ -151,6 +151,7 @@ it.for([
 	for (const data of locations) {
 		const migration = createMigration()
 		migration.createDocumentFromPrismic({ ...docs.default, data }, "title")
-		expect(migration._assets.get(id)?.config).toStrictEqual(expectedConfig)
+		const { assets } = await mockMigrate(migration)
+		expect(assets.find((asset) => asset.config.id === id)?.config).toStrictEqual(expectedConfig)
 	}
 })
