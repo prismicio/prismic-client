@@ -1,6 +1,5 @@
 import { vi } from "vitest"
 
-import { filter } from "../src"
 import { getWaitTime, it } from "./it"
 
 it("returns multiple documents", async ({ expect, client, docs }) => {
@@ -11,21 +10,6 @@ it("returns multiple documents", async ({ expect, client, docs }) => {
 	expect(res).toContainEqual(expect.objectContaining({ id: docs.default3.id }))
 	expect(res).toContainEqual(expect.objectContaining({ id: docs.default4.id }))
 	expect(res).toContainEqual(expect.objectContaining({ id: docs.defaultSingle.id }))
-})
-
-it("fetches every page", async ({ expect, client, docs }) => {
-	const ids = [docs.default, docs.default2, docs.default3, docs.default4].map((doc) => doc.id)
-	const res = await client.dangerouslyGetAll({
-		filters: [filter.in("document.id", ids)],
-		pageSize: 2,
-	})
-	expect(res.map((doc) => doc.id).sort()).toEqual(ids.sort())
-	expect(client).toHaveFetchedContentAPITimes(2)
-})
-
-it("can be limited", async ({ expect, client }) => {
-	const res = await client.dangerouslyGetAll({ limit: 1 })
-	expect(res).toHaveLength(1)
 })
 
 it("does not include filters by default", async ({ expect, client }) => {

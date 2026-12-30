@@ -36,24 +36,24 @@ it("converts rich text to a serialized value", async ({ expect }) => {
 	])
 })
 
-it("supports emoji characters correctly", async ({ expect }) => {
-	const field: RichTextField = [
-		{
-			type: "paragraph",
-			text: "🦊 🐻",
-			spans: [{ start: 3, end: 5, type: "strong" }],
-		},
-		{
-			type: "paragraph",
-			text: "🎯",
-			spans: [],
-		},
-	]
-	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
-		"<p data-foo>🦊 <strong data-bar>🐻</strong></p>",
-		"<p data-foo>🎯</p>",
-	])
+it.for([
+	{ name: "emoji", start: "🦊 ", strong: "🐻" },
+	{ name: "Arabic", start: "لوريم ", strong: "إيبسوم" },
+	{ name: "Chinese", start: "测试 ", strong: "文本" },
+	{ name: "Korean", start: "테스트 ", strong: "텍스트" },
+])("supports $name characters", ({ start, strong }, { expect }) => {
+	const text = start + strong
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text,
+				spans: [{ start: start.length, end: text.length, type: "strong" }],
+			},
+		],
+		serializer,
+	)
+	expect(res).toStrictEqual([`<p data-foo>${start}<strong data-bar>${strong}</strong></p>`])
 })
 
 it("handles overlapped styling correctly", async ({ expect }) => {

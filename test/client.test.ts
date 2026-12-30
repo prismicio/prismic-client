@@ -1,7 +1,7 @@
 import { describe, vi } from "vitest"
 
-import type { Client } from "../src"
-import { RefNotFoundError, createClient, filter } from "../src"
+import type { Client, PrismicDocument } from "../src"
+import { NotFoundError, RefNotFoundError, createClient, filter } from "../src"
 import type { Fixtures } from "./it"
 import { getWaitTime, it } from "./it"
 
@@ -17,147 +17,201 @@ it("aliases endpoint to documentAPIEndpoint", async ({ expect, client }) => {
 	expect(client.documentAPIEndpoint).toBe("https://example.com/custom")
 })
 
-// Every other query method calls one of these and only adds filters.
-const queryCases: {
+type Docs = Fixtures["docs"]
+type Params = Parameters<Client["get"]>[0]
+type AllParams = Parameters<Client["dangerouslyGetAll"]>[0]
+type QueryCase = {
 	name: keyof Client
-	fn: (client: Client, params?: Parameters<Client["get"]>[0]) => unknown
-}[] = [
-	{ name: "get", fn: (client, params) => client.get(params) },
-	{ name: "getFirst", fn: (client, params) => client.getFirst(params) },
-	{ name: "dangerouslyGetAll", fn: (client, params) => client.dangerouslyGetAll(params) },
+	fn: (client: Client, docs: Docs, params?: Params) => Promise<unknown>
+}
+
+const singleCases: QueryCase[] = [
+	{ name: "getFirst", fn: (client, _, params) => client.getFirst(params) },
+	{ name: "getByID", fn: (client, docs, params) => client.getByID(docs.default.id, params) },
+	{
+		name: "getByUID",
+		fn: (client, { default: { type, uid } }, params) => client.getByUID(type, uid, params),
+	},
+	{
+		name: "getSingle",
+		fn: (client, docs, params) => client.getSingle(docs.defaultSingle.type, params),
+	},
 ]
 
-describe.for(queryCases)("$name", async ({ fn }) => {
-	it("supports params", async ({ expect, client }) => {
-		await fn(client, { after: "foo", routes: [] })
-		expect(client).toHaveLastFetchedContentAPI({ after: "foo", routes: "[]" })
-	})
+const paginatedCases: QueryCase[] = [
+	{ name: "get", fn: (client, _, params) => client.get(params) },
+	{
+		name: "getByIDs",
+		fn: (client, { default3, default4 }, params) =>
+			client.getByIDs([default3.id, default4.id], params),
+	},
+	{
+		name: "getByUIDs",
+		fn: (client, { default3, default4 }, params) =>
+			client.getByUIDs(default3.type, [default3.uid, default4.uid], params),
+	},
+	{ name: "getByType", fn: (client, docs, params) => client.getByType(docs.default.type, params) },
+	{ name: "getByTag", fn: (client, docs, params) => client.getByTag(docs.default.tags[0], params) },
+	{
+		name: "getBySomeTags",
+		fn: (client, docs, params) => client.getBySomeTags(docs.default3.tags, params),
+	},
+	{
+		name: "getByEveryTag",
+		fn: (client, docs, params) => client.getByEveryTag(docs.default3.tags, params),
+	},
+]
 
-	it("supports default params", async ({ expect, client }) => {
+const allCases: {
+	name: keyof Client
+	fn: (client: Client, docs: Docs, params?: AllParams) => Promise<PrismicDocument[]>
+}[] = [
+	{ name: "dangerouslyGetAll", fn: (client, _, params) => client.dangerouslyGetAll(params) },
+	{
+		name: "getAllByIDs",
+		fn: (client, { default3, default4 }, params) =>
+			client.getAllByIDs([default3.id, default4.id], params),
+	},
+	{
+		name: "getAllByUIDs",
+		fn: (client, { default3, default4 }, params) =>
+			client.getAllByUIDs(default3.type, [default3.uid, default4.uid], params),
+	},
+	{
+		name: "getAllByType",
+		fn: (client, docs, params) => client.getAllByType(docs.default.type, params),
+	},
+	{
+		name: "getAllByTag",
+		fn: (client, docs, params) => client.getAllByTag(docs.default.tags[0], params),
+	},
+	{
+		name: "getAllBySomeTags",
+		fn: (client, docs, params) => client.getAllBySomeTags(docs.default3.tags, params),
+	},
+	{
+		name: "getAllByEveryTag",
+		fn: (client, docs, params) => client.getAllByEveryTag(docs.default3.tags, params),
+	},
+]
+
+describe.for([...singleCases, ...paginatedCases, ...allCases])("$name", async ({ fn }) => {
+	it("supports params and fetch options", async ({ expect, client, docs }) => {
 		client.defaultParams = { after: "foo" }
-		await fn(client, { routes: [] })
-		expect(client).toHaveLastFetchedContentAPI({ after: "foo", routes: "[]" })
+		client.fetchOptions = { cache: "no-cache" }
+		await fn(client, docs, { routes: [], fetchOptions: { headers: { foo: "bar" } } })
+		expect(client).toHaveLastFetchedContentAPI(
+			{ after: "foo", routes: "[]" },
+			{ cache: "no-cache", headers: { foo: "bar" } },
+		)
 	})
 
-	it("uses cached repository metadata within the client's repository cache TTL", async ({
-		expect,
-		client,
-	}) => {
-		vi.useFakeTimers({ toFake: ["Date", "performance"] })
-		await fn(client)
-		await fn(client)
-		vi.advanceTimersByTime(5000)
-		await fn(client)
-		expect(client).toHaveFetchedRepoTimes(2)
-		vi.useRealTimers()
+	it("supports signal", async ({ expect, client, docs }) => {
+		await expect(() => fn(client, docs, { signal: AbortSignal.abort() })).rejects.toThrow("aborted")
 	})
 
 	it("retries with the master ref when an invalid ref is used", async ({
 		expect,
 		client,
+		docs,
 		response,
 	}) => {
 		vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("invalid"))
-		await fn(client)
+		await fn(client, docs)
 		expect(client).toHaveFetchedContentAPI({ ref: "invalid" })
 		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-	})
-
-	it("throws if the maximum number of retries with invalid refs is reached", async ({
-		expect,
-		client,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn)
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-		await expect(() => fn(client)).rejects.toThrow(RefNotFoundError)
-	})
-
-	it("fetches a new master ref on subsequent queries if an invalid ref is used", async ({
-		expect,
-		client,
-		response,
-	}) => {
-		vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("invalid"))
-		await fn(client)
-		expect(client).toHaveFetchedContentAPI({ ref: "invalid" })
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-		await fn(client)
-		expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
-		expect(client).toHaveFetchedRepoTimes(2)
 	})
 
 	it("retries with the master ref when an expired ref is used", async ({
 		expect,
 		client,
+		docs,
 		masterRef,
 		response,
 	}) => {
 		vi.mocked(client.fetchFn)
 			.mockResolvedValueOnce(response.repository("expired"))
 			.mockResolvedValueOnce(response.refExpired(masterRef))
-		await fn(client)
+		await fn(client, docs)
 		expect(client).toHaveFetchedContentAPI({ ref: "expired" })
 		expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
-	})
-
-	it("throttles invalid ref logs", async ({ expect, client, response }) => {
-		vi.mocked(client.fetchFn)
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockResolvedValueOnce(response.refNotFound("invalid"))
-			.mockResolvedValueOnce(response.repository("invalid"))
-			.mockImplementation(() => Promise.resolve(response.refNotFound("invalid")))
-		await expect(() => fn(client)).rejects.toThrow(RefNotFoundError)
-		expect(console.warn).toHaveBeenCalledTimes(1)
 	})
 
 	it("waits before retrying a rate limited request without a retry-after header", async ({
 		expect,
 		client,
+		docs,
 		response,
 	}) => {
 		vi.mocked(client.fetchFn)
-			.mockResolvedValueOnce(new Response(null, { status: 429 }))
 			.mockResolvedValueOnce(response.repository("ref"))
+			.mockResolvedValueOnce(new Response(null, { status: 429 }))
 			.mockResolvedValueOnce(response.search([{ id: "1" }]))
-		expect(await getWaitTime(() => fn(client))).toBe(1500)
+		expect(await getWaitTime(() => fn(client, docs))).toBe(1500)
+	})
+})
+
+it.for(singleCases)(
+	"$name throws if no document is returned",
+	async ({ fn }, { expect, client, docs, response }) => {
+		vi.mocked(client.fetchFn)
+			.mockResolvedValueOnce(response.repository("ref"))
+			.mockResolvedValueOnce(response.search([]))
+		await expect(() => fn(client, docs)).rejects.toThrow(NotFoundError)
+	},
+)
+
+describe.for(allCases)("$name", async ({ fn }) => {
+	it("fetches every page", async ({ expect, client, docs }) => {
+		const ids = [docs.default3.id, docs.default4.id]
+		const res = await fn(client, docs, { filters: [filter.in("document.id", ids)], pageSize: 1 })
+		expect(res.map((doc) => doc.id).sort()).toEqual(ids.sort())
 	})
 
-	it("supports fetch options", async ({ expect, client }) => {
-		await fn(client, { fetchOptions: { cache: "no-cache" } })
-		expect(client).toHaveLastFetchedContentAPI({}, { cache: "no-cache" })
+	it("supports limit", async ({ expect, client, docs }) => {
+		expect(await fn(client, docs, { limit: 1 })).toHaveLength(1)
 	})
+})
 
-	it("supports default fetch options", async ({ expect, client }) => {
-		client.fetchOptions = { cache: "no-cache" }
-		await fn(client, { fetchOptions: { headers: { foo: "bar" } } })
-		expect(client).toHaveLastFetchedContentAPI({}, { cache: "no-cache", headers: { foo: "bar" } })
-	})
+it("throws and warns once if every ref is invalid", async ({ expect, client, response }) => {
+	vi.mocked(client.fetchFn).mockImplementation(async (url) =>
+		String(url).includes("/documents/search")
+			? response.refNotFound("invalid")
+			: response.repository("invalid"),
+	)
+	await expect(() => client.get()).rejects.toThrow(RefNotFoundError)
+	expect(console.warn).toHaveBeenCalledTimes(1)
+})
 
-	it("supports signal", async ({ expect, client }) => {
-		await expect(() =>
-			fn(client, { fetchOptions: { signal: AbortSignal.abort() } }),
-		).rejects.toThrow("aborted")
-	})
+it("fetches a new master ref after an invalid ref is used", async ({
+	expect,
+	client,
+	response,
+}) => {
+	vi.mocked(client.fetchFn).mockResolvedValueOnce(response.repository("invalid"))
+	await client.get()
+	await client.get()
+	expect(client).not.toHaveLastFetchedContentAPI({ ref: "invalid" })
+	expect(client).toHaveFetchedRepoTimes(2)
+})
 
-	it("shares concurrent equivalent network requests", async ({ expect, client }) => {
-		const controller1 = new AbortController()
-		const controller2 = new AbortController()
-		await Promise.all([
-			fn(client),
-			fn(client),
-			fn(client, { signal: controller1.signal }),
-			fn(client, { signal: controller1.signal }),
-			fn(client, { signal: controller2.signal }),
-			fn(client, { signal: controller2.signal }),
-		])
-		await fn(client)
-		expect(client).toHaveFetchedRepoTimes(3)
-		expect(client).toHaveFetchedContentAPITimes(4)
-	})
+it("caches repository metadata for 5 seconds", async ({ expect, client }) => {
+	vi.useFakeTimers({ toFake: ["Date", "performance"] })
+	await client.get()
+	await client.get()
+	expect(client).toHaveFetchedRepoTimes(1)
+	vi.advanceTimersByTime(5000)
+	await client.get()
+	expect(client).toHaveFetchedRepoTimes(2)
+})
+
+it("shares concurrent equivalent network requests", async ({ expect, client }) => {
+	const { signal } = new AbortController()
+	await Promise.all([client.get(), client.get(), client.get({ signal }), client.get({ signal })])
+	expect(client).toHaveFetchedRepoTimes(2)
+	expect(client).toHaveFetchedContentAPITimes(2)
+	await client.get()
+	expect(client).toHaveFetchedContentAPITimes(3)
 })
 
 // TODO: Remove when string filters are no longer supported.
@@ -250,22 +304,21 @@ const metadataCases: MetadataCase[] = [
 	},
 ]
 
-it.for(metadataCases)(
-	"$name supports fetch options",
-	async ({ fn }, { expect, client, accessToken, docs, release }) => {
-		await fn({ client, accessToken, docs, release }, { fetchOptions: { cache: "no-cache" } })
+describe.for(metadataCases)("$name", async ({ fn }) => {
+	it("supports fetch options", async ({ expect, client, accessToken, docs, release }) => {
+		client.fetchOptions = { cache: "no-cache" }
+		const params = { fetchOptions: { headers: { foo: "bar" } } }
+		await fn({ client, accessToken, docs, release }, params)
 		expect(client.fetchFn).toHaveBeenLastCalledWith(
 			expect.anything(),
-			expect.objectContaining({ cache: "no-cache" }),
+			expect.objectContaining({ cache: "no-cache", headers: { foo: "bar" } }),
 		)
-	},
-)
+	})
 
-it("supports default fetch options", async ({ expect, client }) => {
-	client.fetchOptions = { cache: "no-cache" }
-	await client.getRepository({ fetchOptions: { headers: { foo: "bar" } } })
-	expect(client.fetchFn).toHaveBeenLastCalledWith(
-		expect.anything(),
-		expect.objectContaining({ cache: "no-cache", headers: { foo: "bar" } }),
-	)
+	it("supports signal", async ({ expect, client, accessToken, docs, release }) => {
+		const params = { signal: AbortSignal.abort() }
+		await expect(async () => fn({ client, accessToken, docs, release }, params)).rejects.toThrow(
+			"aborted",
+		)
+	})
 })

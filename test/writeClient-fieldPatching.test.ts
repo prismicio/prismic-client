@@ -138,7 +138,9 @@ describe.concurrent("link to media", () => {
 describe.concurrent("content relationship", () => {
 	it.for([
 		({ docs }: ForArgs) => docs.default,
+		({ docs }: ForArgs) => [() => docs.default][0],
 		({ docs }: ForArgs) => ({ link_type: "Document", id: docs.default }),
+		({ docs }: ForArgs) => ({ link_type: "Document", id: () => docs.default }),
 		({ docs }: ForArgs) => ({ link_type: "Document", id: docs.default.id }),
 	])(
 		"supports documents: %s",
@@ -156,6 +158,16 @@ describe.concurrent("content relationship", () => {
 			expect(data.link.id).toBe(docs.default.id)
 		},
 	)
+
+	it("supports release documents", async ({ expect, writeClient, migration, docs, repository }) => {
+		const doc1 = migration.createDocument(buildDocData(docs.default), "title")
+		const doc2 = migration.createDocument(buildDocData(docs.default, { link: doc1 }), "title")
+		await writeClient.migrate(migration)
+		const data = await getMigrationReleaseDocData(doc2.document.id, {
+			repository,
+		})
+		expect(data.link.id).toBe(doc1.document.id)
+	})
 
 	it("supports lazy release documents", async ({
 		expect,
@@ -213,6 +225,25 @@ describe.concurrent("content relationship", () => {
 		expect(data.link.id).toBe(doc1.document.id)
 	})
 
+	it("supports text", async ({ expect, writeClient, migration, docs, repository }) => {
+		const doc = migration.createDocument(
+			buildDocData(docs.default, {
+				link: {
+					link_type: "Document",
+					id: docs.default.id,
+					text: "foo",
+				},
+			}),
+			"title",
+		)
+		await writeClient.migrate(migration)
+		const data = await getMigrationReleaseDocData(doc.document.id, {
+			repository,
+		})
+		expect(data.link.id).toBe(docs.default.id)
+		expect(data.link.text).toBe("foo")
+	})
+
 	it("supports variant", async ({ expect, writeClient, migration, docs, repository }) => {
 		const doc = migration.createDocument(
 			buildDocData(docs.default, {
@@ -254,6 +285,7 @@ describe.concurrent("rich text", () => {
 			repository,
 		})
 		expect(data.richtext[0].data.origin.id).toBe(image.asset?.id)
+		expect(data.richtext[0].data.url).toBe(image.asset?.url)
 		expect(data.richtext[0].data.linkTo.id).toBe(docs.default.id)
 	})
 
@@ -346,6 +378,33 @@ describe.concurrent("rich text", () => {
 			repository,
 		})
 		expect(data.richtext[0].content.spans[0].data.id).toBe(docs.default2.id)
+	})
+
+	it("supports link to release document", async ({
+		expect,
+		writeClient,
+		migration,
+		docs,
+		repository,
+	}) => {
+		const doc1 = migration.createDocument(buildDocData(docs.default2, {}), "title")
+		const doc2 = migration.createDocument(
+			buildDocData(docs.default, {
+				richtext: [
+					{
+						type: "paragraph",
+						text: "Link text",
+						spans: [{ type: "hyperlink", start: 0, end: 4, data: doc1 }],
+					},
+				],
+			}),
+			"title",
+		)
+		await writeClient.migrate(migration)
+		const data = await getMigrationReleaseDocData(doc2.document.id, {
+			repository,
+		})
+		expect(data.richtext[0].content.spans[0].data.id).toBe(doc1.document.id)
 	})
 })
 
