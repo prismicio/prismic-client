@@ -177,8 +177,6 @@ export const it = test.extend<Fixtures>({
 	},
 })
 
-// Reads the clock as soon as `fn` settles. Unrelated timers, such as keep-alive timers from earlier
-// requests, can run after it.
 export async function getWaitTime(fn: () => unknown): Promise<number> {
 	vi.useFakeTimers()
 	const start = performance.now()
@@ -187,8 +185,6 @@ export async function getWaitTime(fn: () => unknown): Promise<number> {
 	return await waitTime
 }
 
-// Runs a migration against a fake API and returns what the client reports it migrated. Use it to
-// check the contents of a migration without waiting for real writes.
 export async function mockMigrate(
 	migration: Migration,
 ): Promise<{ assets: PrismicMigrationAsset[]; documents: PrismicMigrationDocument[] }> {

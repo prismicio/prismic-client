@@ -215,7 +215,6 @@ it("shares concurrent equivalent network requests", async ({ expect, client }) =
 	expect(client).toHaveFetchedContentAPITimes(3)
 })
 
-// TODO: Remove when string filters are no longer supported.
 it("keeps string filters when a method adds its own", async ({ expect, client, docs }) => {
 	const { id, type } = docs.default
 	const res = await client.getByType(type, { filters: filter.not("document.id", id) })

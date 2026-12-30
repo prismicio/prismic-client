@@ -252,7 +252,6 @@ it("supports signal", async ({ expect, writeClient, migration, docs }) => {
 	).rejects.toThrow(/aborted/i)
 })
 
-// The client waits between writes, so one migration holds every document and tests share it.
 async function migrateDocuments({
 	writeClient,
 	migration,
