@@ -82,6 +82,7 @@ const LISTS = { "list-item": "group-list-item", "o-list-item": "group-o-list-ite
 
 /** Converts rich text to a tree, for building your own renderer. */
 export function asTree(nodes: t.RTNode[]): { key: string; children: TreeNode[] } {
+	lastKey = 0
 	const blocks: t.RTBlockNode[] = []
 	for (const node of nodes) {
 		const type = LISTS[node.type as keyof typeof LISTS]

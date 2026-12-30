@@ -455,7 +455,7 @@ function render(
 				"data-oembed-type": type,
 				"data-oembed-provider": provider_name,
 			}
-			return element("div", node, { ...extra, ...data }, String(html))
+			return element("div", node, { ...extra, ...data }, String(html ?? ""))
 		}
 		case "image": {
 			const { url: src, alt, copyright, linkTo } = node

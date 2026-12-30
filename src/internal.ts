@@ -40,8 +40,10 @@ export function getServiceURL(subdomain: string, host = "prismic.io"): string {
 	return `${protocol}://${subdomain}.${host}`
 }
 
+const nodeNames: Record<string, string> = {}
 export const getNodeName = (type: string): string =>
-	Object.entries(RichTextNodeType).find((entry) => entry[1] === type)?.[0] ?? type
+	(nodeNames[type] ??=
+		Object.entries(RichTextNodeType).find((entry) => entry[1] === type)?.[0] ?? type)
 
 export const pickText = (link: object): { text?: unknown; variant?: unknown } => ({
 	...("text" in link && { text: link.text }),
