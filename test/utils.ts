@@ -353,7 +353,7 @@ export async function fetchPrismic(url: URL, options: Options = {}): Promise<Res
 }
 
 // oxlint-disable-next-line no-explicit-any
-export async function parseBody(res: Response): Promise<any> {
+async function parseBody(res: Response): Promise<any> {
 	const text = await res.text()
 	if (!text || !res.headers.get("content-type")?.includes("json")) return
 	try {
