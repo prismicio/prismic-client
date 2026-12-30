@@ -153,7 +153,7 @@ export async function createRepository(): Promise<RepositoryManager> {
 	})
 }
 
-export async function createDocument(
+async function createDocument(
 	repository: RepositoryManager,
 	type: string,
 	params: Partial<CoreApiDocumentCreationPayload> & {

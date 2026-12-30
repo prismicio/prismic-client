@@ -3,7 +3,6 @@ import type {
 	ContentApiDocument,
 	ContentApiRef,
 	ContentApiSearchResponse,
-	CoreApiDocumentCreationPayload,
 	RepositoryManager,
 } from "@prismicio/e2e-tests-utils"
 import { inject, test, expect, vi } from "vitest"
@@ -16,7 +15,7 @@ import type {
 	WriteClient,
 } from "../src"
 import { createClient, createMigration, createWriteClient } from "../src"
-import { createDocument, createRepository, repositories } from "./setup.global"
+import { createRepository, repositories } from "./setup.global"
 
 export type Fixtures = {
 	repository: RepositoryManager
@@ -49,10 +48,6 @@ export type Fixtures = {
 		french2: ContentApiDocument & { uid: string }
 		frenchSingle: ContentApiDocument & { uid: null }
 	}
-	createDocument: (
-		type: string,
-		params?: Partial<CoreApiDocumentCreationPayload>,
-	) => Promise<ContentApiDocument>
 	getAsset: (
 		params: { id: string; filename?: never } | { filename: string; id?: never },
 	) => Promise<AssetApiCreateResponse>
@@ -164,11 +159,6 @@ export const it = test.extend<Fixtures>({
 	docs: async ({}, use) => {
 		const docs = JSON.parse(inject("docs"))
 		await use(docs)
-	},
-	createDocument: async ({ repository }, use) => {
-		await use(async (type, params) => {
-			return createDocument(repository, type, params)
-		})
 	},
 	getAsset: async ({ repository }, use) => {
 		const assetAPIClient = repository.getAssetApiClient()
