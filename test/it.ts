@@ -179,7 +179,7 @@ export const it = test.extend<Fixtures>({
 
 export function mockResponses(
 	client: Client,
-	responses: { repository?: Response; search?: Response[] },
+	responses: { repository?: Response; search?: Response[] } = {},
 ): void {
 	const {
 		repository = Response.json({ refs: [{ ref: "ref", isMasterRef: true }] }),

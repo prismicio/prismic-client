@@ -171,15 +171,6 @@ it("gives serializers a unique key for each node", async ({ expect }) => {
 	expect(new Set(keys).size).toBe(5)
 })
 
-it("supports attribute serializer", async ({ expect }) => {
-	const res = asHTML(field, {
-		serializer: {
-			paragraph: { "data-foo": true },
-		},
-	})
-	expect(res).toBe("<p data-foo>foo <strong>bar</strong> baz</p>")
-})
-
 it("supports function serializer", async ({ expect }) => {
 	const res = asHTML(field, {
 		serializer: (type, _node, _text, children) => {

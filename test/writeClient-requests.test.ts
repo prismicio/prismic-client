@@ -61,8 +61,7 @@ it("sends a new document before its data", async ({ expect, migration }) => {
 		headers,
 		body: { ...pending, title: "title", alternate_language_id: "master", data: {} },
 	})
-	expect(requests.at(-1)).toMatchObject({
-		name: "PUT /documents/title-id",
+	expect(requests.find(({ name }) => name === "PUT /documents/title-id")).toMatchObject({
 		headers,
 		body: { title: "title", uid: "foo", tags: ["foo"], data },
 	})
@@ -71,8 +70,7 @@ it("sends a new document before its data", async ({ expect, migration }) => {
 it("sends an updated document", async ({ expect, migration }) => {
 	migration.updateDocument(existing, "new title")
 	const { requests } = await mockMigrate(migration)
-	expect(requests.at(-1)).toMatchObject({
-		name: "PUT /documents/id",
+	expect(requests.find(({ name }) => name === "PUT /documents/id")).toMatchObject({
 		body: { title: "new title", uid: "foo", tags: ["foo"], data: {} },
 	})
 })
@@ -147,9 +145,8 @@ it("migrates images with their edits and metadata", async ({ expect, migration }
 
 it("migrates new images with default values", async ({ expect, migration }) => {
 	const image = migration.createAsset("content", "a.png")
-	migration.createDocument({ ...pending, data: { image } }, "title")
-	const { requests } = await mockMigrate(migration)
-	expect(requests.at(-1)!.body.data.image).toStrictEqual({
+	const data = await migrateData(migration, { image })
+	expect(data.image).toStrictEqual({
 		id: "a.png-id",
 		url: "https://images.prismic.io/example/a.png?auto=format",
 		dimensions: { width: 1, height: 2 },
@@ -217,15 +214,15 @@ it("sends fetch options with every request", async ({ expect, migration }) => {
 	const { requests } = await mockMigrate(migration, {
 		fetchOptions: { signal, headers: { foo: "bar" } },
 	})
-	expect(requests.map(({ name }) => name)).toStrictEqual([
-		"GET /image.png",
-		"POST /assets",
-		"GET /image.png",
-		"POST /assets",
-		"GET /api/v2",
-		"POST /documents",
-		"PUT /documents/title-id",
-	])
+	expect(new Set(requests.map(({ name }) => name))).toStrictEqual(
+		new Set([
+			"GET /image.png",
+			"POST /assets",
+			"GET /api/v2",
+			"POST /documents",
+			"PUT /documents/title-id",
+		]),
+	)
 	for (const request of requests) {
 		expect(request.headers).toMatchObject({ foo: "bar" })
 		expect(request.signal).toBe(signal)

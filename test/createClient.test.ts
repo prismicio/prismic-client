@@ -203,14 +203,14 @@ it("supports routes", async ({ expect, endpoint, docs }) => {
 
 it("supports ref", async ({ expect }) => {
 	const client = createClient("example", { ref: "foo" })
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
 })
 
 it("supports accessToken", async ({ expect }) => {
 	const client = createClient("example", { accessToken: "foo" })
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveFetchedRepo({ access_token: "foo" })
 	expect(client).toHaveLastFetchedContentAPI({ access_token: "foo" })
@@ -220,7 +220,7 @@ it("supports accessToken", async ({ expect }) => {
 
 it("supports brokenRoute", async ({ expect }) => {
 	const client = createClient("example", { brokenRoute: "/foo" })
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ brokenRoute: "/foo" })
 	await client.get({ brokenRoute: "/bar" })
@@ -229,7 +229,7 @@ it("supports brokenRoute", async ({ expect }) => {
 
 it("supports defaultParams", async ({ expect }) => {
 	const client = createClient("example", { defaultParams: { lang: "foo", pageSize: 10 } })
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ lang: "foo", pageSize: "10" })
 	await client.get({ lang: "bar" })
@@ -240,7 +240,7 @@ it("supports fetchOptions", async ({ expect }) => {
 	const client = createClient("example", {
 		fetchOptions: { cache: "no-cache", headers: { foo: "client", bar: "client" } },
 	})
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI(
 		{},

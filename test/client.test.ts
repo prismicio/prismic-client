@@ -164,7 +164,7 @@ describe.for([...singleCases, ...paginatedCases, ...allCases])("$name", async ({
 it.for(singleCases)(
 	"$name throws if no document is returned",
 	async ({ fn }, { expect, client, docs }) => {
-		mockResponses(client, {})
+		mockResponses(client)
 		await expect(() => fn(client, docs)).rejects.toThrow(NotFoundError)
 	},
 )
@@ -295,7 +295,7 @@ it("caches repository metadata for 5 seconds", async ({ expect, client }) => {
 })
 
 it("sends the access token and fetch options with every request", async ({ expect, client }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	const init = { cache: "no-cache", headers: { foo: "bar" } } as const
 	await client.get({ ref: "foo", accessToken: "token", fetchOptions: init })
 	expect(client).toHaveFetchedRepo({ access_token: "token" }, init)

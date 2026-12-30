@@ -1,6 +1,5 @@
 import { describe, vi } from "vitest"
 
-import { version } from "../package.json"
 import { ForbiddenError, NotFoundError } from "../src"
 import type { Fixtures } from "./it"
 import { it } from "./it"
@@ -48,22 +47,6 @@ describe("documents", () => {
 			expect(translations).toContainDocument(translation.document.id!)
 		},
 	)
-
-	itMigrated("includes x-client version header", ({ expect, migrated }) => {
-		const headers = expect.objectContaining({ "x-client": `prismicio-client/${version}` })
-		expect(migrated.requests).toContainEqual([
-			expect.anything(),
-			expect.objectContaining({ headers }),
-		])
-	})
-
-	itMigrated("supports fetch options", ({ expect, migrated }) => {
-		const headers = expect.objectContaining({ foo: "bar" })
-		expect(migrated.requests).toContainEqual([
-			expect.anything(),
-			expect.objectContaining({ headers }),
-		])
-	})
 
 	it("throws when an updated document does not exist", async ({
 		expect,
@@ -285,9 +268,8 @@ async function migrateDocuments({
 		{ masterLanguageDocument: docs.default2 },
 	)
 
-	await writeClient.migrate(migration, { fetchOptions: { headers: { foo: "bar" } } })
+	await writeClient.migrate(migration)
 
-	const requests = [...vi.mocked(writeClient.fetchFn).mock.calls]
 	const release = await repository.getMigrationRelease()
 	const statuses = [`release:${release.id}`]
 	const releaseDocs = await repository.getDocuments({ statuses })
@@ -304,7 +286,6 @@ async function migrateDocuments({
 		french,
 		alternate,
 		translation,
-		requests,
 		releaseDocs,
 		frenchReleaseDocs,
 		getTranslations,

@@ -132,7 +132,7 @@ it("does not share concurrent equivalent network requests", async ({
 })
 
 it("works when detached from the client and given a Request", async ({ expect, client }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	const { graphQLFetch } = client
 	await graphQLFetch(new Request("https://example.com/graphql?query=foo"))
 	const [url, init] = vi.mocked(client.fetchFn).mock.lastCall!
@@ -141,7 +141,7 @@ it("works when detached from the client and given a Request", async ({ expect, c
 })
 
 it("prefers given headers", async ({ expect, client }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	client.accessToken = "token"
 	const headers = { "Prismic-Ref": "foo", Authorization: "bar" }
 	await client.graphQLFetch("https://example.com/graphql", { headers })
@@ -150,7 +150,7 @@ it("prefers given headers", async ({ expect, client }) => {
 })
 
 it("uses the preview ref", async ({ expect, client }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
 	await client.graphQLFetch("https://example.com/graphql")
 	const init = vi.mocked(client.fetchFn).mock.lastCall![1]!
@@ -169,7 +169,7 @@ it("fetches the repository with the client's access token and fetch options", as
 	expect,
 	client,
 }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	client.accessToken = "token"
 	client.fetchOptions = { cache: "no-cache" }
 	await client.graphQLFetch("https://example.com/graphql")

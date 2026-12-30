@@ -19,7 +19,7 @@ it("does not include filters by default", async ({ expect, client }) => {
 })
 
 it("supports a page size", async ({ expect, client }) => {
-	mockResponses(client, {})
+	mockResponses(client)
 	client.defaultParams = { pageSize: 10 }
 	await client.dangerouslyGetAll()
 	expect(client).toHaveLastFetchedContentAPI({ pageSize: "10" })

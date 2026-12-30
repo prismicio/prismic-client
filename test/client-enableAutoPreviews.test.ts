@@ -4,7 +4,7 @@ import { it, mockResponses } from "./it"
 
 it("uses preview ref from browser cookie", async ({ expect, client }) => {
 	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
-	mockResponses(client, {})
+	mockResponses(client)
 	client.enableAutoPreviews()
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
@@ -13,7 +13,7 @@ it("uses preview ref from browser cookie", async ({ expect, client }) => {
 
 it("re-enables after being disabled", async ({ expect, client }) => {
 	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
-	mockResponses(client, {})
+	mockResponses(client)
 	client.disableAutoPreviews()
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ ref: "ref" })
@@ -26,7 +26,7 @@ it("re-enables after being disabled", async ({ expect, client }) => {
 it("reads an encoded preview cookie among other cookies", async ({ expect, client }) => {
 	const cookie = "foo=bar; io.prismic.preview=https://example.com/?a=b%3Bc; baz=qux"
 	vi.stubGlobal("document", { cookie })
-	mockResponses(client, {})
+	mockResponses(client)
 	await client.get()
 	expect(client).toHaveLastFetchedContentAPI({ ref: "https://example.com/?a=b;c" })
 	vi.unstubAllGlobals()
