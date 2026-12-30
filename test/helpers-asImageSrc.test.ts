@@ -28,6 +28,28 @@ test("applies given Imgix URL parameters", () => {
 	assert.equal(new URL(res).searchParams.get("sat"), "100")
 })
 
+for (const { name, url, params, expected } of [
+	{
+		name: "camel case and imgix names",
+		params: { fpX: 0.5, "txt-font": "serif" },
+		expected: "?fp-x=0.5&txt-font=serif",
+	},
+	{ name: "arrays", params: { rect: [0, 0, 10, 20] }, expected: "?rect=0%2C0%2C10%2C20" },
+	{ name: "replaced params", url: "?w=1&q=2", params: { w: 3 }, expected: "?w=3&q=2" },
+	{ name: "removed params", url: "?w=1&q=2", params: { w: undefined }, expected: "?q=2" },
+	{ name: "signed URLs", url: "?s=foo", params: { w: 1 }, expected: "?w=1&s=foo" },
+] satisfies {
+	name: string
+	url?: string
+	params: Parameters<typeof asImageSrc>[1]
+	expected: string
+}[]) {
+	test(`supports ${name}`, () => {
+		const base = "https://images.prismic.io/qwerty/image.png"
+		assert.equal(asImageSrc({ ...field, url: base + (url ?? "") }, params), base + expected)
+	})
+}
+
 test("returns null for empty image field", () => {
 	const res = asImageSrc({})
 	assert.equal(res, null)

@@ -17,24 +17,7 @@ import {
 	waitFor,
 } from "./utils.ts"
 
-type PageDocument = PrismicDocument & { uid: string }
-
-export type Context = {
-	endpoint: string
-	repositoryName: string
-	writeToken: string
-	accessToken: string
-	masterRef: string
-	release: Ref
-	docs: {
-		default: PageDocument
-		default2: PageDocument
-		default3: PageDocument
-		default4: PageDocument
-		french: PageDocument
-		defaultSingle: PrismicDocument
-	}
-}
+export type Context = Awaited<ReturnType<typeof createContext>>
 
 const email = process.env.E2E_PRISMIC_EMAIL
 const password = process.env.E2E_PRISMIC_PASSWORD
@@ -63,7 +46,7 @@ export async function globalTeardown(): Promise<void> {
 	await deleteRepository(repositoryName)
 }
 
-async function createContext(): Promise<Context> {
+async function createContext() {
 	const app = await postWroom("settings/security/oauthapp", { app_name: "test" }, repositoryName)
 	const { token: accessToken } = await postWroom(
 		"settings/security/authorizations",
@@ -93,7 +76,7 @@ async function createContext(): Promise<Context> {
 		accessToken,
 		masterRef,
 		release: refs.find((ref) => ref.id === releaseID)!,
-		docs: { default: doc, default2, default3, default4, french, defaultSingle } as Context["docs"],
+		docs: { default: doc, default2, default3, default4, french, defaultSingle },
 	}
 }
 
@@ -135,14 +118,14 @@ async function getRefs(accessToken?: string): Promise<Ref[]> {
 	return (await fetchJSON(url)).refs
 }
 
-async function getDocuments(ids: string[], ref: string): Promise<PrismicDocument[]> {
+async function getDocuments(ids: string[], ref: string) {
 	const url = new URL("documents/search", endpoint)
 	url.searchParams.set("ref", ref)
 	url.searchParams.set("q", `[[in(document.id, ${JSON.stringify(ids)})]]`)
 	url.searchParams.set("lang", "*")
 	url.searchParams.set("routes", JSON.stringify([{ type: "page", path: "/:uid" }]))
 	return await waitFor(async () => {
-		const { results }: { results: PrismicDocument[] } = await fetchJSON(url)
+		const { results }: { results: (PrismicDocument & { uid: string })[] } = await fetchJSON(url)
 		const documents = ids.map((id) => results.find((result) => result.id === id))
 		return documents.every((document) => document !== undefined) && documents
 	})
