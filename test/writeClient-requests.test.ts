@@ -145,8 +145,10 @@ it("migrates images with their edits and metadata", async ({ expect, migration }
 
 it("migrates new images with default values", async ({ expect, migration }) => {
 	const image = migration.createAsset("content", "a.png")
-	const data = await migrateData(migration, { image })
-	expect(data.image).toStrictEqual({
+	migration.createDocument({ ...pending, data: { image } }, "title")
+	const { requests } = await mockMigrate(migration)
+	const request = requests.find(({ name }) => name === "PUT /documents/title-id")!
+	expect(request.body.data.image).toStrictEqual({
 		id: "a.png-id",
 		url: "https://images.prismic.io/example/a.png?auto=format",
 		dimensions: { width: 1, height: 2 },
