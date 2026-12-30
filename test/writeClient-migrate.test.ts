@@ -130,6 +130,18 @@ describe.concurrent("assets", () => {
 	})
 })
 
+it("does not send credentials to the host of a url", async ({ expect, writeClient, migration }) => {
+	const url = "https://example.com/image.svg"
+	const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>"
+	vi.mocked(writeClient.fetchFn).mockResolvedValueOnce(new Response(svg))
+	migration.createAsset(url, crypto.randomUUID())
+	await writeClient.migrate(migration, { fetchOptions: { headers: { foo: "bar" } } })
+	expect(writeClient.fetchFn).toHaveBeenCalledWith(
+		url,
+		expect.objectContaining({ headers: { foo: "bar" } }),
+	)
+})
+
 it("supports a reporter", async ({ expect, writeClient, migration, docs }) => {
 	const reporter = vi.fn()
 	const newDoc = migration.createDocument(
@@ -240,7 +252,6 @@ it("supports signal", async ({ expect, writeClient, migration, docs }) => {
 	).rejects.toThrow(/aborted/i)
 })
 
-// The client waits between writes, so one migration holds every document and tests share it.
 async function migrateDocuments({
 	writeClient,
 	migration,

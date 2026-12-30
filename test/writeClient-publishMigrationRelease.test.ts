@@ -8,7 +8,6 @@ import { model } from "./setup.global"
 // The Migration API is slow and has low rate limits.
 vi.setConfig({ testTimeout: 20000 })
 
-// Requests to the same host share a queue. A new host for each client keeps mocked tests fast.
 function createMockedClient(response: Response) {
 	return createWriteClient("example", {
 		writeToken: "token",
@@ -36,7 +35,6 @@ it("waits between requests and retries rate limited requests", async ({ expect }
 		}
 		times = await Promise.all([publish(), publish(), publish()])
 	})
-	// The first request is rate limited, so it finishes last.
 	expect(times[1]).toBeCloseTo(1500, -2)
 	expect(times[2]).toBeCloseTo(3000, -2)
 	expect(times[0]).toBeCloseTo(5000, -2)

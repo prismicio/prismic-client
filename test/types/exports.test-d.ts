@@ -2,7 +2,6 @@ import { expectTypeOf, it } from "vitest"
 
 import type * as client from "../../src"
 
-// Type checking fails if one of these types is not exported.
 export type {
 	AbortSignalLike,
 	AlternateLanguage,
@@ -181,7 +180,6 @@ export type {
 	RichTextMapSerializerFunction,
 } from "../../src/richtext"
 
-// TODO: Remove in v8.
 it("exports deprecated names", () => {
 	expectTypeOf<client.HTMLMapSerializer>().toEqualTypeOf<client.HTMLRichTextMapSerializer>()
 	expectTypeOf<client.HTMLFunctionSerializer>().toEqualTypeOf<client.HTMLRichTextFunctionSerializer>()

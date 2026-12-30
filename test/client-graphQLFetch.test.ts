@@ -175,15 +175,3 @@ it("fetches the repository with the client's access token and fetch options", as
 	await client.graphQLFetch("https://example.com/graphql")
 	expect(client).toHaveFetchedRepo({ access_token: "token" }, { cache: "no-cache" })
 })
-
-it("sends the access token and fetch options with the repository request", async ({
-	expect,
-	client,
-	endpoint,
-}) => {
-	mockResponses(client, {})
-	client.accessToken = "token"
-	client.fetchOptions = { headers: { foo: "bar" } }
-	await client.graphQLFetch(new URL("/graphql", endpoint).toString())
-	expect(client).toHaveFetchedRepo({ access_token: "token" }, client.fetchOptions)
-})

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.24.1](https://github.com/prismicio/prismic-client/compare/v7.24.0...v7.24.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* do not send the write token when fetching migration assets ([#535](https://github.com/prismicio/prismic-client/issues/535)) ([d3c8ff6](https://github.com/prismicio/prismic-client/commit/d3c8ff61c410c20046c59a0898d2624cad656523))
+* preserve strings and remove comments when minifying GraphQL queries ([#526](https://github.com/prismicio/prismic-client/issues/526)) ([2269dcc](https://github.com/prismicio/prismic-client/commit/2269dcc168be0dfcb447a05748afa59f7e53c46c))
+* support string `filters` in `getBy*` and `getAllBy*` methods ([#530](https://github.com/prismicio/prismic-client/issues/530)) ([01d82b4](https://github.com/prismicio/prismic-client/commit/01d82b4e36a0f8b62c225bb78f5fc7f38ee4bf9d))
+* wait before retrying a 429 response without a `retry-after` header ([#524](https://github.com/prismicio/prismic-client/issues/524)) ([91d5332](https://github.com/prismicio/prismic-client/commit/91d53321321b6b615b33819fab48d2462930cd12))
+
 ## [7.24.0](https://github.com/prismicio/prismic-client/compare/v7.23.2...v7.24.0) (2026-12-17)
 
 

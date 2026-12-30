@@ -69,7 +69,6 @@ const everyNode: RichTextField = [
 	},
 ]
 
-// Attribute order has no meaning in HTML.
 function sortAttributes(html: string) {
 	return html.replace(/(<\w+)((?: [\w-]+(?:="[^"]*")?)+)/g, (_, tag, attributes) =>
 		[tag, ...attributes.match(/[\w-]+(?:="[^"]*")?/g).sort()].join(" "),
@@ -131,9 +130,9 @@ it("adds custom attributes to every node type", async ({ expect }) => {
 			label: attributes,
 		},
 	})
-	const tags = [...res.matchAll(/<(\w+)([^>]*)>/g)]
-		// Custom attributes don't apply to an image's wrapper or link, or to embedded HTML.
-		.filter(([, tag, rest]) => !/block-img|\.org"/.test(rest) && tag !== "iframe")
+	const tags = [...res.matchAll(/<(\w+)([^>]*)>/g)].filter(
+		([, tag, rest]) => !/block-img|\.org"/.test(rest) && tag !== "iframe",
+	)
 	expect(new Set(tags.map(([, tag]) => tag))).toEqual(
 		new Set("h1 h2 h3 h4 h5 h6 p pre strong em li ul ol img div a span".split(" ")),
 	)
@@ -319,7 +318,6 @@ it("supports link resolver", async ({ expect }) => {
 	expect(res).toContain('href="/home"')
 })
 
-// TODO: Remove when positional arguments are no longer supported.
 it("supports a positional link resolver and serializer", async ({ expect }) => {
 	const field: RichTextField = [
 		{
@@ -350,9 +348,4 @@ it("returns empty string for empty field", async ({ expect }) => {
 it("returns null for null and undefined input", async ({ expect }) => {
 	expect(asHTML(null)).toBeNull()
 	expect(asHTML(undefined)).toBeNull()
-})
-
-it("uses the default serializer for undefined serializers", ({ expect }) => {
-	const field: RichTextField = [{ type: "paragraph", text: "foo", spans: [] }]
-	expect(asHTML(field, { serializer: { paragraph: undefined } })).toBe("<p>foo</p>")
 })

@@ -80,7 +80,6 @@ it("exports constants with the values that Prismic uses", ({ expect }) => {
 	expect(richtext.Element).toBe(client.Element)
 })
 
-// TODO: Remove in v8.
 it("exports deprecated names", ({ expect }) => {
 	expect(client.predicate).toBe(client.filter)
 	expect(client.unstable_mapSliceZone).toBe(client.mapSliceZone)

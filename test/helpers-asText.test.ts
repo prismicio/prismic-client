@@ -30,7 +30,6 @@ it("returns null for null and undefined input", async ({ expect }) => {
 	expect(asText(undefined)).toBeNull()
 })
 
-// TODO: Remove when positional arguments are no longer supported.
 it("supports a positional separator", async ({ expect }) => {
 	expect(asText(field, "__separator__")).toBe("foo bar__separator__baz")
 })

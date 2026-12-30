@@ -13,8 +13,6 @@ const png = Uint8Array.from(
 	(c) => c.charCodeAt(0),
 )
 
-// The client waits between writes, so one migration holds every field and all tests share it. To
-// test another field, add it to `migrateFields()` and check its result in a new test.
 let migrated: ReturnType<typeof migrateFields> | undefined
 const it = base.extend<{ migrated: Awaited<ReturnType<typeof migrateFields>> }>({
 	migrated: async ({ writeClient, migration, docs, repository }, use) => {
@@ -184,7 +182,6 @@ async function migrateFields({
 		"title",
 	)
 
-	// Unknown IDs simulate content from another repository.
 	const external = { ...docs.default, id: randomID(), uid: crypto.randomUUID() }
 	const externalReleaseDoc = migration.createDocumentFromPrismic(external, "title")
 	const externalFields = {
@@ -226,7 +223,6 @@ async function migrateFields({
 	}
 }
 
-// Returns each group item under the name of the field it was migrated from.
 // oxlint-disable-next-line no-explicit-any
 function nameItems(fields: Record<string, unknown>, items: any[]): Record<string, any> {
 	return Object.fromEntries(Object.keys(fields).map((name, i) => [name, items[i]]))

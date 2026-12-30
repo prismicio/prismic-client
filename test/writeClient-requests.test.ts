@@ -9,9 +9,6 @@ import {
 } from "../src"
 import { it, mockMigrate } from "./it"
 
-// These tests check what a migration sends. The other `writeClient` tests check that Prismic accepts
-// it.
-
 const pending = { type: "page", lang: "en-us", uid: "foo", tags: ["foo"], data: {} }
 const existing = {
 	...pending,
@@ -42,7 +39,6 @@ const media = {
 } as const
 const link = { link_type: "Document", type: "page", tags: [], lang: "en-us" } as const
 
-/** Migrates document data from another repository and returns the data sent to Prismic. */
 async function migrateData(migration: Migration, data: Record<string, unknown>) {
 	migration.createDocumentFromPrismic({ ...existing, data }, "title")
 	const { requests } = await mockMigrate(migration)
@@ -196,7 +192,6 @@ it("migrates links to missing documents", async ({ expect, migration }) => {
 		broken: { ...link, id: "broken", isBroken: true, text: "text" },
 		missing: { ...link, id: "missing", text: "text" },
 	})
-	// The API needs an ID with 16 characters.
 	expect(data.broken).toMatchObject({ link_type: "Document", text: "text" })
 	expect(data.broken.id).toHaveLength(16)
 	expect(data.missing).toStrictEqual({ link_type: "Any", text: "text" })
@@ -255,7 +250,6 @@ it.for([
 		[500, PrismicError],
 		[503, PrismicError],
 	] as const) {
-		// The Asset API uses `error`. The Migration API uses `message`.
 		const response = { [name.includes("documents") ? "message" : "error"]: "foo" }
 		const res = await mockMigrate(migration, {
 			responses: { [name]: Response.json(response, { status }) },

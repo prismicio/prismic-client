@@ -69,7 +69,6 @@ it("supports multiple filters", async ({ expect, endpoint }) => {
 	expect(res).toHaveSearchParam("q", "[[has(my.document.subtitle)]]")
 })
 
-// TODO: Remove when predicates are no longer supported.
 it("supports predicates", async ({ expect, endpoint }) => {
 	const single = buildQueryURL(endpoint, { ref: "foo", predicates: "[foo]" })
 	expect(single).toHaveSearchParam("q", "[[foo]]")

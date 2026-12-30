@@ -177,8 +177,6 @@ export const it = test.extend<Fixtures>({
 	},
 })
 
-// Answers a client's requests by URL. Searches use the given responses in order, and the last one
-// repeats.
 export function mockResponses(
 	client: Client,
 	responses: { repository?: Response; search?: Response[] },
@@ -195,8 +193,6 @@ export function mockResponses(
 	})
 }
 
-// Reads the clock as soon as `fn` settles. Unrelated timers, such as keep-alive timers from earlier
-// requests, can run after it.
 export async function getWaitTime(fn: () => unknown): Promise<number> {
 	vi.useFakeTimers()
 	const start = performance.now()
@@ -206,7 +202,6 @@ export async function getWaitTime(fn: () => unknown): Promise<number> {
 }
 
 type MockMigrateRequest = {
-	/** The method and path, such as `POST /documents`. */
 	name: string
 	headers: Record<string, string>
 	// oxlint-disable-next-line no-explicit-any
@@ -214,9 +209,6 @@ type MockMigrateRequest = {
 	signal: unknown
 }
 
-// Runs a migration against a fake API and returns what the client reported and sent. Use it to check
-// the contents of a migration without waiting for real writes. Documents and assets get readable IDs,
-// such as `title-id` and `image.png-id`. To replace a response, give it with its request's name.
 export async function mockMigrate(
 	migration: Migration,
 	params: Parameters<WriteClient["migrate"]>[1] & { responses?: Record<string, Response> } = {},
