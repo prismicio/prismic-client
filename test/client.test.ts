@@ -318,12 +318,20 @@ it("supports the integration fields ref", async ({ expect, client }) => {
 })
 
 it("shares concurrent equivalent network requests", async ({ expect, client }) => {
-	const { signal } = new AbortController()
-	await Promise.all([client.get(), client.get(), client.get({ signal }), client.get({ signal })])
-	expect(client).toHaveFetchedRepoTimes(2)
-	expect(client).toHaveFetchedContentAPITimes(2)
-	await client.get()
+	const { signal: signal1 } = new AbortController()
+	const { signal: signal2 } = new AbortController()
+	await Promise.all([
+		client.get(),
+		client.get(),
+		client.get({ signal: signal1 }),
+		client.get({ signal: signal1 }),
+		client.get({ signal: signal2 }),
+		client.get({ signal: signal2 }),
+	])
+	expect(client).toHaveFetchedRepoTimes(3)
 	expect(client).toHaveFetchedContentAPITimes(3)
+	await client.get()
+	expect(client).toHaveFetchedContentAPITimes(4)
 })
 
 it("keeps string filters when a method adds its own", async ({ expect, client, docs }) => {

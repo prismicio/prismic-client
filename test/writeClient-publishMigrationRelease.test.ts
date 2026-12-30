@@ -101,29 +101,11 @@ it("throws a PrismicError on a 500 response", async ({ expect }) => {
 	await expect(() => client.publishMigrationRelease()).rejects.toThrow(PrismicError)
 })
 
-it("supports fetch options", async ({ expect, isolatedWriteClient, migration }) => {
-	migration.createDocument(
-		{
-			type: model.id,
-			lang: "en-us",
-			uid: crypto.randomUUID(),
-			data: {},
-		},
-		"title",
-	)
-	await isolatedWriteClient.migrate(migration)
-	await isolatedWriteClient.publishMigrationRelease({
-		fetchOptions: { cache: "no-cache", headers: { foo: "bar" } },
-	})
-	expect(isolatedWriteClient.fetchFn).toHaveBeenCalledWith(
-		expect.anything(),
-		expect.objectContaining({
-			cache: "no-cache",
-			headers: expect.objectContaining({
-				foo: "bar",
-			}),
-		}),
-	)
+it("supports fetch options", async ({ expect }) => {
+	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
+	const fetchOptions = { cache: "no-cache", headers: { foo: "bar" } } as const
+	await client.publishMigrationRelease({ fetchOptions })
+	expect(vi.mocked(client.fetchFn).mock.lastCall![1]).toMatchObject(fetchOptions)
 })
 
 it("supports the client's fetch options", async ({ expect }) => {

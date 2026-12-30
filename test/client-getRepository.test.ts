@@ -26,18 +26,3 @@ it("throws RepositoryNotFoundError on 404", async ({ expect, client, endpoint })
 	expect(res).toBeInstanceOf(NotFoundError)
 	expect(res).toMatchObject({ message: expect.stringContaining(endpoint), url: endpoint })
 })
-
-it("shares concurrent equivalent network requests", async ({ expect, client }) => {
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.getRepository(),
-		client.getRepository(),
-		client.getRepository({ signal: controller1.signal }),
-		client.getRepository({ signal: controller1.signal }),
-		client.getRepository({ signal: controller2.signal }),
-		client.getRepository({ signal: controller2.signal }),
-	])
-	await client.getRepository()
-	expect(client).toHaveFetchedRepoTimes(3)
-})

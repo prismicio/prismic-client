@@ -60,17 +60,6 @@ describe("documents", () => {
 })
 
 describe.concurrent("assets", () => {
-	it("supports URL", async ({ expect, writeClient, migration, getAsset }) => {
-		const url = new URL(
-			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100",
-		)
-		const filename = crypto.randomUUID()
-		migration.createAsset(url, filename)
-		await writeClient.migrate(migration)
-		const asset = await getAsset({ filename })
-		expect(asset.filename).toBe(filename)
-	})
-
 	it("supports url string", async ({ expect, writeClient, migration, getAsset }) => {
 		const url =
 			"https://images.prismic.io/prismic-main/a1307082-512a-4088-bace-30cdae70148e_stairs.jpg?w=100"

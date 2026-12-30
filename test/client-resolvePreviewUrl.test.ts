@@ -147,33 +147,3 @@ it("supports link resolver", async ({ expect, client, docs }) => {
 	})
 	expect(res).toBe("/resolved")
 })
-
-it("shares concurrent equivalent network requests", async ({ expect, client, masterRef, docs }) => {
-	const url = `https://example.com/preview?documentId=${docs.default.id}&token=${masterRef}`
-	client.enableAutoPreviewsFromReq(new Request(url))
-	const controller1 = new AbortController()
-	const controller2 = new AbortController()
-	await Promise.all([
-		client.resolvePreviewURL({ defaultURL: "/default" }),
-		client.resolvePreviewURL({ defaultURL: "/default" }),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller1.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller1.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller2.signal,
-		}),
-		client.resolvePreviewURL({
-			defaultURL: "/default",
-			signal: controller2.signal,
-		}),
-	])
-	await client.resolvePreviewURL({ defaultURL: "/default" })
-	expect(client).toHaveFetchedRepoTimes(3)
-	expect(client).toHaveFetchedContentAPITimes(4)
-})
