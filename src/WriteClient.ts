@@ -612,7 +612,19 @@ export class WriteClient<
 	 * @returns A file representing the fetched asset.
 	 */
 	private async fetchForeignAsset(url: string, params: FetchParams = {}): Promise<Blob> {
-		const res = await this.#request(new URL(url), params)
+		const res = await request(
+			new URL(url),
+			{
+				...this.fetchOptions,
+				...params.fetchOptions,
+				headers: {
+					...this.fetchOptions?.headers,
+					...params.fetchOptions?.headers,
+				},
+				signal: params.fetchOptions?.signal || params.signal || this.fetchOptions?.signal,
+			},
+			this.fetchFn,
+		)
 
 		if (!res.ok) {
 			throw new PrismicError("Could not fetch foreign asset", url, undefined)
