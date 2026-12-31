@@ -1,465 +1,349 @@
-import { getOptionalLinkProperties } from "./lib/getOptionalLinkProperties.js"
-import * as is from "./lib/isValue.js"
-import { validateAssetMetadata } from "./lib/validateAssetMetadata.js"
-import type { Asset } from "./types/api/asset/asset.js"
-import type {
-	MigrationAssetConfig,
-	MigrationImage,
-	MigrationLinkToMedia,
-	MigrationRTImageNode,
-} from "./types/migration/Asset.js"
-import { PrismicMigrationAsset } from "./types/migration/Asset.js"
-import type { MigrationContentRelationship } from "./types/migration/ContentRelationship.js"
-import { PrismicMigrationDocument } from "./types/migration/Document.js"
-import type { ExistingPrismicDocument, PendingPrismicDocument } from "./types/migration/Document.js"
-import type { PrismicDocument } from "./types/value/document.js"
-import type { FilledImageFieldImage } from "./types/value/image.js"
-import { type FilledLinkToWebField, LinkType } from "./types/value/link.js"
-import type { FilledLinkToMediaField } from "./types/value/linkToMedia.js"
-import { RichTextNodeType } from "./types/value/richText.js"
+import { PrismicError } from "./errors.js"
+import { hasAll, pickText } from "./internal.js"
+import type { FilledContentRelationshipField, FilledLinkToMediaField } from "./types.js"
+import type { AnyOEmbed, EmbedField, FilledImageFieldImage, LinkToMediaField } from "./types.js"
+import type { OEmbedExtra, PrismicDocument, PrismicDocumentWithUID } from "./types.js"
+import type { RTImageNode, SharedSlice } from "./types.js"
 
-/**
- * Extracts one or more Prismic document types that match a given Prismic document type. If no
- * matches are found, no extraction is performed and the union of all provided Prismic document
- * types are returned.
- *
- * @typeParam TDocuments - Prismic document types from which to extract.
- * @typeParam TDocumentType - Type(s) to match `TDocuments` against.
- */
-type ExtractDocumentType<
-	TDocuments extends { type: string },
-	TDocumentType extends TDocuments["type"],
-> =
-	Extract<TDocuments, { type: TDocumentType }> extends never
+type Of<TDocuments extends { type: string }, TType extends TDocuments["type"]> =
+	Extract<TDocuments, { type: TType }> extends never
 		? TDocuments
-		: Extract<TDocuments, { type: TDocumentType }>
+		: Extract<TDocuments, { type: TType }>
+type FileLike = string | URL | File | NonNullable<ConstructorParameters<typeof File>[0]>[0]
+type AssetTag = {
+	id: string
+	name: string
+	created_at: number
+	last_modified: number
+	uploader_id?: string
+	count?: number
+}
+type Asset = {
+	id: string
+	url: string
+	created_at: number
+	last_modified: number
+	filename: string
+	extension: string
+	size: number
+	kind: "audio" | "document" | "image" | "video"
+	width?: number
+	height?: number
+	notes?: string
+	credits?: string
+	alt?: string
+	tags?: AssetTag[]
+	origin_url?: string
+	uploader_id?: string
+	search_highlight?: {
+		filename?: string[]
+		notes?: string[]
+		credits?: string[]
+		alt?: string[]
+	}
+}
 
-/**
- * A helper that allows preparing your migration to Prismic.
- *
- * @typeParam TDocuments - Document types that are registered for the Prismic repository. Query
- *   methods will automatically be typed based on this type.
- */
+type AssetMetadata = { notes?: string; credits?: string; alt?: string; tags?: string[] }
+type AssetConfig = { id: FileLike; file: FileLike; filename: string } & AssetMetadata
+type AssetField = FilledImageFieldImage | FilledLinkToMediaField
+
+export class PrismicMigrationAsset {
+	asset?: Asset
+	constructor(
+		public config: AssetConfig,
+		public originalField?: AssetField | RTImageNode,
+	) {}
+}
+
+export type MigrationImage =
+	| PrismicMigrationAsset
+	| ({ id: PrismicMigrationAsset } & Record<string, PrismicMigrationAsset>)
+export type MigrationLinkToMedia = Pick<LinkToMediaField<"filled">, "link_type" | "text"> & {
+	id: PrismicMigrationAsset
+}
+export type MigrationRTImageNode = InjectMigrationSpecificTypes<
+	Pick<RTImageNode, "type" | "linkTo">
+> & { id: PrismicMigrationAsset }
+type Target<TDocuments extends PrismicDocument> =
+	| TDocuments
+	| PrismicMigrationDocument<TDocuments>
+	| undefined
+type TargetOrThunk<TDocuments extends PrismicDocument> =
+	| Target<TDocuments>
+	| (() => Promise<Target<TDocuments>> | Target<TDocuments>)
+export type MigrationContentRelationship<TDocuments extends PrismicDocument = PrismicDocument> =
+	| TargetOrThunk<TDocuments>
+	| { link_type: "Any" | "Document"; id: TargetOrThunk<TDocuments> }
+
+export type InjectMigrationSpecificTypes<T> = T extends RTImageNode
+	? | T
+		| (Omit<T, "linkTo"> & InjectMigrationSpecificTypes<Pick<T, "linkTo">>)
+		| MigrationRTImageNode
+		| undefined
+	: T extends FilledImageFieldImage
+		? T | MigrationImage | undefined
+		: T extends FilledLinkToMediaField
+			? T | MigrationLinkToMedia | undefined
+			: T extends FilledContentRelationshipField
+				? T | MigrationContentRelationship
+				: T extends EmbedField<AnyOEmbed & OEmbedExtra, "filled">
+					? T | Pick<T, "embed_url">
+					: T extends SharedSlice
+						? T | InjectMigrationSpecificTypes<Omit<T, "id" | "slice_label" | "version">>
+						: // oxlint-disable-next-line no-explicit-any
+							T extends Record<any, any>
+							? { [P in keyof T]: InjectMigrationSpecificTypes<T[P]> }
+							: T extends Array<infer U>
+								? Array<InjectMigrationSpecificTypes<U>>
+								: T
+type TypeAndData<TDocument extends PrismicDocument> =
+	TDocument extends PrismicDocument<infer TData, infer TType>
+		? {
+				type: TType
+				data: InjectMigrationSpecificTypes<TData>
+			} & (TDocument extends PrismicDocumentWithUID
+				? Pick<TDocument, "uid">
+				: Partial<Pick<TDocument, "uid">>)
+		: never
+export type PendingPrismicDocument<TDocument extends PrismicDocument = PrismicDocument> = Pick<
+	TDocument,
+	"lang"
+> &
+	Partial<Pick<TDocument, "tags">> &
+	TypeAndData<TDocument>
+export type ExistingPrismicDocument<TDocument extends PrismicDocument = PrismicDocument> = Omit<
+	TDocument,
+	"uid" | "type" | "data"
+> &
+	TypeAndData<TDocument>
+type AnyDocument<TDocument extends PrismicDocument> =
+	| PendingPrismicDocument<TDocument>
+	| ExistingPrismicDocument<TDocument>
+
+export class PrismicMigrationDocument<TDocument extends PrismicDocument = PrismicDocument> {
+	document: AnyDocument<TDocument> & Partial<Pick<TDocument, "id">>
+	title?: string
+	masterLanguageDocument?: MigrationContentRelationship
+	originalPrismicDocument?: ExistingPrismicDocument<PrismicDocument>
+
+	constructor(
+		document: AnyDocument<TDocument>,
+		title?: string,
+		params?: {
+			masterLanguageDocument?: MigrationContentRelationship
+			originalPrismicDocument?: ExistingPrismicDocument<PrismicDocument>
+		},
+	) {
+		this.document = document
+		this.title = title
+		this.masterLanguageDocument = params?.masterLanguageDocument
+		this.originalPrismicDocument = params?.originalPrismicDocument
+	}
+}
+// oxlint-disable-next-line no-explicit-any
+type Value = any
+const isRelationship = (value: Value) =>
+	value.link_type === "Document" && !("version" in value) && hasAll(value, "id type tags lang")
+const isMedia = (value: Value) =>
+	value.link_type === "Media" && !("version" in value) && hasAll(value, "id name kind url size")
+const isImage = (value: Value) =>
+	typeof value?.url === "string" &&
+	(!("version" in value) || typeof value.version === "object") &&
+	hasAll(value, "id dimensions edit alt copyright")
+
 export class Migration<TDocuments extends PrismicDocument = PrismicDocument> {
-	/**
-	 * Assets registered in the migration.
-	 *
-	 * @internal
-	 */
-	_assets: Map<MigrationAssetConfig["file"], PrismicMigrationAsset> = new Map()
-
-	/**
-	 * Documents registered in the migration.
-	 *
-	 * @internal
-	 */
+	_assets: Map<FileLike, PrismicMigrationAsset> = new Map()
 	_documents: PrismicMigrationDocument<TDocuments>[] = []
 
 	/**
-	 * Registers an asset to be created in the migration from an asset object.
+	 * Adds a media file to import.
 	 *
-	 * @remarks
-	 *   This method does not create the asset in Prismic media library right away. Instead, it
-	 *   registers it in your migration. The asset will be created when the migration is executed
-	 *   through the `writeClient.migrate()` method.
-	 * @param asset - An asset object from Prismic Asset API.
-	 * @returns A migration asset field instance.
-	 * @internal
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createasset}
 	 */
 	createAsset(asset: Asset): PrismicMigrationAsset
-
 	/**
-	 * Registers an asset to be created in the migration from an image or link to media field.
+	 * Adds a media file to import.
 	 *
-	 * @remarks
-	 *   This method does not create the asset in Prismic media library right away. Instead, it
-	 *   registers it in your migration. The asset will be created when the migration is executed
-	 *   through the `writeClient.migrate()` method.
-	 * @param imageOrLinkToMediaField - An image or link to media field from Prismic Document API.
-	 * @returns A migration asset field instance.
-	 * @internal
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createasset}
 	 */
-	createAsset(
-		imageOrLinkToMediaField: FilledImageFieldImage | FilledLinkToMediaField,
-	): PrismicMigrationAsset
-
+	createAsset(imageOrLinkToMediaField: AssetField): PrismicMigrationAsset
 	/**
-	 * Registers an asset to be created in the migration from a file.
+	 * Adds a media file to import.
 	 *
-	 * @remarks
-	 *   This method does not create the asset in Prismic media library right away. Instead, it
-	 *   registers it in your migration. The asset will be created when the migration is executed
-	 *   through the `writeClient.migrate()` method.
-	 * @param file - The URL or content of the file to be created.
-	 * @param filename - The filename of the asset.
-	 * @param params - Additional asset data.
-	 * @returns A migration asset field instance.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createasset}
 	 */
+	createAsset(file: FileLike, filename: string, params?: AssetMetadata): PrismicMigrationAsset
 	createAsset(
-		file: MigrationAssetConfig["file"],
-		filename: MigrationAssetConfig["filename"],
-		params?: {
-			notes?: string
-			credits?: string
-			alt?: string
-			tags?: string[]
-		},
-	): PrismicMigrationAsset
-
-	/**
-	 * Registers an asset to be created in the migration from a file, an asset object, or an image or
-	 * link to media field.
-	 *
-	 * @remarks
-	 *   This method does not create the asset in Prismic media library right away. Instead, it
-	 *   registers it in your migration. The asset will be created when the migration is executed
-	 *   through the `writeClient.migrate()` method.
-	 * @returns A migration asset field instance.
-	 */
-	createAsset(
-		fileOrAssetOrField:
-			| MigrationAssetConfig["file"]
-			| Asset
-			| FilledImageFieldImage
-			| FilledLinkToMediaField,
-		filename?: MigrationAssetConfig["filename"],
-		{
-			notes,
-			credits,
-			alt,
-			tags,
-		}: {
-			notes?: string
-			credits?: string
-			alt?: string
-			tags?: string[]
-		} = {},
+		source: FileLike | Asset | AssetField,
+		filename?: string,
+		metadata: AssetMetadata = {},
 	): PrismicMigrationAsset {
-		let config: MigrationAssetConfig
-		let maybeInitialField: FilledImageFieldImage | undefined
-		if (typeof fileOrAssetOrField === "object" && "url" in fileOrAssetOrField) {
-			if ("dimensions" in fileOrAssetOrField || "link_type" in fileOrAssetOrField) {
-				const url = fileOrAssetOrField.url.split("?")[0]
-				const filename =
-					"name" in fileOrAssetOrField
-						? fileOrAssetOrField.name
-						: url.split("/").pop()!.split("_").pop()!
-				const credits =
-					"copyright" in fileOrAssetOrField && fileOrAssetOrField.copyright
-						? fileOrAssetOrField.copyright
-						: undefined
-				const alt =
-					"alt" in fileOrAssetOrField && fileOrAssetOrField.alt ? fileOrAssetOrField.alt : undefined
-
-				if ("dimensions" in fileOrAssetOrField) {
-					maybeInitialField = fileOrAssetOrField
-				}
-
-				config = {
-					id: fileOrAssetOrField.id,
-					file: url,
-					filename,
-					notes: undefined,
-					credits,
-					alt,
-					tags: undefined,
-				}
-			} else {
-				config = {
-					id: fileOrAssetOrField.id,
-					file: fileOrAssetOrField.url,
-					filename: fileOrAssetOrField.filename,
-					notes: fileOrAssetOrField.notes,
-					credits: fileOrAssetOrField.credits,
-					alt: fileOrAssetOrField.alt,
-					tags: fileOrAssetOrField.tags?.map(({ name }) => name),
-				}
-			}
+		const { config, field } = toConfig(source, filename, metadata)
+		validate(config)
+		const asset = new PrismicMigrationAsset(config, field)
+		const existing = this._assets.get(config.id)?.config
+		if (existing) {
+			existing.notes ||= config.notes
+			existing.credits ||= config.credits
+			existing.alt ||= config.alt
+			existing.tags = [...new Set([...(existing.tags ?? []), ...(config.tags ?? [])])]
 		} else {
-			config = {
-				id: fileOrAssetOrField,
-				file: fileOrAssetOrField,
-				filename: filename!,
-				notes,
-				credits,
-				alt,
-				tags,
-			}
+			this._assets.set(config.id, asset)
 		}
-
-		validateAssetMetadata(config)
-
-		// We create a detached instance of the asset each time to serialize it properly
-		const migrationAsset = new PrismicMigrationAsset(config, maybeInitialField)
-
-		const maybeAsset = this._assets.get(config.id)
-		if (maybeAsset) {
-			// Consolidate existing asset with new asset value if possible
-			maybeAsset.config.notes = maybeAsset.config.notes || config.notes
-			maybeAsset.config.credits = maybeAsset.config.credits || config.credits
-			maybeAsset.config.alt = maybeAsset.config.alt || config.alt
-			maybeAsset.config.tags = Array.from(
-				new Set([...(maybeAsset.config.tags || []), ...(config.tags || [])]),
-			)
-		} else {
-			this._assets.set(config.id, migrationAsset)
-		}
-
-		return migrationAsset
+		return asset
 	}
 
 	/**
-	 * Registers a document to be created in the migration.
+	 * Adds a new document to import.
 	 *
-	 * @remarks
-	 *   This method does not create the document in Prismic right away. Instead, it registers it in
-	 *   your migration. The document will be created when the migration is executed through the
-	 *   `writeClient.migrate()` method.
-	 * @typeParam TType - Type of the Prismic document to create.
-	 * @param document - The document to create.
-	 * @param title - The title of the document to create which will be displayed in the editor.
-	 * @param params - Document master language document ID.
-	 * @returns A migration document instance.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createdocument}
 	 */
 	createDocument<TType extends TDocuments["type"]>(
-		document: ExtractDocumentType<PendingPrismicDocument<TDocuments>, TType>,
+		document: Of<PendingPrismicDocument<TDocuments>, TType>,
 		title: string,
-		params?: {
-			masterLanguageDocument?: MigrationContentRelationship
-		},
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> {
-		const doc = new PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>>(
-			document,
-			title,
-			params,
-		)
-
-		this._documents.push(doc)
-
-		return doc
+		params?: { masterLanguageDocument?: MigrationContentRelationship },
+	): PrismicMigrationDocument<Of<TDocuments, TType>> {
+		return this.#add(new PrismicMigrationDocument(document as Value, title, params))
 	}
-
 	/**
-	 * Registers an existing document to be updated in the migration.
+	 * Adds changes to a document that already exists.
 	 *
-	 * @remarks
-	 *   This method does not update the document in Prismic right away. Instead, it registers it in
-	 *   your migration. The document will be updated when the migration is executed through the
-	 *   `writeClient.migrate()` method.
-	 * @typeParam TType - Type of Prismic documents to update.
-	 * @param document - The document to update.
-	 * @param title - The title of the document to update which will be displayed in the editor.
-	 * @returns A migration document instance.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#updatedocument}
 	 */
 	updateDocument<TType extends TDocuments["type"]>(
-		document: ExtractDocumentType<ExistingPrismicDocument<TDocuments>, TType>,
-		// Title is optional for existing documents as we might not want to update it.
+		document: Of<ExistingPrismicDocument<TDocuments>, TType>,
 		title?: string,
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> {
-		const doc = new PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>>(
-			document,
-			title,
-		)
-
-		this._documents.push(doc)
-
-		return doc
+	): PrismicMigrationDocument<Of<TDocuments, TType>> {
+		return this.#add(new PrismicMigrationDocument(document as Value, title))
 	}
-
 	/**
-	 * Registers a document from another Prismic repository to be created in the migration.
+	 * Adds a document copied from another Prismic repository.
 	 *
-	 * @remarks
-	 *   This method does not create the document in Prismic right away. Instead, it registers it in
-	 *   your migration. The document will be created when the migration is executed through the
-	 *   `writeClient.migrate()` method.
-	 * @param document - The document from Prismic to create.
-	 * @param title - The title of the document to create which will be displayed in the editor.
-	 * @returns A migration document instance.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createdocumentfromprismic}
 	 */
 	createDocumentFromPrismic<TType extends TDocuments["type"]>(
-		document: ExtractDocumentType<ExistingPrismicDocument<TDocuments>, TType>,
+		document: Of<ExistingPrismicDocument<TDocuments>, TType>,
 		title: string,
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> {
-		const doc = new PrismicMigrationDocument(
-			this.#migratePrismicDocumentData({
-				type: document.type,
-				lang: document.lang,
-				uid: document.uid,
-				tags: document.tags,
-				data: document.data,
-			}) as PendingPrismicDocument<ExtractDocumentType<TDocuments, TType>>,
-			title,
-			{ originalPrismicDocument: document },
+	): PrismicMigrationDocument<Of<TDocuments, TType>> {
+		const { type, lang, uid, tags, data } = document
+		const pending = { type, lang, uid, tags, data: this.#extract(data) } as Value
+		return this.#add(
+			new PrismicMigrationDocument(pending, title, { originalPrismicDocument: document }),
 		)
-
-		this._documents.push(doc)
-
-		return doc
 	}
-
 	/**
-	 * Queries a document from the migration instance with a specific UID and custom type.
+	 * Finds a document you added, such as to link to it.
 	 *
-	 * @example
-	 * 	const contentRelationship = migration.createContentRelationship(() =>
-	 * 		migration.getByUID("blog_post", "my-first-post"),
-	 * 	)
-	 *
-	 * @typeParam TType - Type of the Prismic document returned.
-	 * @param type - The API ID of the document's custom type.
-	 * @param uid - The UID of the document.
-	 * @returns The migration document instance with a UID matching the `uid` parameter, if a matching
-	 *   document is found.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#getbyuid-1}
 	 */
 	getByUID<TType extends TDocuments["type"]>(
 		type: TType,
 		uid: string,
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> | undefined {
-		return this._documents.find(
-			(doc): doc is PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> =>
-				doc.document.type === type && doc.document.uid === uid,
-		)
+	): PrismicMigrationDocument<Of<TDocuments, TType>> | undefined {
+		return this.#find(({ document }) => document.type === type && document.uid === uid)
 	}
-
 	/**
-	 * Queries a singleton document from the migration instance for a specific custom type.
+	 * Finds a one-of-a-kind document you added, such as to link to it.
 	 *
-	 * @example
-	 * 	const contentRelationship = migration.createContentRelationship(() =>
-	 * 		migration.getSingle("settings"),
-	 * 	)
-	 *
-	 * @typeParam TType - Type of the Prismic document returned.
-	 * @param type - The API ID of the singleton custom type.
-	 * @returns The migration document instance for the custom type, if a matching
-	 * document is found.
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#getsingle-1}
 	 */
 	getSingle<TType extends TDocuments["type"]>(
 		type: TType,
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> | undefined {
-		return this._documents.find(
-			(doc): doc is PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> =>
-				doc.document.type === type,
-		)
+	): PrismicMigrationDocument<Of<TDocuments, TType>> | undefined {
+		return this.#find(({ document }) => document.type === type)
+	}
+	_getByOriginalID(id: string): PrismicMigrationDocument | undefined {
+		return this.#find((doc) => doc.originalPrismicDocument?.id === id)
 	}
 
-	/**
-	 * Migrates a Prismic document data from another repository so that it can be created through the
-	 * current repository's Migration API.
-	 *
-	 * @param input - The Prismic document data to migrate.
-	 * @returns The migrated Prismic document data.
-	 */
-	#migratePrismicDocumentData(input: unknown): unknown {
-		if (is.filledContentRelationship(input)) {
-			const optionalLinkProperties = getOptionalLinkProperties(input)
-
-			if (input.isBroken) {
-				return {
-					...optionalLinkProperties,
-					link_type: LinkType.Document,
-					// ID needs to be 16 characters long to be considered valid by the API
-					id: "_____broken_____",
-					isBroken: true,
-				}
-			}
-
-			return {
-				...optionalLinkProperties,
-				link_type: LinkType.Document,
-				id: () => this._getByOriginalID(input.id),
-			}
-		}
-
-		if (is.filledLinkToMedia(input)) {
-			const optionalLinkProperties = getOptionalLinkProperties(input)
-
-			return {
-				...optionalLinkProperties,
-				link_type: LinkType.Media,
-				id: this.createAsset(input),
-			}
-		}
-
-		if (is.rtImageNode(input)) {
-			// Rich text image nodes
-			const rtImageNode: MigrationRTImageNode = {
-				type: RichTextNodeType.image,
-				id: this.createAsset(input),
-			}
-
-			if (input.linkTo) {
-				rtImageNode.linkTo = this.#migratePrismicDocumentData(input.linkTo) as
-					| MigrationContentRelationship
-					| MigrationLinkToMedia
-					| FilledLinkToWebField
-			}
-
-			return rtImageNode
-		}
-
-		if (is.filledImage(input)) {
-			const image: MigrationImage = {
-				id: this.createAsset(input),
-			}
-
-			const {
-				id: _id,
-				url: _url,
-				dimensions: _dimensions,
-				edit: _edit,
-				alt: _alt,
-				copyright: _copyright,
-				...thumbnails
-			} = input
-
-			for (const name in thumbnails) {
-				if (is.filledImage(thumbnails[name])) {
-					image[name] = this.createAsset(thumbnails[name])
-				}
-			}
-
-			return image
-		}
-
-		if (Array.isArray(input)) {
-			return input.map((element) => this.#migratePrismicDocumentData(element))
-		}
-
-		if (input && typeof input === "object") {
-			const res: Record<PropertyKey, unknown> = {}
-
-			for (const key in input) {
-				res[key] = this.#migratePrismicDocumentData(input[key as keyof typeof input])
-			}
-
-			return res
-		}
-
-		return input
+	#add(doc: PrismicMigrationDocument<Value>) {
+		this._documents.push(doc)
+		return doc
 	}
-
-	/**
-	 * Queries a document from the migration instance for a specific original ID.
-	 *
-	 * @example
-	 * 	const contentRelationship = migration.createContentRelationship(() =>
-	 * 		migration._getByOriginalID("YhdrDxIAACgAcp_b"),
-	 * 	)
-	 *
-	 * @typeParam TType - Type of the Prismic document returned.
-	 * @param id - The original ID of the Prismic document.
-	 * @returns The migration document instance for the original ID, if a matching
-	 * document is found.
-	 * @internal
-	 */
-	_getByOriginalID<TType extends TDocuments["type"]>(
-		id: string,
-	): PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> | undefined {
-		return this._documents.find(
-			(doc): doc is PrismicMigrationDocument<ExtractDocumentType<TDocuments, TType>> =>
-				doc.originalPrismicDocument?.id === id,
+	#find(predicate: (doc: PrismicMigrationDocument<TDocuments>) => boolean): Value {
+		return this._documents.find(predicate)
+	}
+	#extract(value: Value): Value {
+		if (Array.isArray(value)) return value.map((item) => this.#extract(item))
+		if (!value || typeof value !== "object") return value
+		if (isRelationship(value)) {
+			const id = value.isBroken ? "_____broken_____" : () => this._getByOriginalID(value.id)
+			return {
+				...pickText(value),
+				link_type: "Document",
+				id,
+				...(value.isBroken && { isBroken: true }),
+			}
+		}
+		if (isMedia(value)) {
+			return { ...pickText(value), link_type: "Media", id: this.createAsset(value) }
+		}
+		if (isImage(value)) {
+			const id = this.createAsset(value)
+			if (value.type === "image") {
+				return { type: "image", id, ...(value.linkTo && { linkTo: this.#extract(value.linkTo) }) }
+			}
+			const thumbnails = Object.entries<Value>(value)
+				.filter(([, thumbnail]) => isImage(thumbnail))
+				.map(([name, thumbnail]) => [name, this.createAsset(thumbnail)])
+			return { id, ...Object.fromEntries(thumbnails) }
+		}
+		return Object.fromEntries(
+			Object.entries(value).map(([key, item]) => [key, this.#extract(item)]),
 		)
 	}
 }
+
+function toConfig(source: Value, filename = "", metadata: AssetMetadata) {
+	if (typeof source !== "object" || !("url" in source)) {
+		const { notes, credits, alt, tags } = metadata
+		return { config: { id: source, file: source, filename, notes, credits, alt, tags } }
+	}
+	const { id, notes, alt } = source
+	if ("dimensions" in source || "link_type" in source) {
+		const file: string = source.url.split("?")[0]
+		const config = {
+			id,
+			file,
+			filename: source.name ?? file.split("/").pop()!.split("_").pop()!,
+			notes: undefined,
+			credits: source.copyright || undefined,
+			alt: alt || undefined,
+			tags: undefined,
+		}
+		return { config, field: "dimensions" in source ? source : undefined }
+	}
+	const tags = source.tags?.map((tag: { name: string }) => tag.name)
+	const { url: file, credits } = source
+	return { config: { id, file, filename: source.filename, notes, credits, alt, tags } }
+}
+
+function validate({ notes, credits, alt, tags }: AssetMetadata) {
+	const errors = Object.entries({ notes, credits, alt })
+		.filter(([, value]) => value && value.length > 500)
+		.map(([name]) => `\`${name}\` must be at most 500 characters`)
+	if (tags?.some((tag) => tag.length < 3 || tag.length > 20)) {
+		errors.push("tags must be at least 3 characters long and 20 characters at most")
+	}
+	if (errors.length) {
+		const response = { notes, credits, alt, tags }
+		throw new PrismicError(
+			`Errors validating asset metadata: ${errors.join(", ")}`,
+			undefined,
+			response,
+		)
+	}
+}
+
+export interface CreateMigration {
+	/**
+	 * Creates a list of content to import with `migrate`.
+	 *
+	 * @see {@link https://prismic.io/docs/technical-reference/prismicio-client/v7#createmigration}
+	 */
+	<TDocuments extends PrismicDocument>(
+		...args: ConstructorParameters<typeof Migration>
+	): Migration<TDocuments>
+}
+export const createMigration: CreateMigration = <TDocuments extends PrismicDocument>() =>
+	new Migration<TDocuments>()

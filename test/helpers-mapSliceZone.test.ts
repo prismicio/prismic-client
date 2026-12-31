@@ -187,3 +187,8 @@ test("supports GraphQL slice zones", async () => {
 		{ __mapped: true, type: "bar", def: "def" },
 	])
 })
+
+test("throws when a lazy-loaded module does not contain a mapping function", async () => {
+	const type1 = async () => ({ default: { default: () => ({ foo: "bar" }) } })
+	await assert.rejects(mapSliceZone([slice1], { type1: type1 as never }), TypeError)
+})

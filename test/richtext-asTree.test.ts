@@ -109,3 +109,23 @@ test("does not mutate the provided rich text field", async () => {
 	asTree(field)
 	assert.deepEqual(field, untouchedField)
 })
+
+test("does not mutate the provided rich text field when spans need sorting and splitting", () => {
+	const field: RichTextField = [
+		{
+			type: "paragraph",
+			text: "abcdef",
+			spans: [
+				{ start: 3, end: 6, type: "em" },
+				{ start: 0, end: 4, type: "strong" },
+			],
+		},
+	]
+	const untouchedField = structuredClone(field)
+	asTree(field)
+	assert.deepEqual(field, untouchedField)
+})
+
+test("returns the same keys each time a rich text field value is converted", () => {
+	assert.deepEqual(asTree(field), asTree(field))
+})

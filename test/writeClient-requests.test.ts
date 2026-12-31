@@ -292,3 +292,8 @@ for (const name of [
 		}
 	})
 }
+
+test("migrates values that look like documents unchanged", async () => {
+	const data = { group: [{ href: "https://example.com", tags: ["foo"], text: "foo" }] }
+	assert.deepEqual(await migrateData(createMigration(), data), data)
+})

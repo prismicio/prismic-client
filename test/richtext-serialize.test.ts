@@ -154,3 +154,84 @@ test("omits nullish serialized values from the result", () => {
 	const res = serialize(field, serializer)
 	assert.deepEqual(res, ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
 })
+
+test("supports spans in any order", () => {
+	const res = serialize(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefgh",
+				spans: [
+					{ start: 6, end: 8, type: "strong" },
+					{ start: 1, end: 2, type: "em" },
+					{ start: 0, end: 4, type: "strong" },
+				],
+			},
+			{
+				type: "paragraph",
+				text: "abcdefgh",
+				spans: [
+					{ start: 6, end: 7, type: "em" },
+					{ start: 2, end: 3, type: "em" },
+					{ start: 0, end: 8, type: "strong" },
+				],
+			},
+		],
+		serializer,
+	)
+	assert.deepEqual(res, [
+		"<p data-foo><strong data-bar>a<em data-baz>b</em>cd</strong>ef<strong data-bar>gh</strong></p>",
+		"<p data-foo><strong data-bar>ab<em data-baz>c</em>def<em data-baz>g</em>h</strong></p>",
+	])
+})
+
+test("omits nullish serialized values from children and blocks", () => {
+	const children: string[][] = []
+	const res = serialize<string>(field, (type, node, text, nodeChildren) => {
+		if (type === "strong") return null
+		if (type === "span") return text
+		children.push(nodeChildren)
+		return "text" in node && node.text === "baz" ? undefined : type
+	})
+	assert.deepEqual(children, [["foo "], ["baz"]])
+	assert.deepEqual(res, ["paragraph"])
+})
+
+test("keeps empty string serialized values", () => {
+	assert.deepEqual(
+		serialize(field, () => ""),
+		["", ""],
+	)
+})
+
+test("splits styling that overlaps more than one other style", () => {
+	const res = serialize<string>(
+		[
+			{
+				type: "paragraph",
+				text: "abcdefghij",
+				spans: [
+					{ start: 0, end: 4, type: "strong" },
+					{ start: 1, end: 8, type: "label", data: { label: "foo" } },
+					{ start: 2, end: 5, type: "strong" },
+					{ start: 3, end: 7, type: "em" },
+				],
+			},
+		],
+		(type, node, text, children, key) =>
+			type === "label"
+				? `<label>${children.join("")}</label>`
+				: serializer(type, node, text, children, key),
+	)
+	assert.deepEqual(res, [
+		"<p data-foo><strong data-bar>a<label>b<strong data-bar>c<em data-baz>d</em></strong></label></strong><label><em data-baz><strong data-bar>e</strong>fg</em>h</label>ij</p>",
+	])
+})
+
+test("supports text with thousands of spans", () => {
+	const spans = Array.from({ length: 10_000 }, (_, i) => {
+		return { start: i * 2, end: i * 2 + 1, type: "strong" } as const
+	})
+	const res = serialize([{ type: "paragraph", text: "ab".repeat(10_000), spans }], serializer)
+	assert.equal(res[0], `<p data-foo>${"<strong data-bar>a</strong>b".repeat(10_000)}</p>`)
+})

@@ -352,3 +352,66 @@ test("returns null for null and undefined input", () => {
 	assert.equal(asHTML(null), null)
 	assert.equal(asHTML(undefined), null)
 })
+
+test("groups list items at the start of a field", () => {
+	const res = asHTML([
+		{ type: "list-item", ...text },
+		{ type: "list-item", ...text },
+		{ type: "o-list-item", ...text },
+		{ type: "paragraph", ...text },
+		{ type: "o-list-item", ...text },
+	])
+	assert.equal(
+		res,
+		"<ul><li>foo</li><li>foo</li></ul><ol><li>foo</li></ol><p>foo</p><ol><li>foo</li></ol>",
+	)
+})
+
+test("uses the link resolver when a serializer returns nothing", () => {
+	const field: RichTextField = [
+		{
+			type: "paragraph",
+			text: "foo",
+			spans: [
+				{
+					type: "hyperlink",
+					start: 0,
+					end: 3,
+					data: { link_type: "Document", id: "id", type: "page", tags: [], lang: "en-us" },
+				},
+			],
+		},
+	]
+	const linkResolver = () => "/foo"
+	const html = '<p><a href="/foo">foo</a></p>'
+	assert.equal(asHTML(field, { linkResolver, serializer: () => null }), html)
+	assert.equal(asHTML(field, { linkResolver, serializer: { hyperlink: () => null } }), html)
+})
+
+test("does not add image attributes to the image link", () => {
+	const res = asHTML([{ ...image, linkTo: link }], { serializer: { image: { class: "bar" } } })
+	assert.equal(res.match(/class="bar"/g)?.length, 1)
+	assert.match(res, /<img [^>]*class="bar"/)
+})
+
+test("leaves embeds without HTML empty", () => {
+	const oembed = { type: "link", embed_url: "https://example.org", html: null } as const
+	const res = asHTML([
+		{ type: "embed", oembed: { ...oembed, version: "1.0", provider_name: "Example" } },
+	])
+	assert.equal(
+		res,
+		'<div data-oembed="https://example.org" data-oembed-type="link" data-oembed-provider="Example"></div>',
+	)
+})
+
+test("ignores empty serializer entries", () => {
+	for (const paragraph of [null, false, undefined]) {
+		const serializer = { paragraph: paragraph as never }
+		assert.equal(asHTML(field, { serializer }), "<p>foo <strong>bar</strong> baz</p>")
+	}
+})
+
+test("leaves blocks without text empty", () => {
+	assert.equal(asHTML([{ type: "paragraph", text: null as never, spans: [] }]), "<p></p>")
+})

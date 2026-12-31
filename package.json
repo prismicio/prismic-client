@@ -34,7 +34,7 @@
 				"dist/index.d.ts"
 			],
 			"richtext": [
-				"dist/richtext/index.d.ts"
+				"dist/richtext.d.ts"
 			]
 		}
 	},
@@ -45,8 +45,8 @@
 			"require": "./dist/cjs/index.js"
 		},
 		"./richtext": {
-			"import": "./dist/richtext/index.js",
-			"require": "./dist/cjs/richtext/index.js"
+			"import": "./dist/richtext.js",
+			"require": "./dist/cjs/richtext.js"
 		},
 		"./package.json": "./package.json"
 	},

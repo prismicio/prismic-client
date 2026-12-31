@@ -310,3 +310,12 @@ test("supports numberLessThan", () => {
 test("supports similar", () => {
 	assert.equal(filter.similar("VkRmhykAAFA6PoBj", 10), '[similar("VkRmhykAAFA6PoBj", 10)]')
 })
+
+test("supports has and missing as mapping functions", () => {
+	const paths = ["my.product.price", "my.product.name"]
+	assert.deepEqual(paths.map(filter.has), ["[has(my.product.price)]", "[has(my.product.name)]"])
+	assert.deepEqual(paths.map(filter.missing), [
+		"[missing(my.product.price)]",
+		"[missing(my.product.name)]",
+	])
+})

@@ -8,77 +8,27 @@ export class PrismicError<Response> extends Error {
 		response: Response,
 	) {
 		super(message)
-
 		this.url = url
 		this.response = response
 	}
 }
 
-type ForbiddenErrorRepositoryAPIResponse = {
-	type: string
-	message: string
-}
+type Body<Type extends string = string> = { type: Type; message: string }
+type Position = { line: number; column: number; id: number; location: string }
 
-type ForbiddenErrorQueryAPIResponse = {
-	error: string
-}
-
-export class ForbiddenError<
-	TResponse = ForbiddenErrorRepositoryAPIResponse | ForbiddenErrorQueryAPIResponse,
-> extends PrismicError<TResponse> {}
-
+export class ForbiddenError<TResponse = Body | { error: string }> extends PrismicError<TResponse> {}
 export class NotFoundError<TResponse = undefined> extends PrismicError<TResponse> {}
-
 export class RepositoryNotFoundError<TResponse = undefined> extends NotFoundError<TResponse> {}
-
-type ParsingErrorAPIResponse = {
-	type: "parsing-error"
-	message: string
-	pos: {
-		line: number
-		column: number
-		id: number
-		location: string
-	}
-}
-
-export class ParsingError<TResponse = ParsingErrorAPIResponse> extends PrismicError<TResponse> {}
-
 export class InvalidDataError<TResponse = undefined> extends PrismicError<TResponse> {}
-
-type RefExpiredErrorAPIResponse = {
-	type: "api_validation_error"
-	message: string
-}
-
-// This error extends `ForbiddenError` for backwards compatibility. Before the
-// API started returning 410 for expired refs, it returned 403, which threw a
-// `ForbiddenError`.
-// TODO: Extend this error from `PrismicError` in v8.
+export class ParsingError<
+	TResponse = Body<"parsing-error"> & { pos: Position },
+> extends PrismicError<TResponse> {}
 export class RefExpiredError<
-	TResponse = RefExpiredErrorAPIResponse,
+	TResponse = Body<"api_validation_error">,
 > extends ForbiddenError<TResponse> {}
-
-type RefNotFoundErrorAPIResponse = {
-	type: "api_notfound_error"
-	message: string
-}
-
-// This error extends `ForbiddenError` for backwards compatibility. Before the
-// API started returning 404 for not found refs, it returned 403, which threw a
-// `ForbiddenError`.
-// TODO: Extend this error from `PrismicError` in v8.
 export class RefNotFoundError<
-	TResponse = RefNotFoundErrorAPIResponse,
+	TResponse = Body<"api_notfound_error">,
 > extends ForbiddenError<TResponse> {}
-
-type PreviewTokenExpiredErrorAPIResponse = {
-	type: "api_security_error"
-	message: string
-}
-
-// This error extends `ForbiddenError` for backwards compatibility.
-// TODO: Extend this error from `PrismicError` in v8.
 export class PreviewTokenExpiredError<
-	TResponse = PreviewTokenExpiredErrorAPIResponse,
+	TResponse = Body<"api_security_error">,
 > extends ForbiddenError<TResponse> {}
