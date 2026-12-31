@@ -27,6 +27,15 @@ test("works with default imports from compiled CommonJS", () => {
 	assert.equal(require("@prismicio/client/richtext").__esModule, undefined)
 })
 
+test("allows functions to be replaced", (t) => {
+	const client: typeof esm = require("@prismicio/client")
+	t.mock.method(client, "asText", () => "mocked")
+	assert.equal(client.asText(null), "mocked")
+	const richtext: typeof esmRichtext = require("@prismicio/client/richtext")
+	t.mock.method(richtext, "asText", () => "mocked")
+	assert.equal(richtext.asText([]), "mocked")
+})
+
 test("fetches documents", async () => {
 	const { createClient }: typeof esm = require("@prismicio/client")
 	const res = await createClient(endpoint).getByID(docs.default.id)
