@@ -443,7 +443,7 @@ function render(
 	}
 	switch (node.type) {
 		case "span":
-			return escapeHTML(node.text).replace(/\n/g, "<br />")
+			return escapeHTML(node.text || "").replace(/\n/g, "<br />")
 		case "preformatted":
 			return element("pre", node, extra, escapeHTML(node.text))
 		case "hyperlink":

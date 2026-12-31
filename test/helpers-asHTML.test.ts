@@ -411,3 +411,7 @@ test("ignores empty serializer entries", () => {
 		assert.equal(asHTML(field, { serializer }), "<p>foo <strong>bar</strong> baz</p>")
 	}
 })
+
+test("leaves blocks without text empty", () => {
+	assert.equal(asHTML([{ type: "paragraph", text: null as never, spans: [] }]), "<p></p>")
+})
