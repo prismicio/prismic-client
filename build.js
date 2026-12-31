@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process"
-import { readFileSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 
 const { version } = JSON.parse(readFileSync("package.json", "utf8"))
 writeFileSync("src/version.ts", `export const version = "${version}"\n`)
@@ -11,3 +11,6 @@ execSync(`${tsc} --module commonjs --moduleResolution bundler --outDir dist/cjs`
 	stdio: "inherit",
 })
 writeFileSync("dist/cjs/package.json", `{ "type": "commonjs" }\n`)
+for (const entry of ["dist/cjs/index.js", "dist/cjs/richtext.js"]) {
+	appendFileSync(entry, "\nmodule.exports = { ...exports }\n")
+}
