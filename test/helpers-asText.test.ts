@@ -1,6 +1,8 @@
-import type { RichTextField } from "../src"
-import { asText } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { RichTextField } from "@prismicio/client"
+import { asText } from "@prismicio/client"
 
 const field: RichTextField = [
 	{
@@ -15,21 +17,21 @@ const field: RichTextField = [
 	},
 ]
 
-it("converts rich text to text", async ({ expect }) => {
+test("converts rich text to text", () => {
 	const res = asText(field)
-	expect(res).toBe("foo bar baz")
+	assert.equal(res, "foo bar baz")
 })
 
-it("supports separator configuration", async ({ expect }) => {
+test("supports separator configuration", () => {
 	const res = asText(field, { separator: "__separator__" })
-	expect(res).toBe("foo bar__separator__baz")
+	assert.equal(res, "foo bar__separator__baz")
 })
 
-it("returns null for null and undefined input", async ({ expect }) => {
-	expect(asText(null)).toBeNull()
-	expect(asText(undefined)).toBeNull()
+test("returns null for null and undefined input", () => {
+	assert.equal(asText(null), null)
+	assert.equal(asText(undefined), null)
 })
 
-it("supports a positional separator", async ({ expect }) => {
-	expect(asText(field, "__separator__")).toBe("foo bar__separator__baz")
+test("supports a positional separator", () => {
+	assert.equal(asText(field, "__separator__"), "foo bar__separator__baz")
 })

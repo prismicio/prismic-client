@@ -1,26 +1,33 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("supports string ref", async ({ expect, client }) => {
+import { createTestClient, getSearches, masterRef } from "./utils.ts"
+
+test("supports string ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef("ref")
 	await client.get()
-	expect(client).toHaveFetchedContentAPI({ ref: "ref" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "ref"))
 })
 
-it("supports thunk ref", async ({ expect, client }) => {
+test("supports thunk ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef(() => "ref")
 	await client.get()
-	expect(client).toHaveFetchedContentAPI({ ref: "ref" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "ref"))
 })
 
-it("supports async thunk ref", async ({ expect, client }) => {
+test("supports async thunk ref", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef(async () => "ref")
 	await client.get()
-	expect(client).toHaveFetchedContentAPI({ ref: "ref" })
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "ref"))
 })
 
-it("uses master ref if thunk returns non-string", async ({ expect, client, masterRef }) => {
+test("uses master ref if thunk returns non-string", async () => {
+	const client = createTestClient()
 	client.queryContentFromRef(async () => undefined)
 	await client.get()
-	expect(client).toHaveFetchedContentAPITimes(1)
-	expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
+	assert.equal(getSearches(client).length, 1)
+	assert.equal(getSearches(client).at(-1)?.get("ref"), masterRef)
 })

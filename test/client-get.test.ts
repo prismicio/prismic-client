@@ -1,14 +1,17 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { it } from "./it"
+import { createTestClient } from "./utils.ts"
 
-it("returns paginated response", async ({ expect, client }) => {
+test("returns paginated response", async () => {
+	const client = createTestClient()
 	const res = await client.get()
-	expect(res).toMatchObject({ results: expect.any(Array) })
+	assert.ok(Array.isArray(res.results))
 })
 
-it("does not include filters by default", async ({ expect, client }) => {
+test("does not include filters by default", async () => {
+	const client = createTestClient()
 	await client.get()
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).not.toHaveSearchParam("q")
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assert.equal(new URL(url).searchParams.has("q"), false)
 })

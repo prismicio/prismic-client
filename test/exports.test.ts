@@ -1,9 +1,11 @@
-import * as client from "../src"
-import * as richtext from "../src/richtext"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("exports every public value", ({ expect }) => {
-	expect(Object.keys(client).sort()).toStrictEqual([
+import * as client from "@prismicio/client"
+import * as richtext from "@prismicio/client/richtext"
+
+test("exports every public value", () => {
+	assert.deepEqual(Object.keys(client).sort(), [
 		"Client",
 		"CustomTypeModelFieldType",
 		"CustomTypeModelLinkSelectType",
@@ -55,8 +57,8 @@ it("exports every public value", ({ expect }) => {
 	])
 })
 
-it("exports every public value from richtext", ({ expect }) => {
-	expect(Object.keys(richtext).sort()).toStrictEqual([
+test("exports every public value from richtext", () => {
+	assert.deepEqual(Object.keys(richtext).sort(), [
 		"Element",
 		"asText",
 		"asTree",
@@ -66,22 +68,25 @@ it("exports every public value from richtext", ({ expect }) => {
 	])
 })
 
-it("exports constants with the values that Prismic uses", ({ expect }) => {
-	expect(client.cookie).toMatchObject({
-		preview: "io.prismic.preview",
-		previewSession: "io.prismic.previewSession",
-	})
-	expect(client.LinkType).toStrictEqual({
+test("exports constants with the values that Prismic uses", () => {
+	assert.partialDeepStrictEqual(
+		{ ...client.cookie },
+		{
+			preview: "io.prismic.preview",
+			previewSession: "io.prismic.previewSession",
+		},
+	)
+	assert.deepEqual(client.LinkType, {
 		Any: "Any",
 		Document: "Document",
 		Media: "Media",
 		Web: "Web",
 	})
-	expect(richtext.Element).toBe(client.Element)
+	assert.equal(richtext.Element, client.Element)
 })
 
-it("exports deprecated names", ({ expect }) => {
-	expect(client.predicate).toBe(client.filter)
-	expect(client.unstable_mapSliceZone).toBe(client.mapSliceZone)
-	expect(client.Element).toBe(client.RichTextNodeType)
+test("exports deprecated names", () => {
+	assert.equal(client.predicate, client.filter)
+	assert.equal(client.unstable_mapSliceZone, client.mapSliceZone)
+	assert.equal(client.Element, client.RichTextNodeType)
 })

@@ -1,7 +1,11 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns the matching document", async ({ expect, client, docs }) => {
+import { createTestClient, docs } from "./utils.ts"
+
+test("returns the matching document", async () => {
+	const client = createTestClient()
 	const { id, type } = docs.defaultSingle
 	const res = await client.getSingle(type)
-	expect(res.id).toBe(id)
+	assert.equal(res.id, id)
 })

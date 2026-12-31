@@ -1,149 +1,149 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { it } from "./it"
+import { createTestClient, docs, getSearches } from "./utils.ts"
 
-it("resolves a preview URL in the browser", async ({ expect, client, docs }) => {
-	vi.stubGlobal("location", {
-		search: `?documentId=${docs.default.id}&token=abc`,
+test("resolves a preview URL in the browser", async (t) => {
+	const client = createTestClient()
+	Object.assign(globalThis, {
+		location: {
+			search: `?documentId=${docs.default.id}&token=abc`,
+		},
 	})
+	t.after(() => Reflect.deleteProperty(globalThis, "location"))
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
-	expect(res).toBe(`/${docs.default.uid}`)
-	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
-	vi.unstubAllGlobals()
+	assert.equal(res, `/${docs.default.uid}`)
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
-it("resolves a preview URL using a server req", async ({ expect, client, docs }) => {
+test("resolves a preview URL using a server req", async () => {
+	const client = createTestClient()
 	client.enableAutoPreviewsFromReq({
 		query: { documentId: docs.default.id, token: "abc" },
 		url: `/preview?documentId=${docs.default.id}&token=abc`,
 	})
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
-	expect(res).toBe(`/${docs.default.uid}`)
-	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
+	assert.equal(res, `/${docs.default.uid}`)
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
-it("resolves a preview URL using a Request", async ({ expect, client, docs }) => {
+test("resolves a preview URL using a Request", async () => {
+	const client = createTestClient()
 	const url = `https://example.com/preview?documentId=${docs.default.id}&token=abc`
 	client.enableAutoPreviewsFromReq(new Request(url))
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
-	expect(res).toBe(`/${docs.default.uid}`)
-	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
+	assert.equal(res, `/${docs.default.uid}`)
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
-it("resolves a preview URL using a Request without a URL host", async ({
-	expect,
-	client,
-	docs,
-}) => {
+test("resolves a preview URL using a Request without a URL host", async () => {
+	const client = createTestClient()
 	// We need to estimate a Request since this is an invalid URL
 	client.enableAutoPreviewsFromReq({
 		url: `/preview?documentId=${docs.default.id}&token=abc`,
 		headers: new Headers(),
 	})
 	const res = await client.resolvePreviewURL({ defaultURL: "/failed" })
-	expect(res).toBe(`/${docs.default.uid}`)
-	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
+	assert.equal(res, `/${docs.default.uid}`)
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
-it("supports an explicit document ID and token", async ({ expect, client, docs }) => {
+test("supports an explicit document ID and token", async () => {
+	const client = createTestClient()
 	const res = await client.resolvePreviewURL({
 		documentID: docs.default.id,
 		previewToken: "abc",
 		defaultURL: "/failed",
 	})
-	expect(res).toBe(`/${docs.default.uid}`)
-	expect(client).toHaveFetchedContentAPI({ ref: "abc" })
+	assert.equal(res, `/${docs.default.uid}`)
+	assert.ok(getSearches(client).some((params) => params.get("ref") === "abc"))
 })
 
-it("prefers an explicit document ID and token", async ({ expect, client, docs }) => {
+test("prefers an explicit document ID and token", async (t) => {
+	const client = createTestClient()
 	const args = { documentID: docs.default.id, previewToken: "abc", defaultURL: "/failed" }
 	const query = { documentId: docs.default2.id, token: "def" }
 	const search = `?${new URLSearchParams(query)}`
 	client.enableAutoPreviewsFromReq({ query })
-	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
 	client.enableAutoPreviewsFromReq(new Request(`https://example.com/preview${search}`))
-	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
-	vi.stubGlobal("location", { search })
-	expect(await client.resolvePreviewURL(args)).toBe(`/${docs.default.uid}`)
-	expect(client).not.toHaveFetchedContentAPI({ ref: "def" })
-	vi.unstubAllGlobals()
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
+	Object.assign(globalThis, { location: { search } })
+	t.after(() => Reflect.deleteProperty(globalThis, "location"))
+	assert.equal(await client.resolvePreviewURL(args), `/${docs.default.uid}`)
+	assert.equal(
+		getSearches(client).some((params) => params.get("ref") === "def"),
+		false,
+	)
 })
 
-it("resolves a document in any language", async ({ expect, client, docs }) => {
+test("resolves a document in any language", async () => {
+	const client = createTestClient()
 	const res = await client.resolvePreviewURL({
 		documentID: docs.french.id,
 		previewToken: "abc",
 		defaultURL: "/failed",
 	})
-	expect(res).toBe(`/${docs.french.uid}`)
+	assert.equal(res, `/${docs.french.uid}`)
 })
 
-it("returns the default URL without both a document ID and token", async ({
-	expect,
-	client,
-	docs,
-}) => {
+test("returns the default URL without both a document ID and token", async () => {
+	const client = createTestClient()
 	const documentID = docs.default.id
-	expect(await client.resolvePreviewURL({ documentID, defaultURL: "/default" })).toBe("/default")
-	expect(await client.resolvePreviewURL({ previewToken: "abc", defaultURL: "/default" })).toBe(
+	assert.equal(await client.resolvePreviewURL({ documentID, defaultURL: "/default" }), "/default")
+	assert.equal(
+		await client.resolvePreviewURL({ previewToken: "abc", defaultURL: "/default" }),
 		"/default",
 	)
-	expect(client.fetchFn).not.toHaveBeenCalled()
+	assert.equal(client.fetchFn.mock.callCount(), 0)
 })
 
-it("returns the default URL when the browser is not in a preview session", async ({
-	expect,
-	client,
-}) => {
-	vi.stubGlobal("location", { search: "" })
+test("returns the default URL when the browser is not in a preview session", async (t) => {
+	const client = createTestClient()
+	Object.assign(globalThis, { location: { search: "" } })
+	t.after(() => Reflect.deleteProperty(globalThis, "location"))
 	const res = await client.resolvePreviewURL({ defaultURL: "/default" })
-	expect(res).toBe("/default")
-	vi.unstubAllGlobals()
+	assert.equal(res, "/default")
 })
 
-it("returns the default URL when the server req is not in a preview session", async ({
-	expect,
-	client,
-}) => {
+test("returns the default URL when the server req is not in a preview session", async () => {
+	const client = createTestClient()
 	client.enableAutoPreviewsFromReq({})
 	const res = await client.resolvePreviewURL({ defaultURL: "/default" })
-	expect(res).toBe("/default")
+	assert.equal(res, "/default")
 })
 
-it("returns the default URL when the Request is not in a preview session", async ({
-	expect,
-	client,
-}) => {
+test("returns the default URL when the Request is not in a preview session", async () => {
+	const client = createTestClient()
 	client.enableAutoPreviewsFromReq(new Request("https://example.com/preview"))
 	const res = await client.resolvePreviewURL({ defaultURL: "/default" })
-	expect(res).toBe("/default")
+	assert.equal(res, "/default")
 })
 
-it("returns the default URL if no preview context is available", async ({ expect, client }) => {
+test("returns the default URL if no preview context is available", async () => {
+	const client = createTestClient()
 	const res = await client.resolvePreviewURL({ defaultURL: "/default" })
-	expect(res).toBe("/default")
+	assert.equal(res, "/default")
 })
 
-it("returns the default URL if the previewed document doesn't have a URL", async ({
-	expect,
-	client,
-	docs,
-}) => {
+test("returns the default URL if the previewed document doesn't have a URL", async () => {
+	const client = createTestClient()
 	client.routes = []
 	const res = await client.resolvePreviewURL({
 		documentID: docs.default.id,
 		previewToken: "abc",
 		defaultURL: "/default",
 	})
-	expect(res).toBe("/default")
+	assert.equal(res, "/default")
 })
 
-it("supports link resolver", async ({ expect, client, docs }) => {
+test("supports link resolver", async () => {
+	const client = createTestClient()
 	const res = await client.resolvePreviewURL({
 		documentID: docs.default.id,
 		previewToken: "abc",
 		linkResolver: () => "/resolved",
 		defaultURL: "/default",
 	})
-	expect(res).toBe("/resolved")
+	assert.equal(res, "/resolved")
 })

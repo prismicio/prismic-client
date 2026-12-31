@@ -1,7 +1,7 @@
-import { assertType, it } from "vitest"
+import type { LinkType } from "@prismicio/client"
+import { type BooleanField, type LinkField } from "@prismicio/client"
 
-import type { LinkType } from "../../src"
-import { type BooleanField, type LinkField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<LinkField>({

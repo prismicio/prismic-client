@@ -1,6 +1,5 @@
-import type { BuildPixelDensitySrcSetParams } from "imgix-url-builder"
-import { buildPixelDensitySrcSet, buildURL } from "imgix-url-builder"
-
+import { buildImgixURL } from "../lib/buildImgixURL.js"
+import type { ImgixURLParams } from "../lib/imgixURLParams.js"
 import type { ImageFieldImage } from "../types/value/image.js"
 import { imageThumbnail as isImageThumbnailFilled } from "./isFilled.js"
 
@@ -8,8 +7,9 @@ import { imageThumbnail as isImageThumbnailFilled } from "./isFilled.js"
 const DEFAULT_PIXEL_DENSITIES = [1, 2, 3]
 
 /** Configuration for `asImagePixelDensitySrcSet()`. */
-type AsImagePixelDensitySrcSetConfig = Omit<BuildPixelDensitySrcSetParams, "pixelDensities"> &
-	Partial<Pick<BuildPixelDensitySrcSetParams, "pixelDensities">>
+type AsImagePixelDensitySrcSetConfig = Omit<ImgixURLParams, "dpr"> & {
+	pixelDensities?: number[]
+}
 
 /** The return type of `asImagePixelDensitySrcSet()`. */
 type AsImagePixelDensitySrcSetReturnType<Field extends ImageFieldImage | null | undefined> =
@@ -62,11 +62,10 @@ export const asImagePixelDensitySrcSet = <Field extends ImageFieldImage | null |
 		const { pixelDensities = DEFAULT_PIXEL_DENSITIES, ...imgixParams } = config
 
 		return {
-			src: buildURL(field.url, imgixParams),
-			srcset: buildPixelDensitySrcSet(field.url, {
-				...imgixParams,
-				pixelDensities,
-			}),
+			src: buildImgixURL(field.url, imgixParams),
+			srcset: pixelDensities
+				.map((dpr) => `${buildImgixURL(field.url, { ...imgixParams, dpr })} ${dpr}x`)
+				.join(", "),
 		} as AsImagePixelDensitySrcSetReturnType<Field>
 	} else {
 		return null as AsImagePixelDensitySrcSetReturnType<Field>

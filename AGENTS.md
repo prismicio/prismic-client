@@ -3,7 +3,8 @@
 - Keep logic at its call site. Move it to a shared module only when a second caller needs it.
 - Don't add runtime dependencies. If you think one is needed, ask a human.
 - Avoid comments. Add one only when the code can't explain a non-obvious why. Never describe what the code does, what changed, or how it used to work.
-- Test against a real Prismic repository with `@prismicio/e2e-tests-utils`, not a mocked backend. These tests need `E2E_PRISMIC_EMAIL` and `E2E_PRISMIC_PASSWORD`.
+- Test against a real Prismic repository with the helpers in `test/utils.ts`, not a mocked backend. These tests need `E2E_PRISMIC_EMAIL` and `E2E_PRISMIC_PASSWORD`.
+- Don't write `export * as name from` in `src`. React Native's bundler can't parse it in the published package. Import the namespace, then export it.
 - Assert what a user would see, not the calls made to get there. A refactor should pass without editing tests.
 - Keep one test file per public function or method, such as `test/client-getByType.test.ts`. Test behavior that client methods share in `test/client.test.ts`, on every public method that has it, even if they share code. Test caching and request sharing once, because they belong to the client.
 - Write unit tests only for edge cases end-to-end tests can't reach.

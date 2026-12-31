@@ -1,30 +1,42 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { version } from "../package.json"
-import { ForbiddenError, NotFoundError, PrismicError, createWriteClient } from "../src"
-import { getWaitTime, it } from "./it"
-import { model } from "./setup.global"
+import {
+	ForbiddenError,
+	NotFoundError,
+	PrismicError,
+	createWriteClient,
+	createMigration,
+} from "@prismicio/client"
+import pkg from "@prismicio/client/package.json" with { type: "json" }
 
-// The Migration API is slow and has low rate limits.
-vi.setConfig({ testTimeout: 20000 })
+import {
+	createTestRepository,
+	createTestWriteClient,
+	getWaitTime,
+	mockFetch,
+	queueResponses,
+} from "./utils.ts"
 
 function createMockedClient(response: Response) {
-	return createWriteClient("example", {
-		writeToken: "token",
-		migrationAPIEndpoint: `https://${crypto.randomUUID()}.example.com`,
-		fetch: vi.fn(async () => response.clone()),
-	})
+	return mockFetch(
+		createWriteClient("example", {
+			writeToken: "token",
+			migrationAPIEndpoint: `https://${crypto.randomUUID()}.example.com`,
+			fetch: async () => response.clone(),
+		}),
+	)
 }
 
-it("does not throttle the first request", async ({ expect }) => {
+test("does not throttle the first request", async () => {
 	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
-	expect(await getWaitTime(() => client.publishMigrationRelease())).toBe(0)
+	assert.equal(await getWaitTime(() => client.publishMigrationRelease()), 0)
 })
 
-it("waits between requests and retries rate limited requests", async ({ expect }) => {
+test("waits between requests and retries rate limited requests", async () => {
 	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
 	const headers = { "retry-after": "5" }
-	vi.mocked(client.fetchFn).mockResolvedValueOnce(new Response(null, { status: 429, headers }))
+	queueResponses(client, async () => new Response(null, { status: 429, headers }))
 	let times: number[] = []
 	await getWaitTime(async () => {
 		const start = performance.now()
@@ -35,46 +47,42 @@ it("waits between requests and retries rate limited requests", async ({ expect }
 		}
 		times = await Promise.all([publish(), publish(), publish()])
 	})
-	expect(times[1]).toBeCloseTo(1500, -2)
-	expect(times[2]).toBeCloseTo(3000, -2)
-	expect(times[0]).toBeCloseTo(5000, -2)
-	expect(client.fetchFn).toHaveBeenCalledTimes(4)
+	assert.ok(Math.abs(times[1] - 1500) < 50)
+	assert.ok(Math.abs(times[2] - 3000) < 50)
+	assert.ok(Math.abs(times[0] - 5000) < 50)
+	assert.equal(client.fetchFn.mock.callCount(), 4)
 })
 
-it("sends the token and version", async ({ expect }) => {
+test("sends the token and version", async () => {
 	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
 	await client.publishMigrationRelease()
-	const [url, init] = vi.mocked(client.fetchFn).mock.lastCall!
-	expect(url).toBe(new URL("migration-release/publish", client.migrationAPIEndpoint).toString())
-	expect(init).toMatchObject({
+	const [url, init] = client.fetchFn.mock.calls.at(-1)!.arguments
+	assert.equal(url, new URL("migration-release/publish", client.migrationAPIEndpoint).toString())
+	assert.partialDeepStrictEqual(init, {
 		method: "POST",
 		body: "{}",
 		headers: {
 			"content-type": "application/json",
-			"x-client": `prismicio-client/${version}`,
+			"x-client": `prismicio-client/${pkg.version}`,
 			authorization: "Bearer token",
 			repository: "example",
 		},
 	})
 })
 
-it("throws a ForbiddenError with the authorizer's message on a 403 response", async ({
-	expect,
-}) => {
+test("throws a ForbiddenError with the authorizer's message on a 403 response", async () => {
 	const client = createMockedClient(Response.json({ Message: "denied" }, { status: 403 }))
 	const res = client.publishMigrationRelease()
-	await expect(res).rejects.toThrow(ForbiddenError)
-	await expect(res).rejects.toThrow("denied")
+	await assert.rejects(res, ForbiddenError)
+	await assert.rejects(res, /denied/)
 })
 
-it("publishes the migration release and returns the total", async ({
-	expect,
-	isolatedWriteClient,
-	migration,
-}) => {
+test("publishes the migration release and returns the total", async (t) => {
+	const isolatedWriteClient = createTestWriteClient(await createTestRepository(t))
+	const migration = createMigration()
 	migration.createDocument(
 		{
-			type: model.id,
+			type: "page",
 			lang: "en-us",
 			uid: crypto.randomUUID(),
 			data: {},
@@ -83,43 +91,46 @@ it("publishes the migration release and returns the total", async ({
 	)
 	await isolatedWriteClient.migrate(migration)
 	const result = await isolatedWriteClient.publishMigrationRelease()
-	expect(result).toStrictEqual({ totalItems: 1 })
+	assert.deepEqual(result, { totalItems: 1 })
 })
 
-it("throws if using an invalid token", async ({ expect, writeClient }) => {
+test("throws if using an invalid token", async () => {
+	const writeClient = createTestWriteClient()
 	writeClient.writeToken = "invalid"
-	await expect(() => writeClient.publishMigrationRelease()).rejects.toThrow(ForbiddenError)
+	await assert.rejects(async () => writeClient.publishMigrationRelease(), ForbiddenError)
 })
 
-it("throws a NotFoundError on a 404 response", async ({ expect }) => {
+test("throws a NotFoundError on a 404 response", async () => {
 	const client = createMockedClient(Response.json({ message: "not found" }, { status: 404 }))
-	await expect(() => client.publishMigrationRelease()).rejects.toThrow(NotFoundError)
+	await assert.rejects(async () => client.publishMigrationRelease(), NotFoundError)
 })
 
-it("throws a PrismicError on a 500 response", async ({ expect }) => {
+test("throws a PrismicError on a 500 response", async () => {
 	const client = createMockedClient(Response.json({ message: "server error" }, { status: 500 }))
-	await expect(() => client.publishMigrationRelease()).rejects.toThrow(PrismicError)
+	await assert.rejects(async () => client.publishMigrationRelease(), PrismicError)
 })
 
-it("supports fetch options", async ({ expect }) => {
+test("supports fetch options", async () => {
 	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
 	const fetchOptions = { cache: "no-cache", headers: { foo: "bar" } } as const
 	await client.publishMigrationRelease({ fetchOptions })
-	expect(vi.mocked(client.fetchFn).mock.lastCall![1]).toMatchObject(fetchOptions)
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)!.arguments[1], fetchOptions)
 })
 
-it("supports the client's fetch options", async ({ expect }) => {
+test("supports the client's fetch options", async () => {
 	const client = createMockedClient(Response.json({ totalItems: 0 }, { status: 202 }))
 	const { signal } = new AbortController()
 	client.fetchOptions = { cache: "no-cache", headers: { foo: "bar" }, signal }
 	await client.publishMigrationRelease()
-	const init = vi.mocked(client.fetchFn).mock.lastCall![1]
-	expect(init).toMatchObject({ cache: "no-cache", headers: { foo: "bar" } })
-	expect(init?.signal).toBe(signal)
+	const init = client.fetchFn.mock.calls.at(-1)!.arguments[1]
+	assert.partialDeepStrictEqual(init, { cache: "no-cache", headers: { foo: "bar" } })
+	assert.equal(init?.signal, signal)
 })
 
-it("supports signal", async ({ expect, writeClient }) => {
-	await expect(() =>
-		writeClient.publishMigrationRelease({ signal: AbortSignal.abort() }),
-	).rejects.toThrow(/aborted/i)
+test("supports signal", async () => {
+	const writeClient = createTestWriteClient()
+	await assert.rejects(
+		async () => writeClient.publishMigrationRelease({ signal: AbortSignal.abort() }),
+		/aborted/i,
+	)
 })

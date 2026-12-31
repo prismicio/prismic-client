@@ -1,14 +1,20 @@
-import { PrismicError } from "../src"
-import { it, mockResponses } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns master ref", async ({ expect, client, masterRef }) => {
+import { PrismicError } from "@prismicio/client"
+
+import { createTestClient, masterRef, mockResponses } from "./utils.ts"
+
+test("returns master ref", async () => {
+	const client = createTestClient()
 	const res = await client.getMasterRef()
-	expect(res).toMatchObject({ ref: masterRef })
+	assert.partialDeepStrictEqual(res, { ref: masterRef })
 })
 
-it("throws if there is no master ref", async ({ expect, client }) => {
+test("throws if there is no master ref", async () => {
+	const client = createTestClient()
 	mockResponses(client, { repository: Response.json({ refs: [] }) })
 	const res = client.getMasterRef()
-	await expect(res).rejects.toThrow(PrismicError)
-	await expect(res).rejects.toThrow(/master ref could not be found/i)
+	await assert.rejects(res, PrismicError)
+	await assert.rejects(res, /master ref could not be found/i)
 })

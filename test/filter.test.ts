@@ -1,258 +1,312 @@
-import { filter } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("supports any", async ({ expect }) => {
-	expect(filter.any("document.type", ["product", "blog-post"])).toBe(
+import { filter } from "@prismicio/client"
+
+test("supports any", () => {
+	assert.equal(
+		filter.any("document.type", ["product", "blog-post"]),
 		'[any(document.type, ["product", "blog-post"])]',
 	)
-	expect(filter.any("my.product.out_of_stock", [true, false])).toBe(
+	assert.equal(
+		filter.any("my.product.out_of_stock", [true, false]),
 		"[any(my.product.out_of_stock, [true, false])]",
 	)
-	expect(
+	assert.equal(
 		filter.any("my.product.restock_date", [new Date(1600000000000), new Date(1700000000000)]),
-	).toBe("[any(my.product.restock_date, [1600000000000, 1700000000000])]")
-	expect(filter.any("my.product.description", ['"quote"'])).toBe(
+		"[any(my.product.restock_date, [1600000000000, 1700000000000])]",
+	)
+	assert.equal(
+		filter.any("my.product.description", ['"quote"']),
 		'[any(my.product.description, ["\\"quote\\""])]',
 	)
 })
 
-it("supports at", async ({ expect }) => {
-	expect(filter.at("document.type", "product")).toBe('[at(document.type, "product")]')
-	expect(filter.at("document.tags", ["Macaron", "Cupcake"])).toBe(
+test("supports at", () => {
+	assert.equal(filter.at("document.type", "product"), '[at(document.type, "product")]')
+	assert.equal(
+		filter.at("document.tags", ["Macaron", "Cupcake"]),
 		'[at(document.tags, ["Macaron", "Cupcake"])]',
 	)
-	expect(filter.at("my.product.price", 50)).toBe("[at(my.product.price, 50)]")
-	expect(filter.at("my.product.out_of_stock", true)).toBe("[at(my.product.out_of_stock, true)]")
-	expect(filter.at("my.product.restock_date", new Date(1600000000000))).toBe(
+	assert.equal(filter.at("my.product.price", 50), "[at(my.product.price, 50)]")
+	assert.equal(filter.at("my.product.out_of_stock", true), "[at(my.product.out_of_stock, true)]")
+	assert.equal(
+		filter.at("my.product.restock_date", new Date(1600000000000)),
 		"[at(my.product.restock_date, 1600000000000)]",
 	)
-	expect(filter.at("my.product.description", '"quote"')).toBe(
+	assert.equal(
+		filter.at("my.product.description", '"quote"'),
 		'[at(my.product.description, "\\"quote\\"")]',
 	)
 })
 
-it("supports dateAfter", async ({ expect }) => {
-	expect(filter.dateAfter("document.first_publication_date", "2017-05-18T17:00:00-0500")).toBe(
+test("supports dateAfter", () => {
+	assert.equal(
+		filter.dateAfter("document.first_publication_date", "2017-05-18T17:00:00-0500"),
 		'[date.after(document.first_publication_date, "2017-05-18T17:00:00-0500")]',
 	)
-	expect(filter.dateAfter("document.last_publication_date", 1495080000000)).toBe(
+	assert.equal(
+		filter.dateAfter("document.last_publication_date", 1495080000000),
 		"[date.after(document.last_publication_date, 1495080000000)]",
 	)
-	expect(filter.dateAfter("my.article.release-date", "2017-01-22")).toBe(
+	assert.equal(
+		filter.dateAfter("my.article.release-date", "2017-01-22"),
 		'[date.after(my.article.release-date, "2017-01-22")]',
 	)
-	expect(filter.dateAfter("my.article.release-date", Date.parse("2017-01-22"))).toBe(
+	assert.equal(
+		filter.dateAfter("my.article.release-date", Date.parse("2017-01-22")),
 		"[date.after(my.article.release-date, 1485043200000)]",
 	)
 })
 
-it("supports dateBefore", async ({ expect }) => {
-	expect(filter.dateBefore("document.first_publication_date", "2016-09-19T14:00:00-0400")).toBe(
+test("supports dateBefore", () => {
+	assert.equal(
+		filter.dateBefore("document.first_publication_date", "2016-09-19T14:00:00-0400"),
 		'[date.before(document.first_publication_date, "2016-09-19T14:00:00-0400")]',
 	)
-	expect(filter.dateBefore("document.last_publication_date", 1476504000000)).toBe(
+	assert.equal(
+		filter.dateBefore("document.last_publication_date", 1476504000000),
 		"[date.before(document.last_publication_date, 1476504000000)]",
 	)
-	expect(filter.dateBefore("my.post.date", "2017-02-24")).toBe(
+	assert.equal(
+		filter.dateBefore("my.post.date", "2017-02-24"),
 		'[date.before(my.post.date, "2017-02-24")]',
 	)
-	expect(filter.dateBefore("my.post.date", Date.parse("2017-02-24"))).toBe(
+	assert.equal(
+		filter.dateBefore("my.post.date", Date.parse("2017-02-24")),
 		"[date.before(my.post.date, 1487894400000)]",
 	)
 })
 
-it("supports dateBetween", async ({ expect }) => {
-	expect(filter.dateBetween("document.first_publication_date", "2017-01-16", "2017-01-20")).toBe(
+test("supports dateBetween", () => {
+	assert.equal(
+		filter.dateBetween("document.first_publication_date", "2017-01-16", "2017-01-20"),
 		'[date.between(document.first_publication_date, "2017-01-16", "2017-01-20")]',
 	)
-	expect(
+	assert.equal(
 		filter.dateBetween(
 			"document.last_publication_date",
 			"2016-09-15T05:30:00+0100",
 			"2017-10-15T11:45:00+0100",
 		),
-	).toBe(
 		'[date.between(document.last_publication_date, "2016-09-15T05:30:00+0100", "2017-10-15T11:45:00+0100")]',
 	)
-	expect(filter.dateBetween("my.query-fields.date", 1483074000000, 1483333200000)).toBe(
+	assert.equal(
+		filter.dateBetween("my.query-fields.date", 1483074000000, 1483333200000),
 		"[date.between(my.query-fields.date, 1483074000000, 1483333200000)]",
 	)
-	expect(
+	assert.equal(
 		filter.dateBetween("my.query-fields.date", new Date(1583074000000), new Date(1583333200000)),
-	).toBe("[date.between(my.query-fields.date, 1583074000000, 1583333200000)]")
+		"[date.between(my.query-fields.date, 1583074000000, 1583333200000)]",
+	)
 })
 
-it("supports dateDayOfMonth", async ({ expect }) => {
-	expect(filter.dateDayOfMonth("document.first_publication_date", 22)).toBe(
+test("supports dateDayOfMonth", () => {
+	assert.equal(
+		filter.dateDayOfMonth("document.first_publication_date", 22),
 		"[date.day-of-month(document.first_publication_date, 22)]",
 	)
 })
 
-it("supports dateDayOfMonthAfter", async ({ expect }) => {
-	expect(filter.dateDayOfMonthAfter("document.first_publication_date", 22)).toBe(
+test("supports dateDayOfMonthAfter", () => {
+	assert.equal(
+		filter.dateDayOfMonthAfter("document.first_publication_date", 22),
 		"[date.day-of-month-after(document.first_publication_date, 22)]",
 	)
 })
 
-it("supports dateDayOfMonthBefore", async ({ expect }) => {
-	expect(filter.dateDayOfMonthBefore("document.first_publication_date", 20)).toBe(
+test("supports dateDayOfMonthBefore", () => {
+	assert.equal(
+		filter.dateDayOfMonthBefore("document.first_publication_date", 20),
 		"[date.day-of-month-before(document.first_publication_date, 20)]",
 	)
 })
 
-it("supports dateDayOfWeek", async ({ expect }) => {
-	expect(filter.dateDayOfWeek("document.first_publication_date", "monday")).toBe(
+test("supports dateDayOfWeek", () => {
+	assert.equal(
+		filter.dateDayOfWeek("document.first_publication_date", "monday"),
 		'[date.day-of-week(document.first_publication_date, "monday")]',
 	)
-	expect(filter.dateDayOfWeek("document.last_publication_date", "sun")).toBe(
+	assert.equal(
+		filter.dateDayOfWeek("document.last_publication_date", "sun"),
 		'[date.day-of-week(document.last_publication_date, "sun")]',
 	)
-	expect(filter.dateDayOfWeek("my.concert.show-date", 5)).toBe(
+	assert.equal(
+		filter.dateDayOfWeek("my.concert.show-date", 5),
 		"[date.day-of-week(my.concert.show-date, 5)]",
 	)
 })
 
-it("supports dateDayOfWeekAfter", async ({ expect }) => {
-	expect(filter.dateDayOfWeekAfter("document.first_publication_date", "fri")).toBe(
+test("supports dateDayOfWeekAfter", () => {
+	assert.equal(
+		filter.dateDayOfWeekAfter("document.first_publication_date", "fri"),
 		'[date.day-of-week-after(document.first_publication_date, "fri")]',
 	)
-	expect(filter.dateDayOfWeekAfter("my.blog-post.date", 2)).toBe(
+	assert.equal(
+		filter.dateDayOfWeekAfter("my.blog-post.date", 2),
 		"[date.day-of-week-after(my.blog-post.date, 2)]",
 	)
 })
 
-it("supports dateDayOfWeekBefore", async ({ expect }) => {
-	expect(filter.dateDayOfWeekBefore("document.first_publication_date", "Wed")).toBe(
+test("supports dateDayOfWeekBefore", () => {
+	assert.equal(
+		filter.dateDayOfWeekBefore("document.first_publication_date", "Wed"),
 		'[date.day-of-week-before(document.first_publication_date, "Wed")]',
 	)
-	expect(filter.dateDayOfWeekBefore("my.page.release-date", 6)).toBe(
+	assert.equal(
+		filter.dateDayOfWeekBefore("my.page.release-date", 6),
 		"[date.day-of-week-before(my.page.release-date, 6)]",
 	)
 })
 
-it("supports dateMonth", async ({ expect }) => {
-	expect(filter.dateMonth("document.first_publication_date", "august")).toBe(
+test("supports dateMonth", () => {
+	assert.equal(
+		filter.dateMonth("document.first_publication_date", "august"),
 		'[date.month(document.first_publication_date, "august")]',
 	)
-	expect(filter.dateMonth("my.blog-post.date", 1)).toBe("[date.month(my.blog-post.date, 1)]")
+	assert.equal(filter.dateMonth("my.blog-post.date", 1), "[date.month(my.blog-post.date, 1)]")
 })
 
-it("supports dateMonthAfter", async ({ expect }) => {
-	expect(filter.dateMonthAfter("document.first_publication_date", "February")).toBe(
+test("supports dateMonthAfter", () => {
+	assert.equal(
+		filter.dateMonthAfter("document.first_publication_date", "February"),
 		'[date.month-after(document.first_publication_date, "February")]',
 	)
-	expect(filter.dateMonthAfter("document.last_publication_date", 6)).toBe(
+	assert.equal(
+		filter.dateMonthAfter("document.last_publication_date", 6),
 		"[date.month-after(document.last_publication_date, 6)]",
 	)
 })
 
-it("supports dateMonthBefore", async ({ expect }) => {
-	expect(filter.dateMonthBefore("document.first_publication_date", 8)).toBe(
+test("supports dateMonthBefore", () => {
+	assert.equal(
+		filter.dateMonthBefore("document.first_publication_date", 8),
 		"[date.month-before(document.first_publication_date, 8)]",
 	)
-	expect(filter.dateMonthBefore("document.last_publication_date", "june")).toBe(
+	assert.equal(
+		filter.dateMonthBefore("document.last_publication_date", "june"),
 		'[date.month-before(document.last_publication_date, "june")]',
 	)
 })
 
-it("supports dateYear", async ({ expect }) => {
-	expect(filter.dateYear("document.first_publication_date", 2016)).toBe(
+test("supports dateYear", () => {
+	assert.equal(
+		filter.dateYear("document.first_publication_date", 2016),
 		"[date.year(document.first_publication_date, 2016)]",
 	)
 })
 
-it("supports dateHour", async ({ expect }) => {
-	expect(filter.dateHour("document.first_publication_date", 12)).toBe(
+test("supports dateHour", () => {
+	assert.equal(
+		filter.dateHour("document.first_publication_date", 12),
 		"[date.hour(document.first_publication_date, 12)]",
 	)
 })
 
-it("supports dateHourAfter", async ({ expect }) => {
-	expect(filter.dateHourAfter("document.first_publication_date", 21)).toBe(
+test("supports dateHourAfter", () => {
+	assert.equal(
+		filter.dateHourAfter("document.first_publication_date", 21),
 		"[date.hour-after(document.first_publication_date, 21)]",
 	)
 })
 
-it("supports dateHourBefore", async ({ expect }) => {
-	expect(filter.dateHourBefore("document.first_publication_date", 10)).toBe(
+test("supports dateHourBefore", () => {
+	assert.equal(
+		filter.dateHourBefore("document.first_publication_date", 10),
 		"[date.hour-before(document.first_publication_date, 10)]",
 	)
 })
 
-it("supports fulltext", async ({ expect }) => {
-	expect(filter.fulltext("document", "banana")).toBe('[fulltext(document, "banana")]')
-	expect(filter.fulltext("document", "banana apple")).toBe('[fulltext(document, "banana apple")]')
-	expect(filter.fulltext("my.product.title", "phone")).toBe('[fulltext(my.product.title, "phone")]')
-	expect(filter.fulltext("my.product.description", '"quote"')).toBe(
+test("supports fulltext", () => {
+	assert.equal(filter.fulltext("document", "banana"), '[fulltext(document, "banana")]')
+	assert.equal(filter.fulltext("document", "banana apple"), '[fulltext(document, "banana apple")]')
+	assert.equal(
+		filter.fulltext("my.product.title", "phone"),
+		'[fulltext(my.product.title, "phone")]',
+	)
+	assert.equal(
+		filter.fulltext("my.product.description", '"quote"'),
 		'[fulltext(my.product.description, "\\"quote\\"")]',
 	)
 })
 
-it("supports geopointNear", async ({ expect }) => {
-	expect(filter.geopointNear("my.restaurant.location", 9.656896299, -9.77508544, 10)).toBe(
+test("supports geopointNear", () => {
+	assert.equal(
+		filter.geopointNear("my.restaurant.location", 9.656896299, -9.77508544, 10),
 		"[geopoint.near(my.restaurant.location, 9.656896299, -9.77508544, 10)]",
 	)
 })
 
-it("supports has", async ({ expect }) => {
-	expect(filter.has("my.product.price")).toBe("[has(my.product.price)]")
+test("supports has", () => {
+	assert.equal(filter.has("my.product.price"), "[has(my.product.price)]")
 })
 
-it("supports in", async ({ expect }) => {
-	expect(filter.in("document.id", ["V9rIvCQAAB0ACq6y", "V9ZtvCcAALuRUzmO"])).toBe(
+test("supports in", () => {
+	assert.equal(
+		filter.in("document.id", ["V9rIvCQAAB0ACq6y", "V9ZtvCcAALuRUzmO"]),
 		'[in(document.id, ["V9rIvCQAAB0ACq6y", "V9ZtvCcAALuRUzmO"])]',
 	)
-	expect(filter.in("my.page.uid", ["myuid1", "myuid2"])).toBe(
+	assert.equal(
+		filter.in("my.page.uid", ["myuid1", "myuid2"]),
 		'[in(my.page.uid, ["myuid1", "myuid2"])]',
 	)
 })
 
-it("supports missing", async ({ expect }) => {
-	expect(filter.missing("my.product.price")).toBe("[missing(my.product.price)]")
+test("supports missing", () => {
+	assert.equal(filter.missing("my.product.price"), "[missing(my.product.price)]")
 })
 
-it("supports not", async ({ expect }) => {
-	expect(filter.not("document.type", "product")).toBe('[not(document.type, "product")]')
-	expect(filter.not("document.tags", ["Macaron", "Cupcake"])).toBe(
+test("supports not", () => {
+	assert.equal(filter.not("document.type", "product"), '[not(document.type, "product")]')
+	assert.equal(
+		filter.not("document.tags", ["Macaron", "Cupcake"]),
 		'[not(document.tags, ["Macaron", "Cupcake"])]',
 	)
-	expect(filter.not("my.product.price", 50)).toBe("[not(my.product.price, 50)]")
-	expect(filter.not("my.product.out_of_stock", true)).toBe("[not(my.product.out_of_stock, true)]")
-	expect(filter.not("my.product.restock_date", new Date(1600000000000))).toBe(
+	assert.equal(filter.not("my.product.price", 50), "[not(my.product.price, 50)]")
+	assert.equal(filter.not("my.product.out_of_stock", true), "[not(my.product.out_of_stock, true)]")
+	assert.equal(
+		filter.not("my.product.restock_date", new Date(1600000000000)),
 		"[not(my.product.restock_date, 1600000000000)]",
 	)
-	expect(filter.not("my.product.description", '"quote"')).toBe(
+	assert.equal(
+		filter.not("my.product.description", '"quote"'),
 		'[not(my.product.description, "\\"quote\\"")]',
 	)
 })
 
-it("supports numberGreaterThan", async ({ expect }) => {
-	expect(filter.numberGreaterThan("my.rental.numberOfBedrooms", 2)).toBe(
+test("supports numberGreaterThan", () => {
+	assert.equal(
+		filter.numberGreaterThan("my.rental.numberOfBedrooms", 2),
 		"[number.gt(my.rental.numberOfBedrooms, 2)]",
 	)
-	expect(filter.numberGreaterThan("my.product.price", 9.99)).toBe(
+	assert.equal(
+		filter.numberGreaterThan("my.product.price", 9.99),
 		"[number.gt(my.product.price, 9.99)]",
 	)
 })
 
-it("supports numberInRange", async ({ expect }) => {
-	expect(filter.numberInRange("my.album.track-count", 7, 10)).toBe(
+test("supports numberInRange", () => {
+	assert.equal(
+		filter.numberInRange("my.album.track-count", 7, 10),
 		"[number.inRange(my.album.track-count, 7, 10)]",
 	)
-	expect(filter.numberInRange("my.product.price", 9.99, 49.99)).toBe(
+	assert.equal(
+		filter.numberInRange("my.product.price", 9.99, 49.99),
 		"[number.inRange(my.product.price, 9.99, 49.99)]",
 	)
 })
 
-it("supports numberLessThan", async ({ expect }) => {
-	expect(filter.numberLessThan("my.instructions.numberOfSteps", 10)).toBe(
+test("supports numberLessThan", () => {
+	assert.equal(
+		filter.numberLessThan("my.instructions.numberOfSteps", 10),
 		"[number.lt(my.instructions.numberOfSteps, 10)]",
 	)
-	expect(filter.numberLessThan("my.product.price", 49.99)).toBe(
+	assert.equal(
+		filter.numberLessThan("my.product.price", 49.99),
 		"[number.lt(my.product.price, 49.99)]",
 	)
 })
 
-it("supports similar", async ({ expect }) => {
-	expect(filter.similar("VkRmhykAAFA6PoBj", 10)).toBe('[similar("VkRmhykAAFA6PoBj", 10)]')
+test("supports similar", () => {
+	assert.equal(filter.similar("VkRmhykAAFA6PoBj", 10), '[similar("VkRmhykAAFA6PoBj", 10)]')
 })

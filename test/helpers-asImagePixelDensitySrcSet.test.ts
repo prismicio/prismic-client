@@ -1,6 +1,8 @@
-import type { ImageField } from "../src"
-import { asImagePixelDensitySrcSet } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { ImageField } from "@prismicio/client"
+import { asImagePixelDensitySrcSet } from "@prismicio/client"
 
 const field: ImageField = {
 	id: "id",
@@ -16,35 +18,35 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-it("returns a srcset with default pixel densities", async ({ expect }) => {
+test("returns a srcset with default pixel densities", () => {
 	const res = asImagePixelDensitySrcSet(field)
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset: `${field.url}&dpr=1 1x, ` + `${field.url}&dpr=2 2x, ` + `${field.url}&dpr=3 3x`,
 	})
 })
 
-it("supports custom pixel densities", async ({ expect }) => {
+test("supports custom pixel densities", () => {
 	const res = asImagePixelDensitySrcSet(field, {
 		pixelDensities: [2, 4, 6],
 	})
-	expect(res).toStrictEqual({
+	assert.deepEqual(res, {
 		src: field.url,
 		srcset: `${field.url}&dpr=2 2x, ` + `${field.url}&dpr=4 4x, ` + `${field.url}&dpr=6 6x`,
 	})
 })
 
-it("supports imgix params", async ({ expect }) => {
+test("supports imgix params", () => {
 	const res = asImagePixelDensitySrcSet(field, { sat: 100 })
-	expect(res.src).toHaveSearchParam("sat", "100")
+	assert.equal(new URL(res.src).searchParams.get("sat"), "100")
 	res.srcset.split(", ").forEach((src) => {
-		expect(src).toHaveSearchParam("sat", "100")
+		assert.equal(new URL(src).searchParams.get("sat"), "100")
 	})
 })
 
-it("returns null for empty image field", async ({ expect }) => {
+test("returns null for empty image field", () => {
 	const res = asImagePixelDensitySrcSet({})
-	expect(res).toBeNull()
-	expect(asImagePixelDensitySrcSet(null)).toBeNull()
-	expect(asImagePixelDensitySrcSet(undefined)).toBeNull()
+	assert.equal(res, null)
+	assert.equal(asImagePixelDensitySrcSet(null), null)
+	assert.equal(asImagePixelDensitySrcSet(undefined), null)
 })

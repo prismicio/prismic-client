@@ -1,12 +1,14 @@
-import { isRepositoryEndpoint } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns true if the input is a valid url", async ({ expect }) => {
+import { isRepositoryEndpoint } from "@prismicio/client"
+
+test("returns true if the input is a valid url", async () => {
 	const res = isRepositoryEndpoint("https://example.com/endpoint")
-	expect(res).toBe(true)
+	assert.equal(res, true)
 })
 
-it("returns false if the input is an invalid url", async ({ expect }) => {
+test("returns false if the input is an invalid url", async () => {
 	const res = isRepositoryEndpoint("qwerty")
-	expect(res).toBe(false)
+	assert.equal(res, false)
 })

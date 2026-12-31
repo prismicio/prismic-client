@@ -1,5 +1,3 @@
-import { assertType, it } from "vitest"
-
 import type {
 	AnyOEmbed,
 	AnyRegularField,
@@ -28,8 +26,10 @@ import type {
 	TimestampField,
 	TitleField,
 	VideoOEmbed,
-} from "../../src"
-import { isFilled } from "../../src"
+} from "@prismicio/client"
+import { isFilled } from "@prismicio/client"
+
+import { assertType, it } from "./assert.ts"
 
 it("narrows RichTextField from generic to filled/empty", () => {
 	const value = undefined as unknown as RichTextField

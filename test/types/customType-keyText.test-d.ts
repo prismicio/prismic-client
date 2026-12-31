@@ -1,7 +1,7 @@
+import type { CustomTypeModelKeyTextField } from "@prismicio/client"
 import type { Text } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelKeyTextField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelKeyTextField>({

@@ -1,7 +1,7 @@
+import type { CustomTypeModelDateField } from "@prismicio/client"
 import type { Date } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelDateField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelDateField>({

@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { FormField } from "@prismicio/client"
 
-import type { FormField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports String and Integer types", () => {
 	assertType<FormField>({

@@ -1,6 +1,8 @@
-import type { ImageField } from "../src"
-import { asImageSrc } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { ImageField } from "@prismicio/client"
+import { asImageSrc } from "@prismicio/client"
 
 const field: ImageField = {
 	id: "id",
@@ -16,19 +18,41 @@ const field: ImageField = {
 	dimensions: { width: 400, height: 300 },
 }
 
-it("returns the image field URL", async ({ expect }) => {
+test("returns the image field URL", () => {
 	const res = asImageSrc(field)
-	expect(res).toBe(field.url)
+	assert.equal(res, field.url)
 })
 
-it("applies given Imgix URL parameters", async ({ expect }) => {
+test("applies given Imgix URL parameters", () => {
 	const res = asImageSrc(field, { sat: 100 })
-	expect(res).toHaveSearchParam("sat", "100")
+	assert.equal(new URL(res).searchParams.get("sat"), "100")
 })
 
-it("returns null for empty image field", async ({ expect }) => {
+for (const { name, url, params, expected } of [
+	{
+		name: "camel case and imgix names",
+		params: { fpX: 0.5, "txt-font": "serif" },
+		expected: "?fp-x=0.5&txt-font=serif",
+	},
+	{ name: "arrays", params: { rect: [0, 0, 10, 20] }, expected: "?rect=0%2C0%2C10%2C20" },
+	{ name: "replaced params", url: "?w=1&q=2", params: { w: 3 }, expected: "?w=3&q=2" },
+	{ name: "removed params", url: "?w=1&q=2", params: { w: undefined }, expected: "?q=2" },
+	{ name: "signed URLs", url: "?s=foo", params: { w: 1 }, expected: "?w=1&s=foo" },
+] satisfies {
+	name: string
+	url?: string
+	params: Parameters<typeof asImageSrc>[1]
+	expected: string
+}[]) {
+	test(`supports ${name}`, () => {
+		const base = "https://images.prismic.io/qwerty/image.png"
+		assert.equal(asImageSrc({ ...field, url: base + (url ?? "") }, params), base + expected)
+	})
+}
+
+test("returns null for empty image field", () => {
 	const res = asImageSrc({})
-	expect(res).toBeNull()
-	expect(asImageSrc(null)).toBeNull()
-	expect(asImageSrc(undefined)).toBeNull()
+	assert.equal(res, null)
+	assert.equal(asImageSrc(null), null)
+	assert.equal(asImageSrc(undefined), null)
 })

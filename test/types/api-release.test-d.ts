@@ -1,6 +1,6 @@
-import { expectTypeOf, it } from "vitest"
+import type { Ref, Release } from "@prismicio/client"
 
-import type { Ref, Release } from "../../src"
+import { expectTypeOf, it } from "./assert.ts"
 
 it("is equivalent to Ref", () => {
 	expectTypeOf<Release>().toExtend<Ref>()

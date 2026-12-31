@@ -1,11 +1,11 @@
-import type { Variation } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModelBooleanField,
 	CustomTypeModelGroupField,
 	SharedSliceModelVariation,
-} from "../../src"
+} from "@prismicio/client"
+import type { Variation } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<SharedSliceModelVariation>({

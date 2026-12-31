@@ -1,7 +1,7 @@
+import type { CustomTypeModelGeoPointField } from "@prismicio/client"
 import type { GeoPoint } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelGeoPointField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelGeoPointField>({

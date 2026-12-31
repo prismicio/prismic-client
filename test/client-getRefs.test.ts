@@ -1,6 +1,10 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns list of refs", async ({ expect, client }) => {
+import { createTestClient } from "./utils.ts"
+
+test("returns list of refs", async () => {
+	const client = createTestClient()
 	const res = await client.getRefs()
-	expect(res).toContainEqual(expect.objectContaining({ ref: expect.any(String) }))
+	assert.ok(res.some((item) => typeof item.ref === "string"))
 })

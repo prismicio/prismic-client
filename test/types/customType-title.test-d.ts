@@ -1,7 +1,7 @@
+import type { CustomTypeModelTitleField } from "@prismicio/client"
 import type { RichText } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelTitleField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelTitleField>({

@@ -1,7 +1,7 @@
+import type { CustomTypeModelIntegrationField } from "@prismicio/client"
 import type { IntegrationField } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelIntegrationField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelIntegrationField>({

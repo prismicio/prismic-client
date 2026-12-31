@@ -1,6 +1,10 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns a document with a matching UID", async ({ expect, migration }) => {
+import { createMigration } from "@prismicio/client"
+
+test("returns a document with a matching UID", () => {
+	const migration = createMigration()
 	migration.createDocument({ type: "type2", uid: "bar", lang: "lang", data: {} }, "title")
 	const doc = migration.createDocument(
 		{ type: "type", uid: "foo", lang: "lang", data: {} },
@@ -8,11 +12,12 @@ it("returns a document with a matching UID", async ({ expect, migration }) => {
 	)
 	migration.createDocument({ type: "type", uid: "bar", lang: "lang", data: {} }, "title")
 	const res = migration.getByUID("type", "foo")
-	expect(res).toBe(doc)
-	expect(migration.getByUID("type2", "foo")).toBeUndefined()
+	assert.equal(res, doc)
+	assert.equal(migration.getByUID("type2", "foo"), undefined)
 })
 
-it("returns `undefined` if a document is not found", async ({ expect, migration }) => {
+test("returns `undefined` if a document is not found", () => {
+	const migration = createMigration()
 	const res = migration.getByUID("type", "foo")
-	expect(res).toBe(undefined)
+	assert.equal(res, undefined)
 })

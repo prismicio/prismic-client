@@ -1,6 +1,5 @@
-import type { BuildWidthSrcSetParams } from "imgix-url-builder"
-import { buildURL, buildWidthSrcSet } from "imgix-url-builder"
-
+import { buildImgixURL } from "../lib/buildImgixURL.js"
+import type { ImgixURLParams } from "../lib/imgixURLParams.js"
 import type { ImageFieldImage } from "../types/value/image.js"
 import * as isFilled from "./isFilled.js"
 
@@ -23,8 +22,8 @@ type AsImageWidthSrcSetReturnType<Field extends ImageFieldImage | null | undefin
 		: null
 
 /** Configuration for `asImageWidthSrcSet()`. */
-type AsImageWidthSrcSetConfig = Omit<BuildWidthSrcSetParams, "widths"> & {
-	widths?: "thumbnails" | BuildWidthSrcSetParams["widths"]
+type AsImageWidthSrcSetConfig = Omit<ImgixURLParams, "width" | "w" | "height" | "h"> & {
+	widths?: "thumbnails" | number[]
 }
 
 /**
@@ -88,28 +87,22 @@ export const asImageWidthSrcSet = <Field extends ImageFieldImage | null | undefi
 			widths = DEFAULT_WIDTHS
 		}
 
+		const buildCandidate = (url: string, width: number) =>
+			`${buildImgixURL(url, { ...imgixParams, w: undefined, h: undefined, height: undefined, width })} ${width}w`
+
 		return {
-			src: buildURL(url, imgixParams),
+			src: buildImgixURL(url, imgixParams),
 			srcset:
 				// By this point, we know `widths` can only be
 				// `"thubmanils"` if the field has thumbnails.
 				widths === "thumbnails"
 					? [
-							buildWidthSrcSet(url, {
-								...imgixParams,
-								widths: [dimensions.width],
-							}),
-							...responsiveViewObjects.map((thumbnail) => {
-								return buildWidthSrcSet(thumbnail.url, {
-									...imgixParams,
-									widths: [thumbnail.dimensions.width],
-								})
-							}),
+							buildCandidate(url, dimensions.width),
+							...responsiveViewObjects.map((thumbnail) =>
+								buildCandidate(thumbnail.url, thumbnail.dimensions.width),
+							),
 						].join(", ")
-					: buildWidthSrcSet(field.url, {
-							...imgixParams,
-							widths,
-						}),
+					: widths.map((width) => buildCandidate(url, width)).join(", "),
 		} as AsImageWidthSrcSetReturnType<Field>
 	} else {
 		return null as AsImageWidthSrcSetReturnType<Field>

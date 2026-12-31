@@ -1,7 +1,9 @@
-import type { RichTextField } from "../src"
-import type { RichTextFunctionSerializer } from "../src/richtext"
-import { serialize } from "../src/richtext"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { RichTextField } from "@prismicio/client"
+import type { RichTextFunctionSerializer } from "@prismicio/client/richtext"
+import { serialize } from "@prismicio/client/richtext"
 
 const field: RichTextField = [
 	{
@@ -28,35 +30,37 @@ const serializer: RichTextFunctionSerializer<string> = (type, _node, text, child
 	}
 }
 
-it("converts rich text to a serialized value", async ({ expect }) => {
+test("converts rich text to a serialized value", () => {
 	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
 		"<p data-foo>baz</p>",
 	])
 })
 
-it.for([
+for (const { name, start, strong } of [
 	{ name: "emoji", start: "🦊 ", strong: "🐻" },
 	{ name: "Arabic", start: "لوريم ", strong: "إيبسوم" },
 	{ name: "Chinese", start: "测试 ", strong: "文本" },
 	{ name: "Korean", start: "테스트 ", strong: "텍스트" },
-])("supports $name characters", ({ start, strong }, { expect }) => {
-	const text = start + strong
-	const res = serialize(
-		[
-			{
-				type: "paragraph",
-				text,
-				spans: [{ start: start.length, end: text.length, type: "strong" }],
-			},
-		],
-		serializer,
-	)
-	expect(res).toStrictEqual([`<p data-foo>${start}<strong data-bar>${strong}</strong></p>`])
-})
+]) {
+	test(`supports ${name} characters`, () => {
+		const text = start + strong
+		const res = serialize(
+			[
+				{
+					type: "paragraph",
+					text,
+					spans: [{ start: start.length, end: text.length, type: "strong" }],
+				},
+			],
+			serializer,
+		)
+		assert.deepEqual(res, [`<p data-foo>${start}<strong data-bar>${strong}</strong></p>`])
+	})
+}
 
-it("handles overlapped styling correctly", async ({ expect }) => {
+test("handles overlapped styling correctly", () => {
 	const field: RichTextField = [
 		// Start
 		{
@@ -87,14 +91,14 @@ it("handles overlapped styling correctly", async ({ expect }) => {
 		},
 	]
 	const res = serialize(field, serializer)
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		"<p data-foo><strong data-bar><em data-baz>foo</em> bar</strong></p>",
 		"<p data-foo>fo<em data-baz>o <strong data-bar>b</strong></em><strong data-bar>ar</strong></p>",
 		"<p data-foo><strong data-bar>foo <em data-baz>bar</em></strong></p>",
 	])
 })
 
-it("handles nested styling", async ({ expect }) => {
+test("handles nested styling", () => {
 	const res = serialize(
 		[
 			{
@@ -109,12 +113,12 @@ it("handles nested styling", async ({ expect }) => {
 		],
 		serializer,
 	)
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		"<p data-foo>a<strong data-bar>b<em data-baz>cd</em>ef<em data-baz>gh</em>i</strong>j</p>",
 	])
 })
 
-it("splits partly overlapped styling", async ({ expect }) => {
+test("splits partly overlapped styling", () => {
 	const res = serialize(
 		[
 			{
@@ -129,12 +133,12 @@ it("splits partly overlapped styling", async ({ expect }) => {
 		],
 		serializer,
 	)
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		"<p data-foo><strong data-bar>ab<em data-baz>cd</em></strong><em data-baz>ef</em><strong data-bar>gh</strong></p>",
 	])
 })
 
-it("omits nullish serialized values from the result", async ({ expect }) => {
+test("omits nullish serialized values from the result", () => {
 	const serializer: RichTextFunctionSerializer<string> = (type, _node, text, children) => {
 		if (type === "paragraph") {
 			return `<p data-foo>${children.join("")}</p>`
@@ -148,5 +152,5 @@ it("omits nullish serialized values from the result", async ({ expect }) => {
 	}
 
 	const res = serialize(field, serializer)
-	expect(res).toStrictEqual(["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
+	assert.deepEqual(res, ["<p data-foo>foo </p>", "<p data-foo>baz</p>"])
 })

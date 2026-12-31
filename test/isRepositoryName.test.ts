@@ -1,14 +1,16 @@
-import { isRepositoryName } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns true if the input is a repository name", async ({ expect }) => {
+import { isRepositoryName } from "@prismicio/client"
+
+test("returns true if the input is a repository name", async () => {
 	const res = isRepositoryName("example")
-	expect(res).toBe(true)
+	assert.equal(res, true)
 })
 
-it("returns false if the input is not a repository name", async ({ expect }) => {
+test("returns false if the input is not a repository name", async () => {
 	const res1 = isRepositoryName("https://example.cdn.prismic.io/api/v2")
-	expect(res1).toBe(false)
+	assert.equal(res1, false)
 	const res2 = isRepositoryName("this is invalid")
-	expect(res2).toBe(false)
+	assert.equal(res2, false)
 })

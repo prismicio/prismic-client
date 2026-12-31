@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { Ref } from "@prismicio/client"
 
-import type { Ref } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic ref structure", () => {
 	assertType<Ref>({

@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { Tags } from "@prismicio/client"
 
-import type { Tags } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic tags", () => {
 	assertType<Tags>(["string"])

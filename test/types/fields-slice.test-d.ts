@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { BooleanField, GroupField, KeyTextField, Slice, SliceZone } from "@prismicio/client"
 
-import type { BooleanField, GroupField, KeyTextField, Slice, SliceZone } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic structure", () => {
 	assertType<Slice>({

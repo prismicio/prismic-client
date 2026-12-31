@@ -1,12 +1,17 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns a document of a given singleton type", async ({ expect, migration }) => {
+import { createMigration } from "@prismicio/client"
+
+test("returns a document of a given singleton type", async () => {
+	const migration = createMigration()
 	const doc = migration.createDocument({ type: "foo", lang: "lang", data: {} }, "title")
 	const res = migration.getSingle("foo")
-	expect(res).toBe(doc)
+	assert.equal(res, doc)
 })
 
-it("returns `undefined` if a document is not found", async ({ expect, migration }) => {
+test("returns `undefined` if a document is not found", async () => {
+	const migration = createMigration()
 	const res = migration.getSingle("foo")
-	expect(res).toBe(undefined)
+	assert.equal(res, undefined)
 })

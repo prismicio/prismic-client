@@ -1,46 +1,53 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { it, mockResponses } from "./it"
+import { accessToken, createTestClient, docs, endpoint, mockResponses } from "./utils.ts"
 
-it("returns list of tags", async ({ expect, client, docs }) => {
+test("returns list of tags", async () => {
+	const client = createTestClient()
 	const res = await client.getTags()
-	expect(res).toHaveLength(2)
-	expect(res).toContain(docs.default.tags[0])
-	expect(res).toContain(docs.default2.tags[0])
+	assert.equal(res.length, 2)
+	assert.ok(res.includes(docs.default.tags[0]))
+	assert.ok(res.includes(docs.default2.tags[0]))
 })
 
-it("uses form endpoint if available", async ({ expect, client, endpoint }) => {
+test("uses form endpoint if available", async () => {
+	const client = createTestClient()
 	await client.getTags()
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).toBe(new URL("tags", endpoint).toString())
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assert.equal(url, new URL("tags", endpoint).toString())
 })
 
-it("sends access token to the form endpoint", async ({ expect, client, accessToken }) => {
+test("sends access token to the form endpoint", async () => {
+	const client = createTestClient()
 	client.accessToken = accessToken
 	await client.getTags()
-	const url = vi.mocked(client.fetchFn).mock.lastCall![0]
-	expect(url).toHaveSearchParam("access_token", accessToken)
+	const url = client.fetchFn.mock.calls.at(-1)!.arguments[0]
+	assert.equal(new URL(url).searchParams.get("access_token"), accessToken)
 })
 
-it("uses repo meta if tags form is undefined", async ({ expect, client }) => {
-	vi.mocked(client.fetchFn).mockResolvedValue(Response.json({ tags: ["foo"], forms: {} }))
+test("uses repo meta if tags form is undefined", async () => {
+	const client = createTestClient()
+	client.fetchFn.mock.mockImplementation(async () => Response.json({ tags: ["foo"], forms: {} }))
 	const res = await client.getTags()
-	expect(res).toStrictEqual(["foo"])
+	assert.deepEqual(res, ["foo"])
 })
 
-it("uses repo meta if the form endpoint fails", async ({ expect, client }) => {
+test("uses repo meta if the form endpoint fails", async () => {
+	const client = createTestClient()
 	const forms = { tags: { action: "https://example.com/tags" } }
-	vi.mocked(client.fetchFn).mockImplementation(async (url) =>
+	client.fetchFn.mock.mockImplementation(async (url) =>
 		url === forms.tags.action
 			? Response.json([], { status: 500 })
 			: Response.json({ tags: ["foo"], forms }),
 	)
-	expect(await client.getTags()).toStrictEqual(["foo"])
+	assert.deepEqual(await client.getTags(), ["foo"])
 })
 
-it("sends fetch options with the repository request", async ({ expect, client }) => {
+test("sends fetch options with the repository request", async () => {
+	const client = createTestClient()
 	mockResponses(client, { repository: Response.json({ tags: ["foo"], forms: {} }) })
 	const fetchOptions = { headers: { foo: "bar" } }
-	expect(await client.getTags({ fetchOptions })).toStrictEqual(["foo"])
-	expect(client).toHaveFetchedRepo({}, fetchOptions)
+	assert.deepEqual(await client.getTags({ fetchOptions }), ["foo"])
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls[0].arguments[1], fetchOptions)
 })

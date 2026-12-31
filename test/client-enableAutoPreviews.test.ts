@@ -1,33 +1,37 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { it, mockResponses } from "./it"
+import { createTestClient, getSearches, mockResponses } from "./utils.ts"
 
-it("uses preview ref from browser cookie", async ({ expect, client }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
+test("uses preview ref from browser cookie", async (t) => {
+	const client = createTestClient()
+	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	mockResponses(client)
 	client.enableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
-it("re-enables after being disabled", async ({ expect, client }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
+test("re-enables after being disabled", async (t) => {
+	const client = createTestClient()
+	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	mockResponses(client)
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "ref" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "ref")
 	client.enableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
-it("reads an encoded preview cookie among other cookies", async ({ expect, client }) => {
+test("reads an encoded preview cookie among other cookies", async (t) => {
+	const client = createTestClient()
 	const cookie = "foo=bar; io.prismic.preview=https://example.com/?a=b%3Bc; baz=qux"
-	vi.stubGlobal("document", { cookie })
+	Object.assign(globalThis, { document: { cookie } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "https://example.com/?a=b;c" })
-	vi.unstubAllGlobals()
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "https://example.com/?a=b;c")
 })

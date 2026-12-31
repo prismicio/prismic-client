@@ -1,5 +1,5 @@
-import { version } from "../package.json"
 import { devMsg } from "./lib/devMsg.js"
+import { version } from "./version.js"
 
 /** The query parameter used to indicate if the client is in development mode to the API. */
 const PRISMIC_DEV_PARAM = "x-d"

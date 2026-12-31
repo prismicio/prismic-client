@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { WebhookBodyTestTrigger } from "@prismicio/client"
 
-import type { WebhookBodyTestTrigger } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic test trigger webhook structure", () => {
 	assertType<WebhookBodyTestTrigger>({

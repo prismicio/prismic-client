@@ -1,12 +1,18 @@
-import { PrismicError } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns release with matching ID", async ({ expect, client, accessToken, release }) => {
+import { PrismicError } from "@prismicio/client"
+
+import { accessToken, createTestClient, release } from "./utils.ts"
+
+test("returns release with matching ID", async () => {
+	const client = createTestClient()
 	client.accessToken = accessToken
 	const res = await client.getReleaseByID(release.id)
-	expect(res).toMatchObject({ ref: release.ref })
+	assert.partialDeepStrictEqual(res, { ref: release.ref })
 })
 
-it("throws if release with ID is not found", async ({ expect, client }) => {
-	await expect(() => client.getReleaseByID("invalid")).rejects.toThrow(PrismicError)
+test("throws if release with ID is not found", async () => {
+	const client = createTestClient()
+	await assert.rejects(async () => client.getReleaseByID("invalid"), PrismicError)
 })

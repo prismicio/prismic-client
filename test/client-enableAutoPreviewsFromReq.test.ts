@@ -1,15 +1,20 @@
-import { it, mockResponses } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("uses preview ref from server request", async ({ expect, client }) => {
+import { createTestClient, getSearches, mockResponses } from "./utils.ts"
+
+test("uses preview ref from server request", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.enableAutoPreviewsFromReq({
 		headers: { cookie: `io.prismic.preview=foo` },
 	})
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
-it("uses preview ref from Request", async ({ expect, client }) => {
+test("uses preview ref from Request", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.enableAutoPreviewsFromReq(
 		new Request("https://example.com/preview", {
@@ -17,20 +22,22 @@ it("uses preview ref from Request", async ({ expect, client }) => {
 		}),
 	)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
-it("falls back to master ref without preview cookie", async ({ expect, client }) => {
+test("falls back to master ref without preview cookie", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "" } })
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "ref" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "ref")
 })
 
-it("re-enables after being disabled", async ({ expect, client }) => {
+test("re-enables after being disabled", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.disableAutoPreviews()
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })

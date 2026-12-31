@@ -1,28 +1,32 @@
-import { asDate } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns a Date from a date field", async ({ expect }) => {
+import { asDate } from "@prismicio/client"
+
+import { docs } from "./utils.ts"
+
+test("returns a Date from a date field", () => {
 	const res = asDate("2021-05-12")
-	expect(res.toISOString()).toBe("2021-05-12T00:00:00.000Z")
+	assert.equal(res.toISOString(), "2021-05-12T00:00:00.000Z")
 })
 
-it("returns a Date from a timestamp field", async ({ expect }) => {
+test("returns a Date from a timestamp field", () => {
 	const res = asDate("2021-05-11T22:00:00+0000")
-	expect(res.toISOString()).toBe("2021-05-11T22:00:00.000Z")
+	assert.equal(res.toISOString(), "2021-05-11T22:00:00.000Z")
 })
 
-it("returns a Date from a document's first_publication_date", async ({ expect, docs }) => {
+test("returns a Date from a document's first_publication_date", () => {
 	const res = asDate(docs.default.first_publication_date)
-	expect(res).toEqual(new Date(docs.default.first_publication_date))
+	assert.deepEqual(res, new Date(docs.default.first_publication_date))
 })
 
-it("returns a Date from a document's last_publication_date", async ({ expect, docs }) => {
+test("returns a Date from a document's last_publication_date", () => {
 	const res = asDate(docs.default.last_publication_date)
-	expect(res).toEqual(new Date(docs.default.last_publication_date))
+	assert.deepEqual(res, new Date(docs.default.last_publication_date))
 })
 
-it("returns null for null and undefined input", async ({ expect }) => {
+test("returns null for null and undefined input", () => {
 	const res = asDate(null)
-	expect(res).toBeNull()
-	expect(asDate(undefined)).toBeNull()
+	assert.equal(res, null)
+	assert.equal(asDate(undefined), null)
 })

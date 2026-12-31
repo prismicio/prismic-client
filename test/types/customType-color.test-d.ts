@@ -1,7 +1,7 @@
+import type { CustomTypeModelColorField } from "@prismicio/client"
 import type { Color } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelColorField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelColorField>({

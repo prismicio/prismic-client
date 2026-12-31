@@ -1,6 +1,6 @@
-import { expectTypeOf, it } from "vitest"
+import type * as client from "@prismicio/client"
 
-import type * as client from "../../src"
+import { expectTypeOf, it } from "./assert.ts"
 
 export type {
 	AbortSignalLike,
@@ -173,12 +173,12 @@ export type {
 	WebhookBodyAPIUpdate,
 	WebhookBodyTestTrigger,
 	WriteClientConfig,
-} from "../../src"
+} from "@prismicio/client"
 export type {
 	RichTextFunctionSerializer,
 	RichTextMapSerializer,
 	RichTextMapSerializerFunction,
-} from "../../src/richtext"
+} from "@prismicio/client/richtext"
 
 it("exports deprecated names", () => {
 	expectTypeOf<client.HTMLMapSerializer>().toEqualTypeOf<client.HTMLRichTextMapSerializer>()

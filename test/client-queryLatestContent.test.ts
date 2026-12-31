@@ -1,10 +1,14 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("fetches the latest content", async ({ expect, client, accessToken, release, masterRef }) => {
+import { accessToken, createTestClient, getSearches, masterRef, release } from "./utils.ts"
+
+test("fetches the latest content", async () => {
+	const client = createTestClient()
 	client.queryContentFromReleaseByID(release.id)
 	await client.get({ accessToken })
-	expect(client).toHaveLastFetchedContentAPI({ ref: release.ref })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), release.ref)
 	client.queryLatestContent()
 	await client.get({ accessToken })
-	expect(client).toHaveLastFetchedContentAPI({ ref: masterRef })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), masterRef)
 })

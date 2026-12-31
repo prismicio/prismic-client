@@ -1,6 +1,6 @@
-import { expectTypeOf, it } from "vitest"
+import type { WebhookBody, WebhookBodyAPIUpdate, WebhookBodyTestTrigger } from "@prismicio/client"
 
-import type { WebhookBody, WebhookBodyAPIUpdate, WebhookBodyTestTrigger } from "../../src"
+import { expectTypeOf, it } from "./assert.ts"
 
 it("supports any webhook body", () => {
 	expectTypeOf<WebhookBodyAPIUpdate>().toExtend<WebhookBody>()

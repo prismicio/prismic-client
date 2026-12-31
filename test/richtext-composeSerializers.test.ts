@@ -1,6 +1,8 @@
-import type { RichTextField } from "../src"
-import { composeSerializers, serialize } from "../src/richtext"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { RichTextField } from "@prismicio/client"
+import { composeSerializers, serialize } from "@prismicio/client/richtext"
 
 const field: RichTextField = [
 	{
@@ -15,7 +17,7 @@ const field: RichTextField = [
 	},
 ]
 
-it("composes multiple serializers", async ({ expect }) => {
+test("composes multiple serializers", async () => {
 	const res = composeSerializers(
 		(type, _node, text, children, _key) => {
 			if (type === "paragraph") {
@@ -31,13 +33,13 @@ it("composes multiple serializers", async ({ expect }) => {
 		},
 	)
 	const serialized = serialize(field, res)
-	expect(serialized).toStrictEqual([
+	assert.deepEqual(serialized, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
 		"<p data-foo>baz</p>",
 	])
 })
 
-it("ignores undefined serializers", async ({ expect }) => {
+test("ignores undefined serializers", async () => {
 	const res = composeSerializers(undefined, (type, _node, text, children, _key) => {
 		if (type === "paragraph") {
 			return `<p data-foo>${children.join("")}</p>`
@@ -48,7 +50,7 @@ it("ignores undefined serializers", async ({ expect }) => {
 		}
 	})
 	const serialized = serialize(field, res)
-	expect(serialized).toStrictEqual([
+	assert.deepEqual(serialized, [
 		"<p data-foo>foo <strong data-bar>bar</strong></p>",
 		"<p data-foo>baz</p>",
 	])

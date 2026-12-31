@@ -1,6 +1,4 @@
-import { expectTypeOf, it } from "vitest"
-
-import { createClient, createWriteClient } from "../../src"
+import { createClient, createWriteClient } from "@prismicio/client"
 import type {
 	Client,
 	PrismicDocument,
@@ -9,7 +7,9 @@ import type {
 	Ref,
 	Repository,
 	WriteClient,
-} from "../../src"
+} from "@prismicio/client"
+
+import { expectTypeOf, it } from "./assert.ts"
 
 type FooDocument = PrismicDocument<Record<string, never>, "foo">
 type BarDocument = PrismicDocument<Record<string, never>, "bar">
@@ -349,7 +349,7 @@ it("creates a write client", () => {
 	const client = createWriteClient<Documents>("example", { writeToken: "token" })
 	expectTypeOf(client).toEqualTypeOf<WriteClient<Documents>>()
 	expectTypeOf(client).toExtend<Client<Documents>>()
-	expectTypeOf(client.migrate).returns.resolves.toBeVoid()
+	expectTypeOf(client.migrate).returns.resolves.toEqualTypeOf<void>()
 	expectTypeOf(
 		client.publishMigrationRelease,
 	).returns.resolves.toEqualTypeOf<PublishMigrationReleaseResult>()

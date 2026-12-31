@@ -1,10 +1,15 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import type { Fixtures } from "./it"
-import { it as base } from "./it"
+import { createMigration } from "@prismicio/client"
 
-// The Migration API is slow and has low rate limits.
-vi.setConfig({ testTimeout: 60000 })
+import {
+	createTestWriteClient,
+	docs,
+	getAsset,
+	getDocumentData,
+	getMigrationDocuments,
+} from "./utils.ts"
 
 const png = Uint8Array.from(
 	atob(
@@ -13,133 +18,124 @@ const png = Uint8Array.from(
 	(c) => c.charCodeAt(0),
 )
 
-let migrated: ReturnType<typeof migrateFields> | undefined
-const it = base.extend<{ migrated: Awaited<ReturnType<typeof migrateFields>> }>({
-	migrated: async ({ writeClient, migration, docs, repository }, use) => {
-		migrated ??= migrateFields({ writeClient, migration, docs, repository })
-		await use(await migrated)
-	},
-})
+const migrated = await migrateFields()
 
-it("supports fields outside of groups", ({ expect, migrated, docs }) => {
+test("supports fields outside of groups", () => {
 	const { topLevel, image } = migrated
-	expect(topLevel.image.origin.id).toBe(image.asset?.id)
-	expect(topLevel.link.id).toBe(docs.default.id)
-	expect(topLevel.richtext[0].data.origin.id).toBe(image.asset?.id)
+	assert.equal(topLevel.image.origin.id, image.asset?.id)
+	assert.equal(topLevel.link.id, docs.default.id)
+	assert.equal(topLevel.richtext[0].data.origin.id, image.asset?.id)
 })
 
-it("supports image with asset", ({ expect, migrated }) => {
+test("supports image with asset", () => {
 	const { fields, image } = migrated
-	expect(fields.image.image.origin.id).toBe(image.asset?.id)
-	expect(fields.image.image.url).toBe(image.asset?.url)
+	assert.equal(fields.image.image.origin.id, image.asset?.id)
+	assert.equal(fields.image.image.url, image.asset?.url)
 })
 
-it("supports image with thumbnails", ({ expect, migrated }) => {
+test("supports image with thumbnails", () => {
 	const { fields, image, square } = migrated
 	const field = fields.imageWithThumbnail.image
-	expect(field.origin.id).toBe(image.asset?.id)
-	expect(field.url).toBe(image.asset?.url)
-	expect(field.thumbnails.square.origin.id).toBe(square.asset?.id)
-	expect(field.thumbnails.square.url).toBe(square.asset?.url)
+	assert.equal(field.origin.id, image.asset?.id)
+	assert.equal(field.url, image.asset?.url)
+	assert.equal(field.thumbnails.square.origin.id, square.asset?.id)
+	assert.equal(field.thumbnails.square.url, square.asset?.url)
 })
 
-it("supports image from another repository", async ({ expect, migrated, getAsset }) => {
+test("supports image from another repository", async () => {
 	const field = migrated.externalFields.image.image
 	const asset = await getAsset({ id: field.origin.id })
-	expect(field.url).toBe(asset.url)
+	assert.equal(field.url, asset.url)
 })
 
-it("supports link to media with text", ({ expect, migrated }) => {
+test("supports link to media with text", () => {
 	const { fields, image } = migrated
-	expect(fields.mediaWithText.link.id).toBe(image.asset?.id)
-	expect(fields.mediaWithText.link.text).toBe("foo")
+	assert.equal(fields.mediaWithText.link.id, image.asset?.id)
+	assert.equal(fields.mediaWithText.link.text, "foo")
 })
 
-it("supports link to media with non-image file", ({ expect, migrated }) => {
+test("supports link to media with non-image file", () => {
 	const { fields, pdf } = migrated
-	expect(fields.mediaWithPDF.link.id).toBe(pdf.asset?.id)
-	expect(fields.mediaWithPDF.link.url).toMatch(/\.pdf$/)
+	assert.equal(fields.mediaWithPDF.link.id, pdf.asset?.id)
+	assert.match(fields.mediaWithPDF.link.url, /\.pdf$/)
 })
 
-it("supports content relationship with document", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.document.link.id).toBe(docs.default.id)
+test("supports content relationship with document", () => {
+	assert.equal(migrated.fields.document.link.id, docs.default.id)
 })
 
-it("supports content relationship with lazy document", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.lazyDocument.link.id).toBe(docs.default.id)
+test("supports content relationship with lazy document", () => {
+	assert.equal(migrated.fields.lazyDocument.link.id, docs.default.id)
 })
 
-it("supports content relationship with document as ID", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.documentAsID.link.id).toBe(docs.default.id)
+test("supports content relationship with document as ID", () => {
+	assert.equal(migrated.fields.documentAsID.link.id, docs.default.id)
 })
 
-it("supports content relationship with lazy document as ID", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.lazyDocumentAsID.link.id).toBe(docs.default.id)
+test("supports content relationship with lazy document as ID", () => {
+	assert.equal(migrated.fields.lazyDocumentAsID.link.id, docs.default.id)
 })
 
-it("supports content relationship with ID", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.documentID.link.id).toBe(docs.default.id)
+test("supports content relationship with ID", () => {
+	assert.equal(migrated.fields.documentID.link.id, docs.default.id)
 })
 
-it("supports content relationship with text", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.documentWithText.link.id).toBe(docs.default.id)
-	expect(migrated.fields.documentWithText.link.text).toBe("foo")
+test("supports content relationship with text", () => {
+	assert.equal(migrated.fields.documentWithText.link.id, docs.default.id)
+	assert.equal(migrated.fields.documentWithText.link.text, "foo")
 })
 
-it("supports content relationship with variant", ({ expect, migrated, docs }) => {
-	expect(migrated.fields.documentWithVariant.var_link.id).toBe(docs.default.id)
-	expect(migrated.fields.documentWithVariant.var_link.variant).toBe("foo")
+test("supports content relationship with variant", () => {
+	assert.equal(migrated.fields.documentWithVariant.var_link.id, docs.default.id)
+	assert.equal(migrated.fields.documentWithVariant.var_link.variant, "foo")
 })
 
-it("supports content relationship with release document", ({ expect, migrated }) => {
-	expect(migrated.fields.releaseDocument.link.id).toBe(migrated.releaseDoc.document.id)
+test("supports content relationship with release document", () => {
+	assert.equal(migrated.fields.releaseDocument.link.id, migrated.releaseDoc.document.id)
 })
 
-it("supports content relationship with lazy release document", ({ expect, migrated }) => {
-	expect(migrated.fields.lazyReleaseDocument.link.id).toBe(migrated.releaseDoc.document.id)
+test("supports content relationship with lazy release document", () => {
+	assert.equal(migrated.fields.lazyReleaseDocument.link.id, migrated.releaseDoc.document.id)
 })
 
-it("supports content relationship from another repository", ({ expect, migrated }) => {
+test("supports content relationship from another repository", () => {
 	const { externalFields, externalReleaseDoc } = migrated
-	expect(externalFields.document.link.id).toBe(externalReleaseDoc.document.id)
+	assert.equal(externalFields.document.link.id, externalReleaseDoc.document.id)
 })
 
-it("supports rich text image with link", ({ expect, migrated, docs }) => {
+test("supports rich text image with link", () => {
 	const { fields, image } = migrated
 	const node = fields.richTextImage.richtext[0].data
-	expect(node.origin.id).toBe(image.asset?.id)
-	expect(node.url).toBe(image.asset?.url)
-	expect(node.linkTo.id).toBe(docs.default.id)
+	assert.equal(node.origin.id, image.asset?.id)
+	assert.equal(node.url, image.asset?.url)
+	assert.equal(node.linkTo.id, docs.default.id)
 })
 
-it("supports rich text image from another repository", async ({ expect, migrated, getAsset }) => {
+test("supports rich text image from another repository", async () => {
 	const node = migrated.externalFields.richTextImage.richtext[0].data
 	const asset = await getAsset({ id: node.origin.id })
-	expect(node.url).toBe(asset.url)
+	assert.equal(node.url, asset.url)
 })
 
-it("supports rich text link to media", ({ expect, migrated }) => {
+test("supports rich text link to media", () => {
 	const { fields, image } = migrated
-	expect(fields.richTextMedia.richtext[0].content.spans[0].data.id).toBe(image.asset?.id)
+	assert.equal(fields.richTextMedia.richtext[0].content.spans[0].data.id, image.asset?.id)
 })
 
-it("supports rich text link to document", ({ expect, migrated, docs }) => {
+test("supports rich text link to document", () => {
 	const { fields } = migrated
-	expect(fields.richTextDocument.richtext[0].content.spans[0].data.id).toBe(docs.default2.id)
+	assert.equal(fields.richTextDocument.richtext[0].content.spans[0].data.id, docs.default2.id)
 })
 
-it("supports rich text link to release document", ({ expect, migrated }) => {
+test("supports rich text link to release document", () => {
 	const { fields, releaseDoc } = migrated
 	const node = fields.richTextReleaseDocument.richtext[0]
-	expect(node.content.spans[0].data.id).toBe(releaseDoc.document.id)
+	assert.equal(node.content.spans[0].data.id, releaseDoc.document.id)
 })
 
-async function migrateFields({
-	writeClient,
-	migration,
-	docs,
-	repository,
-}: Pick<Fixtures, "writeClient" | "migration" | "docs" | "repository">) {
+async function migrateFields() {
+	const writeClient = createTestWriteClient()
+	const migration = createMigration()
 	const { type, lang, id } = docs.default
 
 	const image = migration.createAsset(new File([png], "image.png"), "image.png")
@@ -201,12 +197,11 @@ async function migrateFields({
 
 	await writeClient.migrate(migration)
 
-	const release = await repository.getMigrationRelease()
-	const { results } = await repository.getDocuments({ statuses: [`release:${release.id}`] })
+	const releaseDocs = await getMigrationDocuments()
 	const getData = async (id: string | undefined) => {
-		const result = results.find((result) => result.id === id)!
+		const { versions } = releaseDocs.find((doc) => doc.id === id)!
 
-		return await repository.getDocumentData(result.versions[0].version_id)
+		return await getDocumentData(versions[0].version_id)
 	}
 	const data = await getData(doc.document.id)
 	const externalData = await getData(externalDoc.document.id)

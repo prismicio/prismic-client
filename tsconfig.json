@@ -8,14 +8,15 @@
 		"declaration": true,
 		"declarationMap": true,
 		"moduleResolution": "bundler",
-		"resolveJsonModule": true,
 		"allowSyntheticDefaultImports": true,
 		"esModuleInterop": true,
 
 		"forceConsistentCasingInFileNames": true,
 		"jsx": "preserve",
 		"lib": ["esnext", "dom", "dom.iterable"],
-		"types": ["node"]
+		"types": ["node"],
+		"noEmit": true,
+		"allowImportingTsExtensions": true
 	},
-	"exclude": ["node_modules", "dist", "examples"]
+	"exclude": ["src/process.d.ts", "node_modules", "dist", "examples"]
 }

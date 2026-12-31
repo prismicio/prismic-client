@@ -1,11 +1,11 @@
-import type { DynamicSlices } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModelSharedSlice,
 	CustomTypeModelSlice,
 	CustomTypeModelSliceZoneField,
-} from "../../src"
+} from "@prismicio/client"
+import type { DynamicSlices } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelSliceZoneField>({

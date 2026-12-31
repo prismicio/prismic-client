@@ -1,9 +1,14 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns matching documents", async ({ expect, client, docs }) => {
+import { createTestClient, docs } from "./utils.ts"
+
+test("returns matching documents", async () => {
+	const client = createTestClient()
 	const tags = docs.default3.tags
 	const res = await client.getAllBySomeTags(tags)
-	expect(res.map((doc) => doc.id).sort()).toEqual(
+	assert.deepEqual(
+		res.map((doc) => doc.id).sort(),
 		[docs.default.id, docs.default2.id, docs.default3.id, docs.default4.id].sort(),
 	)
 })

@@ -1,7 +1,7 @@
+import type { CustomTypeModelTimestampField } from "@prismicio/client"
 import type { Timestamp } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { CustomTypeModelTimestampField } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelTimestampField>({

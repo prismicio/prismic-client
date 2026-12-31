@@ -1,13 +1,17 @@
-import { version } from "../package.json"
-import type { FilledImageFieldImage, Migration } from "../src"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { FilledImageFieldImage, Migration } from "@prismicio/client"
 import {
 	ForbiddenError,
 	InvalidDataError,
 	NotFoundError,
 	PrismicError,
 	createMigration,
-} from "../src"
-import { it, mockMigrate } from "./it"
+} from "@prismicio/client"
+import pkg from "@prismicio/client/package.json" with { type: "json" }
+
+import { mockMigrate } from "./utils.ts"
 
 const pending = { type: "page", lang: "en-us", uid: "foo", tags: ["foo"], data: {} }
 const existing = {
@@ -46,46 +50,59 @@ async function migrateData(migration: Migration, data: Record<string, unknown>) 
 	return requests.find(({ name }) => name === "PUT /documents/title-id")!.body.data
 }
 
-it("sends a new document before its data", async ({ expect, migration }) => {
+test("sends a new document before its data", async () => {
+	const migration = createMigration()
 	const masterLanguageDocument = migration.updateDocument({ ...existing, id: "master" })
 	const data = { foo: "bar" }
 	migration.createDocument({ ...pending, data }, "title", { masterLanguageDocument })
 	const { requests } = await mockMigrate(migration)
 	const headers = {
 		"content-type": "application/json",
-		"x-client": `prismicio-client/${version}`,
+		"x-client": `prismicio-client/${pkg.version}`,
 		authorization: "Bearer token",
 		repository: "example",
 	}
-	expect(requests.find(({ name }) => name === "POST /documents")).toMatchObject({
-		headers,
-		body: { ...pending, title: "title", alternate_language_id: "master", data: {} },
-	})
-	expect(requests.find(({ name }) => name === "PUT /documents/title-id")).toMatchObject({
-		headers,
-		body: { title: "title", uid: "foo", tags: ["foo"], data },
-	})
+	assert.partialDeepStrictEqual(
+		requests.find(({ name }) => name === "POST /documents"),
+		{
+			headers,
+			body: { ...pending, title: "title", alternate_language_id: "master", data: {} },
+		},
+	)
+	assert.partialDeepStrictEqual(
+		requests.find(({ name }) => name === "PUT /documents/title-id"),
+		{
+			headers,
+			body: { title: "title", uid: "foo", tags: ["foo"], data },
+		},
+	)
 })
 
-it("sends an updated document", async ({ expect, migration }) => {
+test("sends an updated document", async () => {
+	const migration = createMigration()
 	migration.updateDocument(existing, "new title")
 	const { requests } = await mockMigrate(migration)
-	expect(requests.find(({ name }) => name === "PUT /documents/id")).toMatchObject({
-		body: { title: "new title", uid: "foo", tags: ["foo"], data: {} },
-	})
+	assert.partialDeepStrictEqual(
+		requests.find(({ name }) => name === "PUT /documents/id"),
+		{
+			body: { title: "new title", uid: "foo", tags: ["foo"], data: {} },
+		},
+	)
 })
 
-it("creates documents in the master language first", async ({ expect, migration }) => {
+test("creates documents in the master language first", async () => {
+	const migration = createMigration()
 	migration.createDocument({ ...pending }, "first")
 	migration.createDocument({ ...pending, lang: "fr-fr" }, "french")
 	migration.createDocument({ ...pending }, "second")
 	const { requests } = await mockMigrate(migration)
 	const titles = requests.filter(({ name }) => name === "POST /documents").map((r) => r.body.title)
-	expect(titles).toHaveLength(3)
-	expect(titles.at(-1)).toBe("french")
+	assert.equal(titles.length, 3)
+	assert.equal(titles.at(-1), "french")
 })
 
-it("uploads assets from every kind of source", async ({ expect, migration }) => {
+test("uploads assets from every kind of source", async () => {
+	const migration = createMigration()
 	const url = "https://example.com/image.png"
 	migration.createAsset(url, "string.png")
 	migration.createAsset(new URL(url), "url.png")
@@ -95,37 +112,44 @@ it("uploads assets from every kind of source", async ({ expect, migration }) => 
 	const files = requests
 		.filter(({ name }) => name === "POST /assets")
 		.map(({ body }): File => body.file)
-	expect(files.map(({ name, type }) => [name, type])).toStrictEqual([
-		["string.png", "image/png"],
-		["url.png", "image/png"],
-		["file.txt", "text/plain"],
-		["content.txt", ""],
-	])
-	expect(await files[0].text()).toBe("file")
-	expect(await files[3].text()).toBe("content")
+	assert.deepEqual(
+		files.map(({ name, type }) => [name, type]),
+		[
+			["string.png", "image/png"],
+			["url.png", "image/png"],
+			["file.txt", "text/plain"],
+			["content.txt", ""],
+		],
+	)
+	assert.equal(await files[0].text(), "file")
+	assert.equal(await files[3].text(), "content")
 })
 
-it("sends asset metadata and only creates missing tags", async ({ expect, migration }) => {
+test("sends asset metadata and only creates missing tags", async () => {
+	const migration = createMigration()
 	const metadata = { notes: "notes", credits: "credits", alt: "alt" }
 	migration.createAsset("content", "a.txt", { ...metadata, tags: ["existing", "new"] })
 	const { requests } = await mockMigrate(migration)
-	expect(requests.find(({ name }) => name === "POST /assets")!.body).toMatchObject(metadata)
+	assert.partialDeepStrictEqual(
+		requests.find(({ name }) => name === "POST /assets")!.body,
+		metadata,
+	)
 	const headers = { "content-type": "application/json" }
-	expect(requests.filter(({ name }) => name === "POST /tags")).toMatchObject([
-		{ headers, body: { name: "new" } },
-	])
-	expect(requests.find(({ name }) => name === "PATCH /assets/a.txt-id")).toMatchObject({
-		headers,
-		body: { tags: ["existing-id", "new-id"] },
-	})
+	const tagRequests = requests.filter(({ name }) => name === "POST /tags")
+	assert.equal(tagRequests.length, 1)
+	assert.partialDeepStrictEqual(tagRequests, [{ headers, body: { name: "new" } }])
+	const updateRequest = requests.find(({ name }) => name === "PATCH /assets/a.txt-id")!
+	assert.partialDeepStrictEqual(updateRequest.headers, headers)
+	assert.deepEqual(updateRequest.body.tags, ["existing-id", "new-id"])
 })
 
-it("migrates images with their edits and metadata", async ({ expect, migration }) => {
+test("migrates images with their edits and metadata", async () => {
+	const migration = createMigration()
 	const thumbnail = { ...image, id: "thumbnail", url: "https://example.com/id_thumbnail.png" }
 	const data = await migrateData(migration, { image: { ...image, thumbnail, empty: {} } })
 	const { edit, alt, copyright } = image
 	const dimensions = { width: 1, height: 2 }
-	expect(data.image).toStrictEqual({
+	assert.deepEqual(data.image, {
 		id: "image.png-id",
 		url: "https://images.prismic.io/example/image.png?w=100",
 		dimensions,
@@ -143,12 +167,13 @@ it("migrates images with their edits and metadata", async ({ expect, migration }
 	})
 })
 
-it("migrates new images with default values", async ({ expect, migration }) => {
+test("migrates new images with default values", async () => {
+	const migration = createMigration()
 	const image = migration.createAsset("content", "a.png")
 	migration.createDocument({ ...pending, data: { image } }, "title")
 	const { requests } = await mockMigrate(migration)
 	const request = requests.find(({ name }) => name === "PUT /documents/title-id")!
-	expect(request.body.data.image).toStrictEqual({
+	assert.deepEqual(request.body.data.image, {
 		id: "a.png-id",
 		url: "https://images.prismic.io/example/a.png?auto=format",
 		dimensions: { width: 1, height: 2 },
@@ -158,7 +183,7 @@ it("migrates new images with default values", async ({ expect, migration }) => {
 	})
 })
 
-it("prefers an image's own alt text", async ({ expect }) => {
+test("prefers an image's own alt text", async () => {
 	const getAlt = async (alt?: string) => {
 		const migration = createMigration()
 		migration.createAsset(image)
@@ -166,11 +191,12 @@ it("prefers an image's own alt text", async ({ expect }) => {
 
 		return data.image.alt
 	}
-	expect(await getAlt("own")).toBe("own")
-	expect(await getAlt()).toBe("alt")
+	assert.equal(await getAlt("own"), "own")
+	assert.equal(await getAlt(), "alt")
 })
 
-it("migrates links with their text and variant", async ({ expect, migration }) => {
+test("migrates links with their text and variant", async () => {
+	const migration = createMigration()
 	const target = { ...existing, id: "target" }
 	migration.createDocumentFromPrismic(target, "target")
 	const options = { text: "text", variant: "variant" }
@@ -179,28 +205,30 @@ it("migrates links with their text and variant", async ({ expect, migration }) =
 		media: { ...media, ...options },
 		web: { link_type: "Web", url: "https://example.com", ...options },
 	})
-	expect(data).toStrictEqual({
+	assert.deepEqual(data, {
 		document: { link_type: "Document", id: "target-id", ...options },
 		media: { link_type: "Media", id: "document.pdf-id", ...options },
 		web: { link_type: "Web", url: "https://example.com", ...options },
 	})
 })
 
-it("migrates links to missing documents", async ({ expect, migration }) => {
+test("migrates links to missing documents", async () => {
+	const migration = createMigration()
 	const data = await migrateData(migration, {
 		broken: { ...link, id: "broken", isBroken: true, text: "text" },
 		missing: { ...link, id: "missing", text: "text" },
 	})
-	expect(data.broken).toMatchObject({ link_type: "Document", text: "text" })
-	expect(data.broken.id).toHaveLength(16)
-	expect(data.missing).toStrictEqual({ link_type: "Any", text: "text" })
+	assert.partialDeepStrictEqual(data.broken, { link_type: "Document", text: "text" })
+	assert.equal(data.broken.id.length, 16)
+	assert.deepEqual(data.missing, { link_type: "Any", text: "text" })
 })
 
-it("migrates rich text images with their link", async ({ expect, migration }) => {
+test("migrates rich text images with their link", async () => {
+	const migration = createMigration()
 	const [node] = (
 		await migrateData(migration, { richtext: [{ type: "image", ...image, linkTo: media }] })
 	).richtext
-	expect(node).toMatchObject({
+	assert.partialDeepStrictEqual(node, {
 		type: "image",
 		id: "image.png-id",
 		alt: "alt",
@@ -208,7 +236,8 @@ it("migrates rich text images with their link", async ({ expect, migration }) =>
 	})
 })
 
-it("sends fetch options with every request", async ({ expect, migration }) => {
+test("sends fetch options with every request", async () => {
+	const migration = createMigration()
 	migration.createAsset("https://example.com/image.png", "a.png")
 	migration.createAsset(new URL("https://example.com/image.png"), "b.png")
 	migration.createDocument({ ...pending }, "title")
@@ -216,7 +245,8 @@ it("sends fetch options with every request", async ({ expect, migration }) => {
 	const { requests } = await mockMigrate(migration, {
 		fetchOptions: { signal, headers: { foo: "bar" } },
 	})
-	expect(new Set(requests.map(({ name }) => name))).toStrictEqual(
+	assert.deepEqual(
+		new Set(requests.map(({ name }) => name)),
 		new Set([
 			"GET /image.png",
 			"POST /assets",
@@ -226,35 +256,39 @@ it("sends fetch options with every request", async ({ expect, migration }) => {
 		]),
 	)
 	for (const request of requests) {
-		expect(request.headers).toMatchObject({ foo: "bar" })
-		expect(request.signal).toBe(signal)
+		assert.partialDeepStrictEqual(request.headers, { foo: "bar" })
+		assert.equal(request.signal, signal)
 	}
 })
 
-it.for([
+for (const name of [
 	"POST /assets",
 	"GET /tags",
 	"POST /tags",
 	"PATCH /assets/a.txt-id",
 	"POST /documents",
 	"PUT /documents/title-id",
-])("throws the right error when %s fails", async (name, { expect, migration }) => {
-	migration.createAsset("content", "a.txt", { tags: ["new"] })
-	migration.createDocument({ ...pending }, "title")
-	for (const [status, error] of [
-		[400, InvalidDataError],
-		[401, ForbiddenError],
-		[403, ForbiddenError],
-		[404, NotFoundError],
-		[500, PrismicError],
-		[503, PrismicError],
-	] as const) {
-		const response = { [name.includes("documents") ? "message" : "error"]: "foo" }
-		const res = await mockMigrate(migration, {
-			responses: { [name]: Response.json(response, { status }) },
-		}).catch((error) => error)
-		expect(res).toBeInstanceOf(PrismicError)
-		expect(res.constructor).toBe(error)
-		expect(res).toMatchObject({ message: "foo", response })
-	}
-})
+]) {
+	test(`throws the right error when ${name} fails`, async () => {
+		const migration = createMigration()
+		migration.createAsset("content", "a.txt", { tags: ["new"] })
+		migration.createDocument({ ...pending }, "title")
+		for (const [status, error] of [
+			[400, InvalidDataError],
+			[401, ForbiddenError],
+			[403, ForbiddenError],
+			[404, NotFoundError],
+			[500, PrismicError],
+			[503, PrismicError],
+		] as const) {
+			const response = { [name.includes("documents") ? "message" : "error"]: "foo" }
+			const res = await mockMigrate(migration, {
+				responses: { [name]: Response.json(response, { status }) },
+			}).catch((error) => error)
+			assert.ok(res instanceof PrismicError)
+			assert.equal(res.constructor, error)
+			assert.equal(res.message, "foo")
+			assert.deepEqual(res.response, response)
+		}
+	})
+}

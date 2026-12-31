@@ -1,4 +1,3 @@
-import { name, version } from "../package.json"
 import { Client } from "./Client.js"
 import type { ClientConfig, FetchParams } from "./Client.js"
 // oxlint-disable-next-line no-unused-vars
@@ -30,8 +29,9 @@ import type {
 	PrismicMigrationDocument,
 } from "./types/migration/Document.js"
 import type { PrismicDocument } from "./types/value/document.js"
+import { version } from "./version.js"
 
-const CLIENT_IDENTIFIER = `${name.replace("@", "").replace("/", "-")}/${version}`
+const CLIENT_IDENTIFIER = `prismicio-client/${version}`
 
 /**
  * Extracts one or more Prismic document types that match a given Prismic document type. If no

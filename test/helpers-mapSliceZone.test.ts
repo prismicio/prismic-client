@@ -1,8 +1,8 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { mock, test } from "node:test"
 
-import type { SharedSlice, Slice } from "../src"
-import { mapSliceZone } from "../src"
-import { it } from "./it"
+import type { SharedSlice, Slice } from "@prismicio/client"
+import { mapSliceZone } from "@prismicio/client"
 
 const slice1: SharedSlice = {
 	id: "id1",
@@ -22,12 +22,12 @@ const slice2: Slice = {
 }
 const slices = [slice1, slice2]
 
-it("maps a slice zone", async ({ expect }) => {
+test("maps a slice zone", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ foo: "bar" }),
 		type2: async () => ({ baz: "qux" }),
 	})
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{
 			__mapped: true,
 			id: slices[0].id,
@@ -43,12 +43,12 @@ it("maps a slice zone", async ({ expect }) => {
 	])
 })
 
-it("supports mapping functions that return undefined", async ({ expect }) => {
+test("supports mapping functions that return undefined", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => undefined,
 		type2: () => undefined,
 	})
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{
 			__mapped: true,
 			id: slices[0].id,
@@ -62,44 +62,48 @@ it("supports mapping functions that return undefined", async ({ expect }) => {
 	])
 })
 
-it("supports overriding id and slice_type", async ({ expect }) => {
+test("supports overriding id and slice_type", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ id: "foo", slice_type: "bar" }),
 		type2: () => ({ id: "baz", slice_type: "qux" }),
 	})
 
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{ __mapped: true, id: "foo", slice_type: "bar" },
 		{ __mapped: true, id: "baz", slice_type: "qux" },
 	])
 })
 
-it("provides slice data to mapping functions", async ({ expect }) => {
-	const mapper1 = vi.fn()
-	const mapper2 = vi.fn()
+test("provides slice data to mapping functions", async () => {
+	const mapper1 = mock.fn()
+	const mapper2 = mock.fn()
 
 	await mapSliceZone(slices, {
 		type1: mapper1,
 		type2: mapper2,
 	})
-	expect(mapper1).toHaveBeenCalledWith({
-		context: undefined,
-		index: 0,
-		slice: slice1,
-		slices,
-	})
-	expect(mapper2).toHaveBeenCalledWith({
-		context: undefined,
-		index: 1,
-		slice: slice2,
-		slices,
-	})
+	assert.deepEqual(mapper1.mock.calls[0].arguments, [
+		{
+			context: undefined,
+			index: 0,
+			slice: slice1,
+			slices,
+		},
+	])
+	assert.deepEqual(mapper2.mock.calls[0].arguments, [
+		{
+			context: undefined,
+			index: 1,
+			slice: slice2,
+			slices,
+		},
+	])
 })
 
-it("supports context", async ({ expect }) => {
+test("supports context", async () => {
 	const context = { foo: "bar" }
-	const mapper1 = vi.fn()
-	const mapper2 = vi.fn()
+	const mapper1 = mock.fn()
+	const mapper2 = mock.fn()
 	await mapSliceZone(
 		slices,
 		{
@@ -108,26 +112,30 @@ it("supports context", async ({ expect }) => {
 		},
 		context,
 	)
-	expect(mapper1).toHaveBeenCalledWith({
-		context,
-		index: 0,
-		slice: slice1,
-		slices: slices,
-	})
-	expect(mapper2).toHaveBeenCalledWith({
-		context,
-		index: 1,
-		slice: slice2,
-		slices: slices,
-	})
+	assert.deepEqual(mapper1.mock.calls[0].arguments, [
+		{
+			context,
+			index: 0,
+			slice: slice1,
+			slices: slices,
+		},
+	])
+	assert.deepEqual(mapper2.mock.calls[0].arguments, [
+		{
+			context,
+			index: 1,
+			slice: slice2,
+			slices: slices,
+		},
+	])
 })
 
-it("supports lazy-loaded mapping functions", async ({ expect }) => {
+test("supports lazy-loaded mapping functions", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: async () => ({ default: () => ({ foo: "bar" }) }),
 		type2: async () => () => ({ baz: "qux" }),
 	})
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{
 			__mapped: true,
 			id: slices[0].id,
@@ -143,17 +151,18 @@ it("supports lazy-loaded mapping functions", async ({ expect }) => {
 	])
 })
 
-it("does not treat a mapped default property as a lazy-loaded function", async ({ expect }) => {
+test("does not treat a mapped default property as a lazy-loaded function", async () => {
 	const res = await mapSliceZone([slice1], { type1: ({ slice }) => ({ default: slice.id }) })
-	expect(res).toMatchObject([{ __mapped: true, default: slice1.id }])
+	assert.equal(res.length, 1)
+	assert.partialDeepStrictEqual(res, [{ __mapped: true, default: slice1.id }])
 })
 
-it("skips slices without mapping function", async ({ expect }) => {
+test("skips slices without mapping function", async () => {
 	const res = await mapSliceZone(slices, {
 		type1: () => ({ foo: "bar" }),
 	})
 
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{
 			__mapped: true,
 			id: slices[0].id,
@@ -164,7 +173,7 @@ it("skips slices without mapping function", async ({ expect }) => {
 	])
 })
 
-it("supports GraphQL slice zones", async ({ expect }) => {
+test("supports GraphQL slice zones", async () => {
 	const slices = [
 		{ type: "foo", foo: "bar" },
 		{ type: "bar", bar: "baz" },
@@ -173,7 +182,7 @@ it("supports GraphQL slice zones", async ({ expect }) => {
 		foo: () => ({ abc: "abc" }),
 		bar: () => ({ def: "def" }),
 	})
-	expect(res).toStrictEqual([
+	assert.deepEqual(res, [
 		{ __mapped: true, type: "foo", abc: "abc" },
 		{ __mapped: true, type: "bar", def: "def" },
 	])

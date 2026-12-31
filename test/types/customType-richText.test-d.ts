@@ -1,11 +1,11 @@
-import type { RichText } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
-
 import type {
 	CustomTypeModelRichTextField,
 	CustomTypeModelRichTextMultiField,
 	CustomTypeModelRichTextSingleField,
-} from "../../src"
+} from "@prismicio/client"
+import type { RichText } from "@prismicio/types-internal/lib/customtypes"
+
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<CustomTypeModelRichTextMultiField>({

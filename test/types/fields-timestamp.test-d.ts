@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { TimestampField } from "@prismicio/client"
 
-import type { TimestampField } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<TimestampField>("1984-01-24T05:00:00+0000")

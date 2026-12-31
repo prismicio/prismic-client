@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { IntegrationAPIItem, IntegrationAPIResults } from "@prismicio/client"
 
-import type { IntegrationAPIItem, IntegrationAPIResults } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports IntegrationAPIItem structure", () => {
 	assertType<IntegrationAPIItem>({

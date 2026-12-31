@@ -1,16 +1,22 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { it, mockResponses } from "./it"
+import { createTestClient, getSearches, mockResponses } from "./utils.ts"
 
-it("ignores browser preview cookie when disabled", async ({ expect, client }) => {
-	vi.stubGlobal("document", { cookie: `io.prismic.preview=foo` })
+test("ignores browser preview cookie when disabled", async (t) => {
+	const client = createTestClient()
+	Object.assign(globalThis, { document: { cookie: `io.prismic.preview=foo` } })
+	t.after(() => Reflect.deleteProperty(globalThis, "document"))
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).not.toHaveFetchedContentAPI({ ref: "foo" })
-	vi.unstubAllGlobals()
+	assert.equal(
+		getSearches(client).some((params) => params.get("ref") === "foo"),
+		false,
+	)
 })
 
-it("ignores Request preview cookie when disabled", async ({ expect, client }) => {
+test("ignores Request preview cookie when disabled", async () => {
+	const client = createTestClient()
 	client.enableAutoPreviewsFromReq(
 		new Request("https://example.com/preview", {
 			headers: { cookie: `io.prismic.preview=foo` },
@@ -18,25 +24,30 @@ it("ignores Request preview cookie when disabled", async ({ expect, client }) =>
 	)
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).not.toHaveFetchedContentAPI({ ref: "foo" })
+	assert.equal(
+		getSearches(client).some((params) => params.get("ref") === "foo"),
+		false,
+	)
 })
 
-it("forgets the server request when disabled", async ({ expect, client }) => {
+test("forgets the server request when disabled", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
 	client.disableAutoPreviews()
 	client.enableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "ref" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "ref")
 })
 
-it("uses the configured ref when disabled", async ({ expect, client }) => {
+test("uses the configured ref when disabled", async () => {
+	const client = createTestClient()
 	mockResponses(client)
 	client.queryContentFromRef("bar")
 	client.enableAutoPreviewsFromReq({ headers: { cookie: "io.prismic.preview=foo" } })
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 	client.disableAutoPreviews()
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "bar" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "bar")
 })

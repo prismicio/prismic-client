@@ -1,7 +1,7 @@
+import type { SharedSliceModel, SharedSliceModelVariation } from "@prismicio/client"
 import type { SharedSlice } from "@prismicio/types-internal/lib/customtypes"
-import { assertType, expectTypeOf, it } from "vitest"
 
-import type { SharedSliceModel, SharedSliceModelVariation } from "../../src"
+import { assertType, expectTypeOf, it } from "./assert.ts"
 
 it("supports basic model", () => {
 	assertType<SharedSliceModel>({

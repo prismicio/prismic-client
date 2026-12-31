@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { BooleanField, PrismicDocument, Query } from "@prismicio/client"
 
-import type { BooleanField, PrismicDocument, Query } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic query structure", () => {
 	assertType<Query>({

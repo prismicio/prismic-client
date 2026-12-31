@@ -1,306 +1,159 @@
-import { deepEqual } from "node:assert/strict"
+import process from "node:process"
+import { pipeline } from "node:stream/promises"
+import { run } from "node:test"
+import { spec } from "node:test/reporters"
 
-import type { CoreApiDocumentsResponse } from "@prismicio/e2e-tests-utils"
-import type { MockInstance } from "vitest"
-import { afterEach, beforeEach, expect, vi } from "vitest"
+import type { PrismicDocument, Ref } from "@prismicio/client"
 
-import { Client } from "../src"
+import {
+	createRepository,
+	createRepositoryName,
+	deleteRepository,
+	fetchJSON,
+	fetchPrismic,
+	getEndpoint,
+	getPrismicURL,
+	postWroom,
+	waitFor,
+} from "./utils.ts"
 
-beforeEach(() => {
-	vi.spyOn(console, "log").mockImplementation(() => {})
-	vi.spyOn(console, "warn").mockImplementation(() => {})
-})
+export type Context = Awaited<ReturnType<typeof createContext>>
 
-afterEach(() => {
-	vi.resetAllMocks()
-	vi.useRealTimers()
-})
-
-expect.extend({
-	toHaveFetchedContentAPI(client: unknown, expectedParams, expectedInit = {}) {
-		assertMockedClient(client)
-
-		const parsedExpectedParams = new URLSearchParams(expectedParams)
-
-		const pass = vi.mocked(client.fetchFn).mock.calls.some(([url, init]) => {
-			const urlMatches =
-				filterURLParams(url, Array.from(parsedExpectedParams.keys())).toString() ===
-				getContentAPIURL(client, parsedExpectedParams).toString()
-			const initMatches = isDeepEqual(
-				filterRequestInit(init, Object.keys(expectedInit)),
-				expectedInit,
-			)
-
-			return urlMatches && initMatches
-		})
-
-		return {
-			pass,
-			message: () =>
-				`Client ${!pass || !this.isNot ? "did not call" : "called"} the Content API${parsedExpectedParams.size > 0 ? ` with the required params` : ""}`,
-		}
-	},
-	toHaveLastFetchedContentAPI(client: unknown, expectedParams, expectedInit = {}) {
-		assertMockedClient(client)
-		assertHasBeenCalled(client.fetchFn)
-
-		const parsedExpectedParams = new URLSearchParams(expectedParams)
-		const [url, init] = client.fetchFn.mock.lastCall
-
-		const urlMatches =
-			filterURLParams(url, Array.from(parsedExpectedParams.keys())).toString() ===
-			getContentAPIURL(client, parsedExpectedParams).toString()
-		const initMatches = isDeepEqual(
-			filterRequestInit(init, Object.keys(expectedInit)),
-			expectedInit,
-		)
-		const pass = urlMatches && initMatches
-
-		const actual = new Request(
-			filterURLParams(url, Array.from(parsedExpectedParams.keys())),
-			filterRequestInit(init, Object.keys(expectedInit)),
-		)
-		const expected = new Request(getContentAPIURL(client, parsedExpectedParams), expectedInit)
-
-		return {
-			pass,
-			message: () =>
-				`The client ${!pass || !this.isNot ? "did not last call" : "last called"} the Content API${parsedExpectedParams.size > 0 || Object.keys(expectedInit).length > 0 ? ` with the expected parameters` : ""}`,
-			actual: stringifyRequest(actual),
-			expected: stringifyRequest(expected),
-		}
-	},
-	toHaveFetchedContentAPITimes(client: unknown, expected) {
-		assertMockedClient(client)
-
-		const actual = vi
-			.mocked(client.fetchFn)
-			.mock.calls.filter(([url]) => isContentAPICall(url, client)).length
-
-		return {
-			pass: actual === expected,
-			message: () => `Client fetched Content API ${actual} time${actual === 1 ? "" : "s"}.`,
-			actual,
-			expected,
-		}
-	},
-	toHaveFetchedRepo(client: unknown, expectedParams, expectedInit = {}) {
-		assertMockedClient(client)
-
-		const parsedExpectedParams = new URLSearchParams(expectedParams)
-
-		const pass = vi.mocked(client.fetchFn).mock.calls.some(([url, init]) => {
-			const urlMatches =
-				filterURLParams(url, Array.from(parsedExpectedParams.keys())).toString() ===
-				getRepoURL(client, parsedExpectedParams).toString()
-			const initMatches = isDeepEqual(
-				filterRequestInit(init, Object.keys(expectedInit)),
-				expectedInit,
-			)
-
-			return urlMatches && initMatches
-		})
-
-		return {
-			pass,
-			message: () =>
-				`Client ${!pass || !this.isNot ? "did not call" : "called"} the repository${parsedExpectedParams.size > 0 ? ` with the required params` : ""}`,
-		}
-	},
-	toHaveLastFetchedRepo(client: unknown, expectedParams, expectedInit = {}) {
-		assertMockedClient(client)
-		assertHasBeenCalled(client.fetchFn)
-
-		const parsedExpectedParams = new URLSearchParams(expectedParams)
-		const [url, init] = client.fetchFn.mock.lastCall
-
-		const urlMatches =
-			filterURLParams(url, Array.from(parsedExpectedParams.keys())).toString() ===
-			getRepoURL(client, parsedExpectedParams).toString()
-		const initMatches = isDeepEqual(
-			filterRequestInit(init, Object.keys(expectedInit)),
-			expectedInit,
-		)
-		const pass = urlMatches && initMatches
-
-		const actual = new Request(
-			filterURLParams(url, Array.from(parsedExpectedParams.keys())),
-			filterRequestInit(init, Object.keys(expectedInit)),
-		)
-		const expected = new Request(getRepoURL(client, parsedExpectedParams), expectedInit)
-
-		return {
-			pass,
-			message: () =>
-				`The client ${!pass || !this.isNot ? "did not last call" : "last called"} the repository${parsedExpectedParams.size > 0 || Object.keys(expectedInit).length > 0 ? ` with the expected parameters` : ""}`,
-			actual: stringifyRequest(actual),
-			expected: stringifyRequest(expected),
-		}
-	},
-	toHaveFetchedRepoTimes(client: unknown, expected) {
-		assertMockedClient(client)
-
-		const actual = vi
-			.mocked(client.fetchFn)
-			.mock.calls.filter(([url]) => isRepoURL(url, client)).length
-
-		return {
-			pass: actual === expected,
-			message: () => `Client fetched repo ${actual} time${actual === 1 ? "" : "s"}.`,
-			actual,
-			expected,
-		}
-	},
-	toContainDocument(documents: unknown, id) {
-		assertDocuments(documents)
-
-		const pass = documents.results.some((result) => result.id === id)
-
-		return {
-			pass,
-			message: () => `${id} is ${!pass || this.isNot ? "not" : ""} in the documents.`,
-		}
-	},
-	toContainDocumentWithUID(documents: unknown, type, uid) {
-		assertDocuments(documents)
-
-		const pass = documents.results.some(
-			(result) => result.custom_type_id === type && result.versions[0].uid === uid,
-		)
-
-		return {
-			pass,
-			message: () =>
-				`Document of type "${type}" with UID "${uid}" is ${!pass || this.isNot ? "not" : ""} in the documents.`,
-		}
-	},
-	toHaveSearchParam(received: unknown, key, value) {
-		const actual = new URL(String(received)).searchParams
-		const expected = new URLSearchParams(actual)
-		if (this.isNot) {
-			expected.delete(key)
-		} else {
-			expected.set(key, value ?? "")
-		}
-
-		const pass = actual.has(key, value)
-
-		return {
-			pass,
-			message: () =>
-				`URL ${!pass || this.isNot ? "does not have" : "has"} search param "${key}"${typeof value === "string" ? ` with value "${value}"` : ""}`,
-			actual: `?${actual}`,
-			expected: `?${expected}`,
-		}
-	},
-})
-
-function assertMockedClient(
-	input: unknown,
-): asserts input is Client & { fetchFn: MockInstance<Client["fetchFn"]> } {
-	if (!(input instanceof Client) || !vi.isMockFunction(input.fetchFn)) {
-		throw new Error("Not a mocked Prismic client")
-	}
+const email = process.env.E2E_PRISMIC_EMAIL
+const password = process.env.E2E_PRISMIC_PASSWORD
+if (!email || !password) {
+	throw new Error("Set E2E_PRISMIC_EMAIL and E2E_PRISMIC_PASSWORD. See .env.test.example.")
 }
 
-function assertHasBeenCalled(mock: MockInstance): asserts mock is typeof mock & {
-	mock: { lastCall: NonNullable<typeof mock.mock.lastCall> }
-} {
-	if (!mock.mock.lastCall) {
-		throw new Error("The mock was never called")
-	}
-}
+const repositoryName = createRepositoryName()
+const endpoint = getEndpoint(repositoryName)
+let writeToken: string
 
-function assertDocuments(input: unknown): asserts input is CoreApiDocumentsResponse {
-	if (
-		typeof input === "object" &&
-		input !== null &&
-		"results" in input &&
-		"total" in input &&
-		"cursor" in input
-	) {
-		return
-	}
-	throw new Error("Not a Core API documents response")
-}
-
-function isContentAPICall(url: URL | string, client: Client): boolean {
-	return hasBaseURL(url, getContentAPIURL(client))
-}
-
-function isRepoURL(url: URL | string, client: Client): boolean {
-	return hasBaseURL(url, getRepoURL(client))
-}
-
-function getContentAPIURL(
-	client: Client,
-	params?: ConstructorParameters<typeof URLSearchParams>[0],
-): URL {
-	const url = getRepoURL(client)
-	url.pathname = `${url.pathname.replace(/\/$/, "")}/documents/search`
-	url.search = new URLSearchParams(params).toString()
-
-	return url
-}
-
-function getRepoURL(
-	client: Client,
-	params?: ConstructorParameters<typeof URLSearchParams>[0],
-): URL {
-	const url = new URL(client.documentAPIEndpoint)
-	url.search = new URLSearchParams(params).toString()
-
-	return url
-}
-
-function hasBaseURL(url: string | URL, base: string | URL) {
-	url = new URL(url)
-	base = new URL(base)
-
-	return url.origin === base.origin && url.pathname === base.pathname
-}
-
-function filterURLParams(url: string | URL, keys: string[]) {
-	url = new URL(url)
-
-	const res = new URL(url.pathname, url.origin)
-	for (const key of new Set(keys)) {
-		for (const value of url.searchParams.getAll(key)) {
-			res.searchParams.append(key, value)
-		}
-	}
-
-	return res
-}
-
-function filterRequestInit<T extends RequestInit>(
-	init: T | undefined,
-	keys: (keyof T | (string & Record<never, never>))[],
-) {
-	return Object.fromEntries(
-		Object.entries(init ?? {}).filter(([key]) => keys.includes(key as keyof T)),
-	)
-}
-
-function stringifyRequest(request: Request) {
-	const obj = {
-		url: request.url,
-		method: request.method,
-		cache: request.cache,
-		headers: Object.fromEntries([...request.headers].sort()),
-		signal: { aborted: request.signal.aborted },
-		body: request.body?.toString(),
-	}
-
-	return JSON.stringify(obj, null, 2)
-}
-
-function isDeepEqual<T>(actual: unknown, expected: T): expected is T {
+export async function globalSetup(): Promise<void> {
 	try {
-		deepEqual(actual, expected)
-
-		return true
-	} catch {
-		return false
+		const login = getPrismicURL("login", "auth")
+		const res = await fetchPrismic(login, { method: "POST", body: { email, password } })
+		writeToken = await res.text()
+		await createRepository(repositoryName, writeToken)
+		process.env.TEST_CONTEXT = JSON.stringify(await createContext())
+	} catch (error) {
+		await globalTeardown().catch(console.error)
+		throw error
 	}
+}
+
+export async function globalTeardown(): Promise<void> {
+	await deleteRepository(repositoryName)
+}
+
+async function createContext() {
+	const app = await postWroom("settings/security/oauthapp", { app_name: "test" }, repositoryName)
+	const { token: accessToken } = await postWroom(
+		"settings/security/authorizations",
+		{ app: app.id, scope: "master+releases" },
+		repositoryName,
+	)
+	const { id: releaseID } = await postWroom("app/releases", { label: "test" }, repositoryName)
+	const content = await postWroom("app/releases", { label: "content" }, repositoryName)
+	const ids = await Promise.all([
+		createDocument(content.id, { custom_type_id: "page", tags: ["foo"] }),
+		createDocument(content.id, { custom_type_id: "page", tags: ["bar"] }),
+		createDocument(content.id, { custom_type_id: "page", tags: ["foo", "bar"] }),
+		createDocument(content.id, { custom_type_id: "page", tags: ["foo", "bar"] }),
+		createDocument(content.id, { custom_type_id: "page", locale: "fr-fr" }),
+		createDocument(content.id, { custom_type_id: "single" }),
+	])
+	const masterRef = await publishRelease(content.id)
+	const refs = await getRefs(accessToken)
+	const [doc, default2, default3, default4, french, defaultSingle] = await getDocuments(
+		ids,
+		masterRef,
+	)
+	return {
+		endpoint,
+		repositoryName,
+		writeToken,
+		accessToken,
+		masterRef,
+		release: refs.find((ref) => ref.id === releaseID)!,
+		docs: { default: doc, default2, default3, default4, french, defaultSingle },
+	}
+}
+
+async function createDocument(
+	releaseID: string,
+	params: { custom_type_id: string; locale?: string; tags?: string[] },
+): Promise<string> {
+	const { id } = await postCore("documents", {
+		title: "",
+		tags: [],
+		locale: "en-us",
+		integration_field_ids: [],
+		release_id: releaseID,
+		data: { uid: crypto.randomUUID(), uid_TYPE: "UID" },
+		...params,
+	})
+	return id
+}
+
+async function publishRelease(id: string): Promise<string> {
+	const previous = await getMasterRef()
+	await postCore(`releases/${id}/publish`)
+
+	let lastStale = Date.now()
+	return await waitFor(async () => {
+		const refs = await Promise.all(Array.from({ length: 5 }, getMasterRef))
+		if (refs.includes(previous)) lastStale = Date.now()
+		return Date.now() - lastStale >= 5000 && refs[0]
+	}, 60_000)
+}
+
+async function getMasterRef() {
+	return (await getRefs()).find((ref) => ref.isMasterRef)!.ref
+}
+
+async function getRefs(accessToken?: string): Promise<Ref[]> {
+	const url = new URL(endpoint)
+	if (accessToken) url.searchParams.set("access_token", accessToken)
+	return (await fetchJSON(url)).refs
+}
+
+async function getDocuments(ids: string[], ref: string) {
+	const url = new URL("documents/search", endpoint)
+	url.searchParams.set("ref", ref)
+	url.searchParams.set("q", `[[in(document.id, ${JSON.stringify(ids)})]]`)
+	url.searchParams.set("lang", "*")
+	url.searchParams.set("routes", JSON.stringify([{ type: "page", path: "/:uid" }]))
+	return await waitFor(async () => {
+		const { results }: { results: (PrismicDocument & { uid: string })[] } = await fetchJSON(url)
+		const documents = ids.map((id) => results.find((result) => result.id === id))
+		return documents.every((document) => document !== undefined) && documents
+	})
+}
+
+async function postCore(path: string, body?: unknown) {
+	const url = getPrismicURL(`core/${path}`, repositoryName)
+	const headers = { authorization: `Bearer ${writeToken}`, repository: repositoryName }
+	return await fetchJSON(url, { method: "POST", body, headers })
+}
+
+const files = process.argv.slice(2)
+
+const interruption = new AbortController()
+process.on("SIGINT", () => interruption.abort())
+
+await globalSetup()
+try {
+	const tests = run({
+		globPatterns: files.length > 0 ? files : ["test/*.test.ts"],
+		concurrency: true,
+		timeout: 600_000,
+		signal: interruption.signal,
+	})
+	tests.on("test:fail", () => {
+		process.exitCode = 1
+	})
+	await pipeline(tests, new spec(), process.stdout, { end: false })
+} finally {
+	await globalTeardown()
 }

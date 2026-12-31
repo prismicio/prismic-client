@@ -1,48 +1,51 @@
-import { LinkType, isFilled } from "../src"
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("supports color", async ({ expect }) => {
-	expect(isFilled.color("#FF0000")).toBe(true)
-	expect(isFilled.color(null)).toBe(false)
-	expect(isFilled.color(undefined)).toBe(false)
+import { LinkType, isFilled } from "@prismicio/client"
+
+test("supports color", () => {
+	assert.equal(isFilled.color("#FF0000"), true)
+	assert.equal(isFilled.color(null), false)
+	assert.equal(isFilled.color(undefined), false)
 })
 
-it("supports date", async ({ expect }) => {
-	expect(isFilled.date("2023-01-01")).toBe(true)
-	expect(isFilled.date(null)).toBe(false)
-	expect(isFilled.date(undefined)).toBe(false)
+test("supports date", () => {
+	assert.equal(isFilled.date("2023-01-01"), true)
+	assert.equal(isFilled.date(null), false)
+	assert.equal(isFilled.date(undefined), false)
 })
 
-it("supports embed", async ({ expect }) => {
-	expect(
+test("supports embed", () => {
+	assert.equal(
 		isFilled.embed({
 			type: "link",
 			embed_url: "https://example.org",
 			version: "1",
 			html: "",
 		}),
-	).toBe(true)
-	expect(isFilled.embed({})).toBe(false)
-	expect(isFilled.embed(null)).toBe(false)
-	expect(isFilled.embed(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.embed({}), false)
+	assert.equal(isFilled.embed(null), false)
+	assert.equal(isFilled.embed(undefined), false)
 })
 
-it("supports geoPoint", async ({ expect }) => {
-	expect(isFilled.geoPoint({ latitude: 0, longitude: 0 })).toBe(true)
-	expect(isFilled.geoPoint({})).toBe(false)
-	expect(isFilled.geoPoint(null)).toBe(false)
-	expect(isFilled.geoPoint(undefined)).toBe(false)
+test("supports geoPoint", () => {
+	assert.equal(isFilled.geoPoint({ latitude: 0, longitude: 0 }), true)
+	assert.equal(isFilled.geoPoint({}), false)
+	assert.equal(isFilled.geoPoint(null), false)
+	assert.equal(isFilled.geoPoint(undefined), false)
 })
 
-it("supports group", async ({ expect }) => {
-	expect(isFilled.group([{ foo: "bar" }])).toBe(true)
-	expect(isFilled.group([])).toBe(false)
-	expect(isFilled.group(null)).toBe(false)
-	expect(isFilled.group(undefined)).toBe(false)
+test("supports group", () => {
+	assert.equal(isFilled.group([{ foo: "bar" }]), true)
+	assert.equal(isFilled.group([]), false)
+	assert.equal(isFilled.group(null), false)
+	assert.equal(isFilled.group(undefined), false)
 })
 
-it("supports image", async ({ expect }) => {
-	expect(
+test("supports image", () => {
+	assert.equal(
 		isFilled.image({
 			id: "id",
 			url: "https://example.org/image.jpg",
@@ -56,14 +59,15 @@ it("supports image", async ({ expect }) => {
 				background: "background",
 			},
 		}),
-	).toBe(true)
-	expect(isFilled.image({})).toBe(false)
-	expect(isFilled.image(null)).toBe(false)
-	expect(isFilled.image(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.image({}), false)
+	assert.equal(isFilled.image(null), false)
+	assert.equal(isFilled.image(undefined), false)
 })
 
-it("supports imageThumbnail", async ({ expect }) => {
-	expect(
+test("supports imageThumbnail", () => {
+	assert.equal(
 		isFilled.imageThumbnail({
 			id: "id",
 			url: "https://example.org/image.jpg",
@@ -77,41 +81,43 @@ it("supports imageThumbnail", async ({ expect }) => {
 				background: "background",
 			},
 		}),
-	).toBe(true)
-	expect(isFilled.imageThumbnail({})).toBe(false)
-	expect(isFilled.imageThumbnail(null)).toBe(false)
-	expect(isFilled.imageThumbnail(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.imageThumbnail({}), false)
+	assert.equal(isFilled.imageThumbnail(null), false)
+	assert.equal(isFilled.imageThumbnail(undefined), false)
 })
 
-it("supports integration", async ({ expect }) => {
-	expect(isFilled.integration({ id: "foo" })).toBe(true)
-	expect(isFilled.integration(null)).toBe(false)
-	expect(isFilled.integration(undefined)).toBe(false)
-	expect(isFilled.integrationField).toBe(isFilled.integration)
-	expect(isFilled.integrationFields).toBe(isFilled.integration)
+test("supports integration", () => {
+	assert.equal(isFilled.integration({ id: "foo" }), true)
+	assert.equal(isFilled.integration(null), false)
+	assert.equal(isFilled.integration(undefined), false)
+	assert.equal(isFilled.integrationField, isFilled.integration)
+	assert.equal(isFilled.integrationFields, isFilled.integration)
 })
 
-it("supports keyText", async ({ expect }) => {
-	expect(isFilled.keyText("text")).toBe(true)
-	expect(isFilled.keyText("")).toBe(false)
-	expect(isFilled.keyText(null)).toBe(false)
-	expect(isFilled.keyText(undefined)).toBe(false)
+test("supports keyText", () => {
+	assert.equal(isFilled.keyText("text"), true)
+	assert.equal(isFilled.keyText(""), false)
+	assert.equal(isFilled.keyText(null), false)
+	assert.equal(isFilled.keyText(undefined), false)
 })
 
-it("supports link", async ({ expect }) => {
-	expect(
+test("supports link", () => {
+	assert.equal(
 		isFilled.link({
 			link_type: LinkType.Web,
 			url: "https://example.org",
 		}),
-	).toBe(true)
-	expect(isFilled.link({ link_type: LinkType.Any })).toBe(false)
-	expect(isFilled.link(null)).toBe(false)
-	expect(isFilled.link(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.link({ link_type: LinkType.Any }), false)
+	assert.equal(isFilled.link(null), false)
+	assert.equal(isFilled.link(undefined), false)
 })
 
-it("supports linkToMedia", async ({ expect }) => {
-	expect(
+test("supports linkToMedia", () => {
+	assert.equal(
 		isFilled.linkToMedia({
 			link_type: LinkType.Media,
 			id: "foo",
@@ -120,28 +126,30 @@ it("supports linkToMedia", async ({ expect }) => {
 			kind: "kind",
 			size: "size",
 		}),
-	).toBe(true)
-	expect(isFilled.linkToMedia({ link_type: LinkType.Any })).toBe(false)
-	expect(isFilled.linkToMedia(null)).toBe(false)
-	expect(isFilled.linkToMedia(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.linkToMedia({ link_type: LinkType.Any }), false)
+	assert.equal(isFilled.linkToMedia(null), false)
+	assert.equal(isFilled.linkToMedia(undefined), false)
 })
 
-it("supports number", async ({ expect }) => {
-	expect(isFilled.number(42)).toBe(true)
-	expect(isFilled.number(null)).toBe(false)
-	expect(isFilled.number(undefined)).toBe(false)
+test("supports number", () => {
+	assert.equal(isFilled.number(42), true)
+	assert.equal(isFilled.number(null), false)
+	assert.equal(isFilled.number(undefined), false)
 })
 
-it("supports richText", async ({ expect }) => {
-	expect(isFilled.richText([{ type: "paragraph", text: "text", spans: [] }])).toBe(true)
-	expect(isFilled.richText([{ type: "paragraph", text: "", spans: [] }])).toBe(false)
-	expect(
+test("supports richText", () => {
+	assert.equal(isFilled.richText([{ type: "paragraph", text: "text", spans: [] }]), true)
+	assert.equal(isFilled.richText([{ type: "paragraph", text: "", spans: [] }]), false)
+	assert.equal(
 		isFilled.richText([
 			{ type: "paragraph", text: "", spans: [] },
 			{ type: "paragraph", text: "text", spans: [] },
 		]),
-	).toBe(true)
-	expect(
+		true,
+	)
+	assert.equal(
 		isFilled.richText([
 			{
 				type: "image",
@@ -153,36 +161,37 @@ it("supports richText", async ({ expect }) => {
 				edit: { x: 0, y: 0, zoom: 1, background: "transparent" },
 			},
 		]),
-	).toBe(true)
-	expect(isFilled.richText([])).toBe(false)
-	expect(isFilled.richText(null)).toBe(false)
-	expect(isFilled.richText(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.richText([]), false)
+	assert.equal(isFilled.richText(null), false)
+	assert.equal(isFilled.richText(undefined), false)
 })
 
-it("supports repeatable", async ({ expect }) => {
+test("supports repeatable", () => {
 	const link = { link_type: LinkType.Web, url: "https://example.org", key: "key" }
-	expect(isFilled.repeatable([link])).toBe(true)
-	expect(isFilled.repeatable([])).toBe(false)
-	expect(isFilled.repeatable(null)).toBe(false)
-	expect(isFilled.repeatable(undefined)).toBe(false)
+	assert.equal(isFilled.repeatable([link]), true)
+	assert.equal(isFilled.repeatable([]), false)
+	assert.equal(isFilled.repeatable(null), false)
+	assert.equal(isFilled.repeatable(undefined), false)
 })
 
-it("supports contentRelationship", async ({ expect }) => {
+test("supports contentRelationship", () => {
 	const link = { link_type: LinkType.Document, id: "id", type: "page", tags: [], lang: "en-us" }
-	expect(isFilled.contentRelationship(link)).toBe(true)
-	expect(isFilled.contentRelationship({ link_type: LinkType.Any })).toBe(false)
-	expect(isFilled.contentRelationship(null)).toBe(false)
-	expect(isFilled.contentRelationship(undefined)).toBe(false)
+	assert.equal(isFilled.contentRelationship(link), true)
+	assert.equal(isFilled.contentRelationship({ link_type: LinkType.Any }), false)
+	assert.equal(isFilled.contentRelationship(null), false)
+	assert.equal(isFilled.contentRelationship(undefined), false)
 })
 
-it("supports select", async ({ expect }) => {
-	expect(isFilled.select("option")).toBe(true)
-	expect(isFilled.select(null)).toBe(false)
-	expect(isFilled.select(undefined)).toBe(false)
+test("supports select", () => {
+	assert.equal(isFilled.select("option"), true)
+	assert.equal(isFilled.select(null), false)
+	assert.equal(isFilled.select(undefined), false)
 })
 
-it("supports sliceZone", async ({ expect }) => {
-	expect(
+test("supports sliceZone", () => {
+	assert.equal(
 		isFilled.sliceZone([
 			{
 				id: "id",
@@ -192,14 +201,15 @@ it("supports sliceZone", async ({ expect }) => {
 				items: [],
 			},
 		]),
-	).toBe(true)
-	expect(isFilled.sliceZone([])).toBe(false)
-	expect(isFilled.sliceZone(null)).toBe(false)
-	expect(isFilled.sliceZone(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.sliceZone([]), false)
+	assert.equal(isFilled.sliceZone(null), false)
+	assert.equal(isFilled.sliceZone(undefined), false)
 })
 
-it("supports table", async ({ expect }) => {
-	expect(
+test("supports table", () => {
+	assert.equal(
 		isFilled.table({
 			body: {
 				rows: [
@@ -216,21 +226,22 @@ it("supports table", async ({ expect }) => {
 				],
 			},
 		}),
-	).toBe(true)
-	expect(isFilled.table(null)).toBe(false)
-	expect(isFilled.table(undefined)).toBe(false)
+		true,
+	)
+	assert.equal(isFilled.table(null), false)
+	assert.equal(isFilled.table(undefined), false)
 })
 
-it("supports timestamp", async ({ expect }) => {
-	expect(isFilled.timestamp("2023-01-01T00:00:00Z")).toBe(true)
-	expect(isFilled.timestamp(null)).toBe(false)
-	expect(isFilled.timestamp(undefined)).toBe(false)
+test("supports timestamp", () => {
+	assert.equal(isFilled.timestamp("2023-01-01T00:00:00Z"), true)
+	assert.equal(isFilled.timestamp(null), false)
+	assert.equal(isFilled.timestamp(undefined), false)
 })
 
-it("supports title", async ({ expect }) => {
-	expect(isFilled.title([{ type: "heading1", text: "text", spans: [] }])).toBe(true)
-	expect(isFilled.title([{ type: "heading1", text: "", spans: [] }])).toBe(false)
-	expect(isFilled.title([])).toBe(false)
-	expect(isFilled.title(null)).toBe(false)
-	expect(isFilled.title(undefined)).toBe(false)
+test("supports title", () => {
+	assert.equal(isFilled.title([{ type: "heading1", text: "text", spans: [] }]), true)
+	assert.equal(isFilled.title([{ type: "heading1", text: "", spans: [] }]), false)
+	assert.equal(isFilled.title([]), false)
+	assert.equal(isFilled.title(null), false)
+	assert.equal(isFilled.title(undefined), false)
 })

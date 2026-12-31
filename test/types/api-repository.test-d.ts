@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { Repository } from "@prismicio/client"
 
-import type { Repository } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports basic repository structure", () => {
 	assertType<Repository>({

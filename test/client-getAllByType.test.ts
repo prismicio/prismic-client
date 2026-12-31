@@ -1,10 +1,18 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns matching documents", async ({ expect, client, docs }) => {
+import { createTestClient, docs } from "./utils.ts"
+
+test("returns matching documents", async () => {
+	const client = createTestClient()
 	const { type } = docs.default
 	const res = await client.getAllByType(type)
-	expect(res.map((doc) => doc.id)).toEqual(
-		expect.arrayContaining([docs.default.id, docs.default2.id, docs.default3.id, docs.default4.id]),
+	const ids = res.map((doc) => doc.id)
+	for (const doc of [docs.default, docs.default2, docs.default3, docs.default4]) {
+		assert.ok(ids.includes(doc.id))
+	}
+	assert.equal(
+		res.every((doc) => doc.type === type),
+		true,
 	)
-	expect(res.every((doc) => doc.type === type)).toBe(true)
 })

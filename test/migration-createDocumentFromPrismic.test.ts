@@ -1,6 +1,10 @@
-import type { ImageField, LinkToMediaField } from "../src"
-import { PrismicMigrationDocument, createMigration } from "../src"
-import { it, mockMigrate } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { ImageField, LinkToMediaField } from "@prismicio/client"
+import { PrismicMigrationDocument, createMigration } from "@prismicio/client"
+
+import { docs, mockMigrate } from "./utils.ts"
 
 const image: ImageField = {
 	id: "foo",
@@ -22,25 +26,23 @@ const linkToMedia: LinkToMediaField = {
 	width: undefined,
 }
 
-it("returns a migration document from an existing Prismic document", async ({
-	expect,
-	migration,
-	docs,
-}) => {
+test("returns a migration document from an existing Prismic document", () => {
+	const migration = createMigration()
 	const { type, uid, lang, tags, data } = docs.default
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
-	expect(res).toBeInstanceOf(PrismicMigrationDocument)
-	expect(res.document).toMatchObject({ type, uid, lang, tags, data })
-	expect(res.originalPrismicDocument).toBe(docs.default)
-	expect(res.title).toBe("title")
+	assert.ok(res instanceof PrismicMigrationDocument)
+	assert.partialDeepStrictEqual(res.document, { type, uid, lang, tags, data })
+	assert.equal(res.originalPrismicDocument, docs.default)
+	assert.equal(res.title, "title")
 })
 
-it("adds a Prismic document to the migration", async ({ expect, docs, migration }) => {
+test("adds a Prismic document to the migration", async () => {
+	const migration = createMigration()
 	const res = migration.createDocumentFromPrismic(docs.default, "title")
-	expect((await mockMigrate(migration)).documents).toStrictEqual([res])
+	assert.deepEqual((await mockMigrate(migration)).documents, [res])
 })
 
-it.for([
+for (const { name, id, field, expectedConfig } of [
 	{
 		name: "image",
 		field: image,
@@ -135,23 +137,27 @@ it.for([
 			tags: undefined,
 		},
 	},
-])("extracts assets from $name", async ({ id, field, expectedConfig }, { expect, docs }) => {
-	const locations = [
-		{ field },
-		{ group: [{ field }] },
-		{
-			slices: [{ id: "id", slice_type: "type", slice_label: null, primary: { field }, items: [] }],
-		},
-		{
-			slices: [
-				{ id: "id", slice_type: "type", slice_label: null, primary: {}, items: [{ field }] },
-			],
-		},
-	]
-	for (const data of locations) {
-		const migration = createMigration()
-		migration.createDocumentFromPrismic({ ...docs.default, data }, "title")
-		const { assets } = await mockMigrate(migration)
-		expect(assets.find((asset) => asset.config.id === id)?.config).toStrictEqual(expectedConfig)
-	}
-})
+]) {
+	test(`extracts assets from ${name}`, async () => {
+		const locations = [
+			{ field },
+			{ group: [{ field }] },
+			{
+				slices: [
+					{ id: "id", slice_type: "type", slice_label: null, primary: { field }, items: [] },
+				],
+			},
+			{
+				slices: [
+					{ id: "id", slice_type: "type", slice_label: null, primary: {}, items: [{ field }] },
+				],
+			},
+		]
+		for (const data of locations) {
+			const migration = createMigration()
+			migration.createDocumentFromPrismic({ ...docs.default, data }, "title")
+			const { assets } = await mockMigrate(migration)
+			assert.deepEqual(assets.find((asset) => asset.config.id === id)?.config, expectedConfig)
+		}
+	})
+}

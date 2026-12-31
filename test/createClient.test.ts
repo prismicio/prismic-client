@@ -1,254 +1,290 @@
-import { vi } from "vitest"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-import { Client, PrismicError, createClient } from "../src"
-import { it, mockResponses } from "./it"
+import { Client, PrismicError, createClient } from "@prismicio/client"
 
-it("returns a Client", ({ expect }) => {
+import {
+	docs,
+	endpoint,
+	getRepositoryRequests,
+	getSearches,
+	mockFetch,
+	mockResponses,
+} from "./utils.ts"
+
+test("returns a Client", () => {
 	const client = createClient("example")
-	expect(client).toBeInstanceOf(Client)
+	assert.ok(client instanceof Client)
 })
 
-it("accepts a repository name", ({ expect }) => {
+test("accepts a repository name", () => {
 	const client = createClient("example")
-	expect(client.repositoryName).toBe("example")
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.prismic.io/api/v2")
+	assert.equal(client.repositoryName, "example")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.prismic.io/api/v2")
 })
 
-it("accepts an endpoint", ({ expect }) => {
+test("accepts an endpoint", () => {
 	const client = createClient("https://example.cdn.prismic.io/api/v2")
-	expect(client.repositoryName).toBe("example")
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.prismic.io/api/v2")
+	assert.equal(client.repositoryName, "example")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.prismic.io/api/v2")
 })
 
-it("accepts a host", ({ expect }) => {
+test("accepts a host", () => {
 	const client = createClient("example", { host: "eu.prismic.io" })
-	expect(client.host).toBe("eu.prismic.io")
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.eu.prismic.io/api/v2")
+	assert.equal(client.host, "eu.prismic.io")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.eu.prismic.io/api/v2")
 })
 
-it("accepts any Prismic host", ({ expect }) => {
+test("accepts any Prismic host", () => {
 	const client = createClient("example", { host: "marketing-tools-wroom.com" })
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.marketing-tools-wroom.com/api/v2")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.marketing-tools-wroom.com/api/v2")
 })
 
-it("throws when given an invalid host", ({ expect }) => {
+test("throws when given an invalid host", () => {
 	const fn = () => createClient("example", { host: "https://wroom.io" })
-	expect(fn).toThrow(PrismicError)
-	expect(fn).toThrow(/invalid prismic host/i)
-	expect(() =>
-		createClient("example", {
-			host: "wroom.io/",
-			documentAPIEndpoint: "https://example.com/proxy",
-		}),
-	).toThrow(/invalid prismic host/i)
+	assert.throws(fn, PrismicError)
+	assert.throws(fn, /invalid prismic host/i)
+	assert.throws(
+		() =>
+			createClient("example", {
+				host: "wroom.io/",
+				documentAPIEndpoint: "https://example.com/proxy",
+			}),
+		/invalid prismic host/i,
+	)
 })
 
-it("uses prismic.io as the default host", ({ expect }) => {
+test("uses prismic.io as the default host", () => {
 	const client = createClient("example")
-	expect(client.host).toBe("prismic.io")
+	assert.equal(client.host, "prismic.io")
 })
 
-it("uses http for .test and localhost hosts", ({ expect }) => {
-	expect(createClient("example", { host: "wroom.test" }).documentAPIEndpoint).toBe(
+test("uses http for .test and localhost hosts", () => {
+	assert.equal(
+		createClient("example", { host: "wroom.test" }).documentAPIEndpoint,
 		"http://example.cdn.wroom.test/api/v2",
 	)
-	expect(createClient("example", { host: "localhost:8080" }).documentAPIEndpoint).toBe(
+	assert.equal(
+		createClient("example", { host: "localhost:8080" }).documentAPIEndpoint,
 		"http://example.cdn.localhost:8080/api/v2",
 	)
 })
 
-it("moves the Document API endpoint when the host changes", ({ expect }) => {
+test("moves the Document API endpoint when the host changes", () => {
 	const client = createClient("example")
 	client.host = "wroom.io"
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.wroom.io/api/v2")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.wroom.io/api/v2")
 })
 
-it("keeps a documentAPIEndpoint override when the host changes", ({ expect }) => {
+test("keeps a documentAPIEndpoint override when the host changes", () => {
 	const client = createClient("example", { documentAPIEndpoint: "https://example.com/proxy" })
 	client.host = "eu.prismic.io"
-	expect(client.documentAPIEndpoint).toBe("https://example.com/proxy")
+	assert.equal(client.documentAPIEndpoint, "https://example.com/proxy")
 })
 
-it("does not infer the host from an endpoint", ({ expect }) => {
+test("does not infer the host from an endpoint", () => {
 	const client = createClient("example", {
 		documentAPIEndpoint: "https://example.cdn.eu.prismic.io/api/v2",
 	})
-	expect(client.host).toBe("prismic.io")
-	expect(client.documentAPIEndpoint).toBe("https://example.cdn.eu.prismic.io/api/v2")
-	expect(createClient("https://example.cdn.eu.prismic.io/api/v2").host).toBe("prismic.io")
+	assert.equal(client.host, "prismic.io")
+	assert.equal(client.documentAPIEndpoint, "https://example.cdn.eu.prismic.io/api/v2")
+	assert.equal(createClient("https://example.cdn.eu.prismic.io/api/v2").host, "prismic.io")
 })
 
-it("warns in development when given an endpoint", ({ expect }) => {
-	vi.stubEnv("NODE_ENV", "development")
+test("warns in development when given an endpoint", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
+	process.env.NODE_ENV = "development"
+	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
-	expect(console.warn).toBeCalledWith(
-		expect.stringMatching(/deprecated.*createClient\("example"\)/i),
+	assert.ok(
+		warn.mock.calls.some((call) =>
+			/deprecated.*createClient\("example"\)/i.test(call.arguments[0]),
+		),
 	)
-	vi.unstubAllEnvs()
 })
 
-it("throws when given an invalid repository name", ({ expect }) => {
+test("throws when given an invalid repository name", () => {
 	const fn = () => createClient("invalid name")
-	expect(fn).toThrow(PrismicError)
-	expect(fn).toThrow(/invalid prismic repository name/i)
-	expect(() => createClient("")).toThrow(/invalid prismic repository name/i)
+	assert.throws(fn, PrismicError)
+	assert.throws(fn, /invalid prismic repository name/i)
+	assert.throws(() => createClient(""), /invalid prismic repository name/i)
 })
 
-it("throws when given an invalid endpoint", ({ expect }) => {
+test("throws when given an invalid endpoint", () => {
 	const fn = () => createClient("https://invalid url.cdn.prismic.io/api/v2")
-	expect(fn).toThrow(PrismicError)
-	expect(fn).toThrow(/invalid prismic repository name/i)
+	assert.throws(fn, PrismicError)
+	assert.throws(fn, /invalid prismic repository name/i)
 })
 
-it("throws when given an invalid documentAPIEndpoint", ({ expect }) => {
+test("throws when given an invalid documentAPIEndpoint", () => {
 	const fn = () => createClient("example", { documentAPIEndpoint: "invalid" })
-	expect(fn).toThrow(PrismicError)
-	expect(fn).toThrow(/documentAPIEndpoint is not a valid URL/i)
+	assert.throws(fn, PrismicError)
+	assert.throws(fn, /documentAPIEndpoint is not a valid URL/i)
 })
 
-it("throws in development when given an incompatible endpoint", ({ expect }) => {
-	vi.stubEnv("NODE_ENV", "development")
+test("throws in development when given an incompatible endpoint", (t) => {
+	process.env.NODE_ENV = "development"
+	t.after(() => delete process.env.NODE_ENV)
 	const invalid = () => createClient("https://example.cdn.prismic.io/api/v1")
-	expect(invalid).toThrow(PrismicError)
-	expect(invalid).toThrow(/only supports prismic rest api v2/i)
-	expect(() => createClient("https://example.com/custom")).not.toThrow()
-	vi.unstubAllEnvs()
+	assert.throws(invalid, PrismicError)
+	assert.throws(invalid, /only supports prismic rest api v2/i)
+	assert.doesNotThrow(() => createClient("https://example.com/custom"))
 })
 
-it("warns in development when given a non-CDN endpoint", ({ expect }) => {
-	vi.stubEnv("NODE_ENV", "development")
+test("warns in development when given a non-CDN endpoint", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
+	process.env.NODE_ENV = "development"
+	t.after(() => delete process.env.NODE_ENV)
 	createClient("https://example.prismic.io/api/v2")
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
-	vi.mocked(console.warn).mockClear()
+	assert.ok(warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])))
+	warn.mock.resetCalls()
 	createClient("https://example.com/custom")
-	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.cdn.prismic.io/api/v2")
-	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.cdn.eu.prismic.io/api/v2")
 	createClient("https://example.cdn.wroom.io/api/v2")
-	expect(console.warn).not.toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
+	assert.equal(
+		warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])),
+		false,
+	)
 	createClient("https://example.wroom.io/api/v2")
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/endpoint-must-use-cdn/i))
-	vi.unstubAllEnvs()
+	assert.ok(warn.mock.calls.some((call) => /endpoint-must-use-cdn/i.test(call.arguments[0])))
 })
 
-it("prefers documentAPIEndpoint and warns when it doesn't match the endpoint", ({ expect }) => {
+test("prefers documentAPIEndpoint and warns when it doesn't match the endpoint", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
 	const endpoint = "https://foo.cdn.prismic.io/api/v2"
 	const documentAPIEndpoint = "https://bar.cdn.prismic.io/api/v2"
 	createClient(endpoint, { documentAPIEndpoint: endpoint })
 	createClient("foo", { documentAPIEndpoint })
-	expect(console.warn).not.toHaveBeenCalled()
+	assert.equal(warn.mock.callCount(), 0)
 	const client = createClient(endpoint, { documentAPIEndpoint })
-	expect(client.documentAPIEndpoint).toBe(documentAPIEndpoint)
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/multiple incompatible endpoints/i))
+	assert.equal(client.documentAPIEndpoint, documentAPIEndpoint)
+	assert.ok(
+		warn.mock.calls.some((call) => /multiple incompatible endpoints/i.test(call.arguments[0])),
+	)
 })
 
-it("warns when a repository name cannot be inferred from an endpoint", ({ expect }) => {
+test("warns when a repository name cannot be inferred from an endpoint", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
 	createClient("https://example.com/custom")
-	expect(console.warn).toBeCalledWith(expect.stringMatching(/name could not be inferred/i))
+	assert.ok(warn.mock.calls.some((call) => /name could not be inferred/i.test(call.arguments[0])))
 })
 
-it("only checks endpoints in development", ({ expect }) => {
-	expect(() => createClient("https://example.cdn.prismic.io/api/v1")).not.toThrow()
+test("only checks endpoints in development", (t) => {
+	const warn = t.mock.method(console, "warn", () => {})
+	assert.doesNotThrow(() => createClient("https://example.cdn.prismic.io/api/v1"))
 	createClient("https://example.prismic.io/api/v2")
-	expect(console.warn).not.toHaveBeenCalled()
-	vi.stubEnv("NODE_ENV", "development")
+	assert.equal(warn.mock.callCount(), 0)
+	process.env.NODE_ENV = "development"
+	t.after(() => delete process.env.NODE_ENV)
 	createClient("example")
-	expect(console.warn).not.toHaveBeenCalled()
-	vi.unstubAllEnvs()
+	assert.equal(warn.mock.callCount(), 0)
 })
 
-it("uses global fetch by default", async ({ expect }) => {
-	vi.stubGlobal("fetch", vi.fn().mockResolvedValue("foo"))
+test("uses global fetch by default", async (t) => {
+	t.mock.property(globalThis, "fetch", async () => Response.json("foo"))
 	const client = createClient("example")
 	const res = await client.fetchFn("https://example.com")
-	expect(res).toBe("foo")
-	vi.unstubAllGlobals()
+	assert.equal(await res.json(), "foo")
 })
 
-it("throws if fetch is unavailable", ({ expect }) => {
-	vi.stubGlobal("fetch", undefined)
+test("throws if fetch is unavailable", (t) => {
+	t.mock.property(globalThis, "fetch", undefined)
 	const invalid = () => createClient("example")
-	expect(invalid).toThrow(PrismicError)
-	expect(invalid).toThrow(/fetch implementation was not provided/i)
-	vi.unstubAllGlobals()
+	assert.throws(invalid, PrismicError)
+	assert.throws(invalid, /fetch implementation was not provided/i)
 })
 
-it("accepts a custom fetch", async ({ expect }) => {
-	const fetch = vi.fn()
+test("accepts a custom fetch", () => {
+	const fetch = async () => new Response()
 	const client = createClient("example", { fetch })
-	expect(client.fetchFn).toBe(fetch)
+	assert.equal(client.fetchFn, fetch)
 })
 
-it("throws if given fetch is not a function", ({ expect }) => {
-	vi.stubGlobal("fetch", undefined)
+test("throws if given fetch is not a function", (t) => {
+	t.mock.property(globalThis, "fetch", undefined)
 	const invalid = () =>
 		// @ts-expect-error - Intentional wrong type
 		createClient("example", { fetch: "invalid" })
-	expect(invalid).toThrow(PrismicError)
-	expect(invalid).toThrow(/fetch must be a function/i)
-	vi.unstubAllGlobals()
+	assert.throws(invalid, PrismicError)
+	assert.throws(invalid, /fetch must be a function/i)
 })
 
-it("supports routes", async ({ expect, endpoint, docs }) => {
-	const client = createClient(endpoint, {
-		routes: [{ type: docs.default.type, path: "/:uid" }],
-	})
-	vi.spyOn(client, "fetchFn")
+test("supports routes", async () => {
+	const client = mockFetch(
+		createClient(endpoint, {
+			routes: [{ type: docs.default.type, path: "/:uid" }],
+		}),
+	)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({
-		routes: `[{"type":"${docs.default.type}","path":"/:uid"}]`,
-	})
+	assert.equal(
+		getSearches(client).at(-1)?.get("routes"),
+		`[{"type":"${docs.default.type}","path":"/:uid"}]`,
+	)
 })
 
-it("supports ref", async ({ expect }) => {
-	const client = createClient("example", { ref: "foo" })
+test("supports ref", async () => {
+	const client = mockFetch(createClient("example", { ref: "foo" }))
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ ref: "foo" })
+	assert.equal(getSearches(client).at(-1)?.get("ref"), "foo")
 })
 
-it("supports accessToken", async ({ expect }) => {
-	const client = createClient("example", { accessToken: "foo" })
+test("supports accessToken", async () => {
+	const client = mockFetch(createClient("example", { accessToken: "foo" }))
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveFetchedRepo({ access_token: "foo" })
-	expect(client).toHaveLastFetchedContentAPI({ access_token: "foo" })
+	assert.equal(getRepositoryRequests(client)[0].get("access_token"), "foo")
+	assert.equal(getSearches(client).at(-1)?.get("access_token"), "foo")
 	await client.get({ accessToken: "bar" })
-	expect(client).toHaveLastFetchedContentAPI({ access_token: "bar" })
+	assert.equal(getSearches(client).at(-1)?.get("access_token"), "bar")
 })
 
-it("supports brokenRoute", async ({ expect }) => {
-	const client = createClient("example", { brokenRoute: "/foo" })
+test("supports brokenRoute", async () => {
+	const client = mockFetch(createClient("example", { brokenRoute: "/foo" }))
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ brokenRoute: "/foo" })
+	assert.equal(getSearches(client).at(-1)?.get("brokenRoute"), "/foo")
 	await client.get({ brokenRoute: "/bar" })
-	expect(client).toHaveLastFetchedContentAPI({ brokenRoute: "/bar" })
+	assert.equal(getSearches(client).at(-1)?.get("brokenRoute"), "/bar")
 })
 
-it("supports defaultParams", async ({ expect }) => {
-	const client = createClient("example", { defaultParams: { lang: "foo", pageSize: 10 } })
+test("supports defaultParams", async () => {
+	const client = mockFetch(
+		createClient("example", { defaultParams: { lang: "foo", pageSize: 10 } }),
+	)
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI({ lang: "foo", pageSize: "10" })
+	assert.equal(getSearches(client).at(-1)?.get("lang"), "foo")
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "10")
 	await client.get({ lang: "bar" })
-	expect(client).toHaveLastFetchedContentAPI({ lang: "bar", pageSize: "10" })
+	assert.equal(getSearches(client).at(-1)?.get("lang"), "bar")
+	assert.equal(getSearches(client).at(-1)?.get("pageSize"), "10")
 })
 
-it("supports fetchOptions", async ({ expect }) => {
-	const client = createClient("example", {
-		fetchOptions: { cache: "no-cache", headers: { foo: "client", bar: "client" } },
-	})
+test("supports fetchOptions", async () => {
+	const client = mockFetch(
+		createClient("example", {
+			fetchOptions: { cache: "no-cache", headers: { foo: "client", bar: "client" } },
+		}),
+	)
 	mockResponses(client)
 	await client.get()
-	expect(client).toHaveLastFetchedContentAPI(
-		{},
-		{ cache: "no-cache", headers: { foo: "client", bar: "client" } },
-	)
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "no-cache",
+		headers: { foo: "client", bar: "client" },
+	})
 	await client.get({ fetchOptions: { cache: "reload", headers: { bar: "request" } } })
-	expect(client).toHaveLastFetchedContentAPI(
-		{},
-		{ cache: "reload", headers: { foo: "client", bar: "request" } },
-	)
+	assert.partialDeepStrictEqual(client.fetchFn.mock.calls.at(-1)?.arguments[1], {
+		cache: "reload",
+		headers: { foo: "client", bar: "request" },
+	})
 })

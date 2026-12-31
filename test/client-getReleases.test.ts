@@ -1,8 +1,15 @@
-import { it } from "./it"
+import assert from "node:assert/strict"
+import { test } from "node:test"
 
-it("returns list of releases", async ({ expect, client, accessToken }) => {
+import { accessToken, createTestClient } from "./utils.ts"
+
+test("returns list of releases", async () => {
+	const client = createTestClient()
 	client.accessToken = accessToken
 	const res = await client.getReleases()
-	expect(res).toContainEqual(expect.objectContaining({ ref: expect.any(String) }))
-	expect(res).not.toContainEqual(expect.objectContaining({ isMasterRef: true }))
+	assert.ok(res.some((item) => typeof item.ref === "string"))
+	assert.equal(
+		res.some((item) => item.isMasterRef === true),
+		false,
+	)
 })

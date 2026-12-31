@@ -1,6 +1,6 @@
-import { assertType, it } from "vitest"
+import type { SharedSlice, Slice, SliceZone } from "@prismicio/client"
 
-import type { SharedSlice, Slice, SliceZone } from "../../src"
+import { assertType, it } from "./assert.ts"
 
 it("supports filled values", () => {
 	assertType<SliceZone>([
