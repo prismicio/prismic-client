@@ -111,8 +111,8 @@ export const filter = {
 	/**
 	 * The `fulltext` filter provides two capabilities:
 	 *
-	 * 1. Checking if a certain string is anywhere inside a document (this is what you should use to make
-	 *    your project's search engine feature)
+	 * 1. Checking if a certain string is anywhere inside a document (this is what you should use to
+	 *    make your project's search engine feature)
 	 * 2. Checking if the string is contained inside a specific custom type’s Rich Text or Key Text
 	 *    fragment.
 	 *
