@@ -34,9 +34,11 @@ it("supports nested groups", () => {
 
 it("may only contain group-compatible fields", () => {
 	assertType<
-		GroupField<// @ts-expect-error - Slice Zones are invalid within group fields.
-		{
-			sliceZone: SliceZone
-		}>
+		GroupField<
+			// @ts-expect-error - Slice Zones are invalid within group fields.
+			{
+				sliceZone: SliceZone
+			}
+		>
 	>([])
 })

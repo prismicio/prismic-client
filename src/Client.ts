@@ -1221,14 +1221,14 @@ export class Client<TDocuments extends PrismicDocument = PrismicDocument> {
 	 *
 	 * The following strategies are used depending on the client's state:
 	 *
-	 * - If the user called `queryLatestContent`: Use the repository's master ref. The ref is cached for
-	 *   5 seconds. After 5 seconds, a new master ref is fetched.
-	 * - If the user called `queryContentFromReleaseByID`: Use the release's ref. The ref is cached for
-	 *   5 seconds. After 5 seconds, a new ref for the release is fetched.
+	 * - If the user called `queryLatestContent`: Use the repository's master ref. The ref is cached
+	 *   for 5 seconds. After 5 seconds, a new master ref is fetched.
+	 * - If the user called `queryContentFromReleaseByID`: Use the release's ref. The ref is cached
+	 *   for 5 seconds. After 5 seconds, a new ref for the release is fetched.
 	 * - If the user called `queryContentFromReleaseByLabel`: Use the release's ref. The ref is cached
 	 *   for 5 seconds. After 5 seconds, a new ref for the release is fetched.
-	 * - If the user called `queryContentFromRef`: Use the provided ref. Fall back to the master ref if
-	 *   the ref is not a string.
+	 * - If the user called `queryContentFromRef`: Use the provided ref. Fall back to the master ref
+	 *   if the ref is not a string.
 	 */
 	async #getResolvedRef(params?: Pick<BuildQueryURLArgs, "accessToken"> & FetchParams) {
 		if (this.#autoPreviews) {
